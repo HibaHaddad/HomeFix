@@ -1,10 +1,11 @@
 import { prisma } from "@/app/lib/prisma";
+import { reviewTextVisible } from "@/app/lib/review-visibility";
 import ProfessionalReviewsList from "./ProfessionalReviewsList";
 import ProfessionalSanctions from "./ProfessionalSanctions";
 
 export default async function ProfessionalReviews({ professionalId }: { professionalId: number }) {
   const reviews = await prisma.professionalReview.findMany({
-    where: { professionalId, published: true },
+    where: { professionalId, ...reviewTextVisible },
     select: {
       id: true, rating: true, comment: true, createdAt: true,
       client: { select: { name: true } }, request: { select: { id: true, title: true } },

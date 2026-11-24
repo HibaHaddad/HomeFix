@@ -141,3 +141,18 @@
 @media (max-width: 650px) { .admin-app .admin-complaints-page .cc-page-heading { flex-wrap: wrap; padding: 20px; } .cc-kpi { padding: 16px; gap: 10px; } .cc-kpi-icon { flex-basis: 35px; height: 35px; border-radius: 11px; } .cc-kpi strong { font-size: 26px; } .cc-filters { padding: 15px; gap: 11px; } .cc-filters > .cc-search { flex-basis: 100%; } .cc-list-heading { padding: 16px; } .cc-pagination { justify-content: center; padding: 15px; } .cc-drawer-header { padding: 20px; } .admin-complaint-case { padding: 0 20px 24px; } .cc-case-date { width: 100%; margin: 4px 0 0; } .admin-complaint-response-form-footer { flex-direction: column; align-items: stretch; } }
 @media (max-width: 400px) { .cc-kpi { flex-direction: column; } .cc-kpi-label { min-height: 32px; } .cc-treatment-grid { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .cc-kpi, .cc-table tbody tr { transition: none; } .admin-complaint-drawer[open], .cc-spinner, .admin-complaint-spinner { animation: none; } }
+.admin-complaint-stat-grid.cc-report-stat-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.cc-tone-rose .cc-kpi-icon, .cc-status.status-rejected { background: #f9e9e5; color: #943d34; }
+.cc-closed-label { display: block; margin-top: 4px; color: #516a5a; }
+.cc-report-timeline { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); list-style: none; padding: 0; margin: 0; }
+.cc-report-timeline li { position: relative; display: grid; justify-items: center; align-content: start; gap: 6px; color: #526a5b; text-align: center; padding: 0 4px; }
+.cc-report-timeline li:not(:last-child)::after { content: ""; position: absolute; top: 14px; left: calc(50% + 15px); width: calc(100% - 29px); height: 1px; background: #d8e5d9; }
+.cc-step-icon { position: relative; display: grid; place-items: center; width: 29px; height: 29px; border-radius: 50%; background: #edf1eb; }
+.cc-report-timeline .is-reached { color: #185942; }
+.cc-report-timeline .is-reached .cc-step-icon { background: #dff0e6; color: #176450; }
+.cc-report-timeline [aria-current="step"] .cc-step-icon { background: #176450; color: #fff; }
+.cc-report-timeline strong, .cc-report-timeline time { font-size: 10px; line-height: 1.35; }
+.cc-report-history-link { display: inline-flex; align-items: center; gap: 5px; margin-top: 10px; color: #176450; font-size: 12px; font-weight: 650; }
+.cc-case-section .cc-sent-response + .cc-sent-response { margin-top: 8px; }
+@media (max-width: 1180px) { .admin-complaint-stat-grid.cc-report-stat-grid { grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); } }
+@media (max-width: 380px) { .cc-report-timeline strong { overflow-wrap: anywhere; } }

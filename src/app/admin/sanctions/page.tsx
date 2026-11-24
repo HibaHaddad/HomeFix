@@ -3,7 +3,7 @@ import { Clock3, ShieldAlert, Wallet, MessageSquareWarning, Scale, ListChecks, H
 import { requireAdminPage } from "@/app/lib/admin-access";
 import { prisma } from "@/app/lib/prisma";
 import { detectSanctions } from "@/app/lib/sanctions";
-import { sanctionLabels, sanctionPenalty } from "@/lib/sanctions";
+import { sanctionLabels, sanctionPenalty, validateSanctionRules } from "@/lib/sanctions";
 import { adminMoney, adminDate, AdminTable } from "@/components/admin/AdminWorkspace";
 import AdminAction from "@/components/admin/AdminAction";
 import AdminSanctionRules from "@/components/admin/AdminSanctionRules";
@@ -19,8 +19,9 @@ export default async function SanctionsPage({ searchParams }: PageProps<"/admin/
   const tab = tabs.some(t => t.id === params.tab) ? String(params.tab) : "pending";
   const q = typeof params.q === "string" ? params.q.trim().slice(0,100) : "";
   const where = { ...(tab === "appeals" ? { appealStatus: { not: "NONE" } } : tab === "pending" ? { status: "PENDING" } : { status: { not: "PENDING" } }), ...(q ? { OR: [{ professional: { name: { contains: q, mode: "insensitive" as const } } }, { professional: { businessName: { contains: q, mode: "insensitive" as const } } }, { reason: { contains: q, mode: "insensitive" as const } }, { request: { title: { contains: q, mode: "insensitive" as const } } }] } : {}) };
+  const configuredRules = tab === "rules" ? prisma.contractVersion.findFirst({ orderBy: { id: "desc" }, select: { penaltyRules: true } }).then(version => version ? validateSanctionRules(version.penaltyRules) : prisma.sanctionRule.findMany({ orderBy: { id: "asc" } })) : [];
   const [pending, applied, financial, appeals, total, rules] = await Promise.all([
-    prisma.professionalSanction.count({ where: { status: "PENDING" } }), prisma.professionalSanction.count({ where: { status: "APPLIED" } }), prisma.professionalSanction.aggregate({ where: { status: "APPLIED" }, _sum: { amountMillimes: true } }), prisma.professionalSanction.count({ where: { appealStatus: "OPEN" } }), prisma.professionalSanction.count({ where }), prisma.sanctionRule.findMany({ orderBy: { id: "asc" } }),
+    prisma.professionalSanction.count({ where: { status: "PENDING" } }), prisma.professionalSanction.count({ where: { status: "APPLIED" } }), prisma.professionalSanction.aggregate({ where: { status: "APPLIED" }, _sum: { amountMillimes: true } }), prisma.professionalSanction.count({ where: { appealStatus: "OPEN" } }), prisma.professionalSanction.count({ where }), configuredRules,
   ]);
   const page = Math.min(Math.max(1, Number(params.page) || 1), Math.max(1, Math.ceil(total / 15)));
   const rows = tab === "rules" ? [] : await prisma.professionalSanction.findMany({ where, take: 15, skip: (Math.floor(page) - 1) * 15, orderBy: [{ createdAt: "desc" }, { id: "desc" }], include: { professional: { select: { id: true, name: true, businessName: true } }, request: { select: { title: true } }, history: { orderBy: { createdAt: "asc" } } } });

@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { jwtVerify } from "jose";
 import { prisma } from "@/app/lib/prisma";
+import { contractRequiredResponse, signedContractVersion } from "@/app/lib/contract-access";
+import { contractGatePath } from "@/lib/professional-contracts";
 
 const jwtSecret = process.env.JWT_SECRET;
 
@@ -29,6 +31,8 @@ export async function proxy(req: NextRequest) {
 
   const { pathname } = req.nextUrl;
   const isAuthPage = pathname === "/login" || pathname === "/register";
+  const professionalPage = pathname === "/professionnel" || pathname.startsWith("/professionnel/");
+  const api = pathname.startsWith("/api/");
 
   if ((pathname.startsWith("/dashboard") || pathname.startsWith("/professionnel")) && !isAuth) {
     return NextResponse.redirect(new URL("/login", req.url));
@@ -41,12 +45,31 @@ export async function proxy(req: NextRequest) {
       response.cookies.delete("session");
       return response;
     }
-    return NextResponse.redirect(new URL(actor.role === "ADMIN" ? "/admin" : "/dashboard", req.url));
+    const destination = actor.role === "ADMIN" ? "/admin" : actor.role === "PROFESSIONAL"
+      ? (await signedContractVersion(userId) ? "/professionnel" : contractGatePath)
+      : "/dashboard";
+    return NextResponse.redirect(new URL(destination, req.url));
+  }
+
+  if (isAuth && (professionalPage || api) && !pathname.startsWith("/api/professionnel/contrats/")) {
+    const actor = await prisma.user.findUnique({ where: { id: userId }, select: { role: true, status: true, isSuspended: true } });
+    if (actor?.role === "PROFESSIONAL") {
+      if (actor.status !== "APPROVED" || actor.isSuspended) {
+        return api ? Response.json({ error: "Professionnel approuvé requis." }, { status: 403 }) : NextResponse.redirect(new URL("/login", req.url));
+      }
+      if (!await signedContractVersion(userId)) {
+        return api ? contractRequiredResponse() : NextResponse.redirect(new URL(contractGatePath, req.url));
+      }
+    }
   }
 
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/professionnel/:path*", "/login", "/register"],
+  matcher: [
+    "/dashboard/:path*", "/professionnel/:path*", "/login", "/register",
+    "/api/professionnel/:path*", "/api/interactions", "/api/reviews/:path*", "/api/notifications",
+    "/api/client/conversations/:path*", "/api/client/fichiers/:path*", "/api/client/professionnels/:id/disponibilites",
+  ],
 };

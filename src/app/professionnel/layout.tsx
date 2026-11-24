@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/app/lib/session";
 import { prisma } from "@/app/lib/prisma";
+import { signedContractVersion } from "@/app/lib/contract-access";
+import { contractGatePath } from "@/lib/professional-contracts";
 import ProfessionalWorkspace from "@/components/professional/ProfessionalWorkspace";
 import ChatNotifications from "@/components/ChatNotifications";
 import NotificationProvider from "@/components/notifications/NotificationProvider";
@@ -20,6 +22,7 @@ export default async function ProfessionalLayout({ children }: LayoutProps<"/pro
   if (!user) redirect("/login");
   if (user.role !== "PROFESSIONAL") redirect("/dashboard");
   if (user.status !== "APPROVED" || user.isSuspended) redirect("/login");
+  if (!await signedContractVersion(user.id)) redirect(contractGatePath);
 
   const photoState = await prisma.$queryRaw<Array<{ hasPhoto: boolean }>>`
     SELECT "profilePhotoMime" IS NOT NULL AS "hasPhoto"

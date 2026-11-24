@@ -5,11 +5,10 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Check, FileCheck2, LoaderCircle, LockKeyhole, ShieldCheck, Star } from "lucide-react";
 import { loadPayment, type PaymentSummary } from "./FinishIntervention";
 import EmbeddedCardPayment from "./EmbeddedCardPayment";
-import ReviewEditor from "./ReviewEditor";
 import { dateLabel, money } from "@/lib/client-domain";
 import { getChatSocket } from "@/lib/chat-socket";
 
-export default function PaymentResult({ requestId, cancelled, returned, startPayment = false, review }: { requestId: number; cancelled: boolean; returned: boolean; startPayment?: boolean; review: Parameters<typeof ReviewEditor>[0]["review"] }) {
+export default function PaymentResult({ requestId, professionalId, cancelled, returned, startPayment = false }: { requestId: number; professionalId: number; cancelled: boolean; returned: boolean; startPayment?: boolean }) {
   const router = useRouter();
   const [data, setData] = useState<PaymentSummary | null>(null);
   const [error, setError] = useState("");
@@ -52,10 +51,10 @@ export default function PaymentResult({ requestId, cancelled, returned, startPay
         <span className="hf-simulation-label">Simulation · Aucun débit réel</span>
       </section>
       {paid ? <section className="cx-panel hf-payment-confirmation"><span className="hf-success-mark"><Check size={30}/></span><span className="cx-eyebrow">PAIEMENT CONFIRMÉ</span><h2>Paiement réussi</h2><p>Votre reçu est disponible dans votre espace.{data.paidAt && <> Réglé le {dateLabel(data.paidAt)}.</>}</p><a className="cx-btn" href={`/api/client/factures/${data.invoiceId}/pdf`} target="_blank" rel="noopener noreferrer"><FileCheck2 size={17}/>Consulter mon reçu</a></section>
-      : pending ? <section className="cx-panel hf-payment-confirmation"><span className="hf-success-mark"><LoaderCircle size={27} className="cx-spin"/></span><h2>Confirmation en cours</h2><p role="status">Nous vérifions votre paiement en toute sécurité. Votre reçu et l’avis seront disponibles dès sa confirmation.</p><button className="cx-text-btn" onClick={() => void reload()}>Actualiser le statut</button>{data.checkoutStatus !== "PROCESSING" && <button className="cx-text-btn" onClick={() => { setWaiting(false); setShowCard(true); }}>Revenir au formulaire</button>}</section>
+      : pending ? <section className="cx-panel hf-payment-confirmation"><span className="hf-success-mark"><LoaderCircle size={27} className="cx-spin"/></span><h2>Confirmation en cours</h2><p role="status">Nous vérifions votre paiement en toute sécurité. Votre reçu sera disponible dès sa confirmation.</p><button className="cx-text-btn" onClick={() => void reload()}>Actualiser le statut</button>{data.checkoutStatus !== "PROCESSING" && <button className="cx-text-btn" onClick={() => { setWaiting(false); setShowCard(true); }}>Revenir au formulaire</button>}</section>
       : showCard && data.available ? <EmbeddedCardPayment requestId={requestId} onComplete={completed}/>
       : <section className="cx-panel hf-payment-confirmation"><LockKeyhole size={27}/><h2>{cancelled ? "À votre rythme" : "Votre règlement"}</h2><p>{data.available ? "Vous pouvez reprendre votre paiement quand vous le souhaitez." : data.reason}</p>{data.available && <button className="cx-btn" onClick={() => { setWaiting(false); setShowCard(true); }}>Reprendre le paiement</button>}<button className="cx-text-btn" onClick={() => void reload()}>Actualiser</button></section>}
     </div>}
-    {paid && <section className="cx-panel hf-payment-review"><header><span className="hf-card-icon"><Star size={21}/></span><div><h2>Votre avis fait la différence</h2><p>Comment s’est passée votre intervention ?</p></div></header><ReviewEditor requestId={requestId} review={review}/></section>}
+    {paid && <section className="cx-panel hf-payment-review"><header><span className="hf-card-icon"><Star size={21}/></span><div><h2>Évaluer le professionnel</h2><Link className="cx-text-btn" href={`/dashboard/professionnels/${professionalId}#avis`}>Voir le profil et laisser un avis</Link></div></header></section>}
   </div>;
 }

@@ -3,7 +3,7 @@ import { workflowErrorResponse } from "@/app/lib/workflow-response";
 import { getSession } from "@/app/lib/session";
 import { prisma } from "@/app/lib/prisma";
 import { mutateWorkspace } from "@/app/lib/workspace-mutations";
-import { requestInclude } from "@/app/lib/client-workspace";
+import { professionalRequestInclude } from "@/app/lib/client-workspace";
 import { monthBounds } from "@/lib/availability";
 
 export async function GET(request: Request) {
@@ -23,10 +23,10 @@ export async function GET(request: Request) {
   }
   const cursor = Number(new URL(request.url).searchParams.get("before") || 2147483647);
   if (!Number.isSafeInteger(cursor) || cursor < 1) return Response.json({ error: "Curseur invalide." }, { status: 400 });
-  const requests = await prisma.serviceRequest.findMany({ where: { professionalId: actor.id, id: { lt: cursor } }, include: { ...requestInclude, client: { select: { id: true, name: true, phone: true, email: true } } }, orderBy: { id: "desc" }, take: 100 });
+  const requests = await prisma.serviceRequest.findMany({ where: { professionalId: actor.id, id: { lt: cursor } }, include: professionalRequestInclude, orderBy: { id: "desc" }, take: 100 });
   const selected = Number(new URL(request.url).searchParams.get("demande"));
   if (Number.isSafeInteger(selected) && selected > 0) {
-    const include = { ...requestInclude, client: { select: { id: true, name: true, phone: true, email: true } } } as const;
+    const include = professionalRequestInclude;
     const current = await prisma.serviceRequest.findFirst({ where: { id: selected, professionalId: actor.id }, include });
     if (current && !requests.some((r) => r.id === current.id)) requests.unshift(current);
     if (current?.conversationId && !requests.some((r) => r.id === current.conversationId)) {

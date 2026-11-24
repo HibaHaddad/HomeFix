@@ -119,7 +119,7 @@ export async function getAdminDashboardData(period: DashboardPeriod) {
     prisma.user.count({ where: { role: "PROFESSIONAL", status: "APPROVED" } }),
     prisma.serviceRequest.count({ where: { kind: { not: "MESSAGE" } } }),
     prisma.serviceRequest.count({ where: { kind: { not: "MESSAGE" }, status: "COMPLETED" } }),
-    prisma.complaint.count({ where: { status: { in: ["OPEN", "IN_PROGRESS"] } } }),
+    prisma.complaint.count({ where: { reportReason: null, status: { in: ["OPEN", "IN_PROGRESS"] } } }),
     prisma.professionalReview.count(),
   ]);
 
@@ -159,7 +159,7 @@ export async function getAdminDashboardData(period: DashboardPeriod) {
     prisma.user.findMany({ orderBy: { createdAt: "desc" }, take: 6, select: { id: true, name: true, email: true, role: true, createdAt: true } }),
     prisma.user.findMany({ where: { role: "PROFESSIONAL" }, orderBy: { createdAt: "desc" }, take: 6, select: { id: true, name: true, specialty: true, status: true, createdAt: true } }),
     prisma.serviceRequest.findMany({ where: { kind: { not: "MESSAGE" } }, orderBy: { createdAt: "desc" }, take: 6, select: { id: true, title: true, category: true, status: true, createdAt: true, client: { select: { name: true } } } }),
-    prisma.complaint.findMany({ orderBy: { createdAt: "desc" }, take: 6, select: { id: true, subject: true, status: true, createdAt: true, client: { select: { name: true } } } }),
+    prisma.complaint.findMany({ where: { reportReason: null }, orderBy: { createdAt: "desc" }, take: 6, select: { id: true, subject: true, status: true, createdAt: true, client: { select: { name: true } } } }),
   ]);
 
   const series = (rows: BucketCount[]) => {

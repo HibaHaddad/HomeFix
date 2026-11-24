@@ -2,8 +2,9 @@ import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "./prisma";
 import { chatServer, userRoom } from "./chat-events";
-import { validateSupportComplaint, SupportComplaintError, SUPPORT_FILE_LIMIT, SUPPORT_TOTAL_LIMIT } from "@/lib/support-complaints";
+import { validateSupportComplaint, validateProfessionalReport, SupportComplaintError, SUPPORT_FILE_LIMIT, SUPPORT_TOTAL_LIMIT } from "@/lib/support-complaints";
 import { detectSanctions } from "./sanctions";
+import { visibleProfessional } from "./professional-directory";
 
 export type SupportFile = { name: string; mime: string; data: Uint8Array<ArrayBuffer> };
 export async function supportFiles(files: File[]): Promise<SupportFile[]> {
@@ -20,34 +21,73 @@ export async function supportFiles(files: File[]): Promise<SupportFile[]> {
   }));
 }
 
-export async function storeClientComplaint(tx: Prisma.TransactionClient, clientId: number, value: unknown, files: SupportFile[] = []) {
-  const input = validateSupportComplaint(value);
+export async function storeClientComplaint(tx: Prisma.TransactionClient, clientId: number, value: unknown, files: SupportFile[] = [], report?: ReturnType<typeof validateProfessionalReport>) {
+  const input = report ?? validateSupportComplaint(value);
   const client = await tx.user.findFirst({ where: { id: clientId, role: "CLIENT", status: "ACTIVE", isSuspended: false }, select: { name: true } });
   if (!client) throw new SupportComplaintError("Connexion client requise.", 403);
-  if (input.requestId && !await tx.serviceRequest.findFirst({ where: { id: input.requestId, clientId, kind: { not: "MESSAGE" } }, select: { id: true } })) throw new SupportComplaintError("Cette intervention ne vous appartient pas ou n’est pas disponible.", 404);
+  if ("requestId" in input && input.requestId && !await tx.serviceRequest.findFirst({ where: { id: input.requestId, clientId, kind: { not: "MESSAGE" } }, select: { id: true } })) throw new SupportComplaintError("Cette intervention ne vous appartient pas ou n’est pas disponible.", 404);
+  let reportedName: string | undefined;
+  if (report) {
+    const professional = await tx.user.findFirst({ where: { ...visibleProfessional, id: report.professionalId }, select: { name: true, businessName: true } });
+    if (!professional) throw new SupportComplaintError("Ce professionnel n’est plus disponible.", 404);
+    reportedName = professional.businessName || professional.name;
+    const duplicate = await tx.complaint.findFirst({
+      where: {
+        clientId, professionalId: report.professionalId, reportReason: report.reportReason,
+        message: report.message,
+      },
+      select: { id: true },
+    });
+    if (duplicate) throw new SupportComplaintError("Vous avez déjà envoyé un signalement similaire pour ce professionnel. Consultez Mes signalements pour en suivre le traitement.", 409);
+  }
   if (await tx.complaint.count({ where: { clientId, createdAt: { gte: new Date(Date.now() - 60000) } } }) >= 5) throw new SupportComplaintError("Veuillez patienter une minute avant d’envoyer une nouvelle demande.", 429);
-  const complaint = await tx.complaint.create({ data: { clientId, ...input, attachments: { create: files.map(file => ({ name: file.name, mime: file.mime, size: file.data.byteLength, data: file.data })) } }, select: { id: true } });
+  const complaint = await tx.complaint.create({ data: { clientId, ...input, reportedName, attachments: { create: files.map(file => ({ name: file.name, mime: file.mime, size: file.data.byteLength, data: file.data })) } }, select: { id: true, requestId: true } });
   const admins = await tx.user.findMany({ where: { role: "ADMIN", isSuspended: false, notificationEnabled: true }, select: { id: true } });
-  const notifications = admins.length ? await tx.clientNotification.createManyAndReturn({ data: admins.map(admin => ({ userId: admin.id, title: `Nouvelle réclamation de ${client.name} · ${input.subject}`, type: "INFO", href: `/admin/reclamations/${complaint.id}` })), select: { id: true, userId: true, title: true, href: true, type: true, createdAt: true } }) : [];
+  const notifications = admins.length ? await tx.clientNotification.createManyAndReturn({ data: admins.map(admin => ({ userId: admin.id, title: `${report ? "Nouveau signalement" : "Nouvelle réclamation"} de ${client.name} · ${input.subject}`, type: "INFO", href: `/admin/${report ? "signalements" : "reclamations"}/${complaint.id}` })), select: { id: true, userId: true, title: true, href: true, type: true, createdAt: true } }) : [];
   return { complaint, notifications };
 }
 
 export async function createClientComplaint(clientId: number, input: unknown, files: SupportFile[]) {
   const result = await prisma.$transaction(tx => storeClientComplaint(tx, clientId, input, files), { isolationLevel: "Serializable" });
   for (const notification of result.notifications) chatServer()?.to(userRoom(notification.userId)).emit("notification:new", { ...notification, createdAt: notification.createdAt.toISOString() });
-  const complaint = await prisma.complaint.findUnique({ where: { id: result.complaint.id }, select: { requestId: true } });
-  if (complaint?.requestId) { try { await detectSanctions(complaint.requestId); } catch (error) { console.error("Sanction detection deferred", error instanceof Error ? error.name : "Unknown"); } }
-  return result.complaint;
+  if (result.complaint.requestId) { try { await detectSanctions(result.complaint.requestId); } catch (error) { console.error("Sanction detection deferred", error instanceof Error ? error.name : "Unknown"); } }
+  return { id: result.complaint.id };
 }
 
-export async function clientComplaintHistory(clientId: number, before?: number, selected?: number) {
-  const select = { id: true, subject: true, message: true, status: true, response: true, createdAt: true, updatedAt: true, request: { select: { title: true, professional: { select: { name: true, businessName: true } } } }, attachments: { select: { id: true, name: true, size: true } } } as const;
-  const items = await prisma.complaint.findMany({ where: { clientId, ...(before ? { id: { lt: before } } : {}) }, orderBy: { id: "desc" }, take: 21, select });
+export async function createProfessionalReport(clientId: number, value: Record<string, unknown>, photos: File[]) {
+  const report = validateProfessionalReport(value);
+  if (photos.length > 1) throw new SupportComplaintError("Joignez une seule photo.");
+  const files = await supportFiles(photos);
+  if (files.some((file, index) => !["image/jpeg", "image/png"].includes(file.mime) || file.mime !== photos[index].type)) {
+    throw new SupportComplaintError("La preuve doit être une photo JPG ou PNG valide.");
+  }
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const result = await prisma.$transaction(tx => storeClientComplaint(tx, clientId, null, files, report), { isolationLevel: "Serializable" });
+      for (const notification of result.notifications) chatServer()?.to(userRoom(notification.userId)).emit("notification:new", { ...notification, createdAt: notification.createdAt.toISOString() });
+      return result.complaint;
+    } catch (error) {
+      if (typeof error !== "object" || error === null || !("code" in error) || error.code !== "P2034") throw error;
+      if (attempt >= 2) throw new SupportComplaintError("Un envoi est déjà en cours. Consultez Mes signalements avant de réessayer.", 409);
+    }
+  }
+}
+
+export async function clientComplaintHistory(clientId: number, before?: number, selected?: number, reports = false) {
+  const where = { clientId, reportReason: reports ? { not: null } : null };
+  const select = {
+    id: true, subject: true, message: true, status: true, response: true, createdAt: true, updatedAt: true,
+    reportReason: true, reportedName: true, closedAt: true,
+    informationRequests: { orderBy: [{ createdAt: "asc" }, { id: "asc" }], select: { id: true, message: true, reply: true, createdAt: true, repliedAt: true } },
+    request: { select: { title: true, professional: { select: { name: true, businessName: true } } } },
+    attachments: { select: { id: true, name: true, size: true } },
+  } satisfies Prisma.ComplaintSelect;
+  const items = await prisma.complaint.findMany({ where: { ...where, ...(before ? { id: { lt: before } } : {}) }, orderBy: { id: "desc" }, take: 21, select });
   const hasMore = items.length > 20;
   if (hasMore) items.pop();
   const nextCursor = hasMore ? items[items.length - 1].id : null;
   if (selected && !items.some(item => item.id === selected)) {
-    const item = await prisma.complaint.findFirst({ where: { id: selected, clientId }, select });
+    const item = await prisma.complaint.findFirst({ where: { ...where, id: selected }, select });
     if (item) items.unshift(item);
   }
   return { items, nextCursor };

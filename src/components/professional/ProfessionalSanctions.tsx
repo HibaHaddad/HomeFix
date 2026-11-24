@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ShieldAlert, Star, Wallet } from "lucide-react";
 import { prisma } from "@/app/lib/prisma";
+import { reviewCountsForRating } from "@/app/lib/review-visibility";
 import { sanctionLabels, sanctionPenalty, adjustedRating } from "@/lib/sanctions";
 import { adminDate } from "@/components/admin/AdminWorkspace";
 import AdminAction from "@/components/admin/AdminAction";
@@ -8,7 +9,7 @@ import styles from "./ProfessionalSanctions.module.css";
 
 export default async function ProfessionalSanctions({ professionalId, kind }: { professionalId: number; kind: "money" | "rating" }) {
   const rows = await prisma.professionalSanction.findMany({ where: { professionalId, status: { in: ["APPLIED","REVOKED"] }, ...(kind === "money" ? { amountMillimes: { gt: 0 } } : { ratingHundredths: { gt: 0 } }) }, orderBy: { appliedAt: "desc" }, select: { id: true, status: true, ruleId: true, reason: true, decisionReason: true, amountMillimes: true, ratingHundredths: true, incidentAt: true, appliedAt: true, appealStatus: true, appealText: true, appealResolution: true, requestId: true, request: { select: { title: true } } } });
-  const original = kind === "rating" ? await prisma.professionalReview.aggregate({ where: { professionalId, published: true }, _avg: { rating: true } }) : null;
+  const original = kind === "rating" ? await prisma.professionalReview.aggregate({ where: { professionalId, ...reviewCountsForRating }, _avg: { rating: true } }) : null;
   const penalty = rows.reduce((sum,row) => sum + (row.status === "APPLIED" ? row.ratingHundredths : 0), 0);
   const adjusted = adjustedRating(original?._avg.rating ?? null, penalty);
   return <section className={styles.panel}><header><span>{kind === "money" ? <Wallet size={20}/> : <Star size={20}/>}</span><div><h2>{kind === "money" ? "Sanctions financières" : "Pénalités de notation"}</h2><p>{kind === "money" ? "Décisions administratives distinctes des commissions. Vous pouvez contester chaque sanction." : "Les avis originaux restent inchangés. Les pénalités validées affectent uniquement la note ajustée."}</p></div></header>

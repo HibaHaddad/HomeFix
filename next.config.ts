@@ -7,6 +7,8 @@ export default function nextConfig(phase: string): NextConfig {
     outputFileTracingIncludes: {
       "/api/client/factures/*/pdf": ["./assets/fonts/*.ttf"],
       "/api/professionnel/paiements/*/recu": ["./assets/fonts/*.ttf"],
+      "/api/professionnel/contrats/signature": ["./assets/fonts/*.ttf"],
+      "/api/professionnel/contrats/*/pdf": ["./assets/fonts/*.ttf"],
     },
     // A production build must never clean files used by the running dev server.
     distDir: phase === PHASE_DEVELOPMENT_SERVER ? ".next-dev" : ".next",

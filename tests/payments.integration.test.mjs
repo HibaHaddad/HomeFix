@@ -6,11 +6,12 @@ import { registerHooks } from "node:module";
 import { SignJWT } from "jose";
 import Stripe from "stripe";
 import { prisma } from "../src/app/lib/prisma.ts";
+import { acceptCurrentContract } from "./helpers/accept-current-contract.mjs";
 registerHooks({ resolve(specifier, context, next) { return specifier === "server-only" ? { url: "data:text/javascript,export{}", shortCircuit: true } : next(specifier, context); } });
 const { createCheckout, handleStripeEvent, stripeEligibility, stripeClient } = await import("../src/app/lib/stripe-payments.ts");
 const { POST: webhook } = await import("../src/app/api/stripe/webhook/route.ts");
 const base = process.env.DIRECTORY_TEST_URL || "http://localhost:3000";
-test("Checkout persistence, concurrent retries, signed settlement, review ownership and publication", { timeout: 120000 }, async () => {
+test("Checkout persistence, concurrent retries and signed settlement", { timeout: 120000 }, async () => {
   const ids = [], eventIds = [];
   const envNames = ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY", "STRIPE_TEST_CURRENCY", "STRIPE_TEST_EXCHANGE_RATE"];
   const savedEnv = Object.fromEntries(envNames.map((key) => [key, process.env[key]]));
@@ -46,10 +47,10 @@ test("Checkout persistence, concurrent retries, signed settlement, review owners
     await assert.rejects(() => stripeEligibility(gateway), /pk_test_/);
     process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY = "pk_test_homefix_unit_only";
     const client = await user("CLIENT"), professional = await user("PROFESSIONAL"), stranger = await user("CLIENT");
+    await acceptCurrentContract(prisma, base, professional.headers);
     const r = await prisma.serviceRequest.create({ data: { clientId: client.id, professionalId: professional.id, kind: "INTERVENTION", status: "COMPLETED", message: "Isolated test intervention", title: "Test checkout final price" } });
     const q = await prisma.quote.create({ data: { requestId: r.id, amountMillimes: 80501, details: "Prix final accepté", status: "ACCEPTED", validUntil: new Date("2030-01-01") } });
     const invoice = await prisma.clientInvoice.create({ data: { quoteId: q.id, totalMillimes: 80501, depositMillimes: 40251, paidMillimes: 20000 } });
-    const post = async (actor, action, fields, expected) => { const response = await fetch(base + "/api/client/espace", { method: "POST", headers: actor.headers, body: JSON.stringify({ action, requestId: r.id, ...fields }) }); const data = await response.json(); assert.equal(response.status, expected, JSON.stringify(data)); return data; };
     assert.equal((await fetch(`${base}/api/client/paiements?requestId=${r.id}`, { headers: stranger.headers })).status, 404);
     assert.equal((await fetch(base + "/api/client/paiements", { method: "POST", headers: client.headers, body: JSON.stringify({ requestId: r.id, amount: 1 }) })).status, 400);
     assert.equal((await fetch(base + "/api/client/paiements", { method: "POST", headers: { ...client.headers, Origin: "https://foreign.invalid" }, body: JSON.stringify({ requestId: r.id }) })).status, 403);
@@ -60,7 +61,6 @@ test("Checkout persistence, concurrent retries, signed settlement, review owners
     assert.equal(new Set(results.map((x) => x.clientSecret)).size, 1); assert.ok(results[0].clientSecret.startsWith("cs_test_")); assert.equal(new URL(results[0].url).origin, base); assert.equal(keys.size, 1);
     assert.equal(await prisma.checkoutPayment.count({ where: { invoiceId: invoice.id } }), 1);
     assert.equal((await prisma.clientInvoice.findUniqueOrThrow({ where: { id: invoice.id } })).status, "UNPAID");
-    await post(client, "review.create", { rating: 5 }, 409);
     // Forged success return cannot confirm a payment.
     const html = await (await fetch(`${base}/dashboard/paiements/${r.id}?retour=succes`, { headers: client.headers })).text(); assert.ok(html.includes("Votre paiement"));
     for (const suffix of ["succes", "annulation"]) {
@@ -130,19 +130,7 @@ test("Checkout persistence, concurrent retries, signed settlement, review owners
     const late = { ...event, id: `evt_test_${crypto.randomUUID()}`, type: "checkout.session.async_payment_failed" }; eventIds.push(late.id);
     await handleStripeEvent(late, gateway);
     assert.equal((await prisma.clientInvoice.findUniqueOrThrow({ where: { id: invoice.id } })).status, "PAID");
-    await post(stranger, "review.create", { rating: 5 }, 404);
-    await post(client, "review.create", { rating: null, comment: "   " }, 400);
-    await post(client, "review.create", { rating: 6 }, 400);
-    await post(client, "review.create", { rating: null, comment: "Travail propre et très soigné." }, 200);
-    let review = await prisma.professionalReview.findUniqueOrThrow({ where: { requestId: r.id } }); assert.equal(review.rating, null); assert.equal(review.published, true);
-    await post(client, "review.create", { rating: 5 }, 409);
-    await post(client, "review.update", { rating: 4, comment: "" }, 200);
-    review = await prisma.professionalReview.findUniqueOrThrow({ where: { requestId: r.id } }); assert.equal(review.rating, 4);
-    const profile = await (await fetch(`${base}/dashboard/professionnels/${professional.id}`, { headers: client.headers })).text(); assert.match(profile, /4\.0/);
-    const proReviews = await (await fetch(`${base}/professionnel/avis`, { headers: professional.headers })).text(); assert.match(proReviews, /Test checkout final price/);
-    const mine = await (await fetch(`${base}/dashboard/avis`, { headers: client.headers })).text(); assert.match(mine, /Test checkout final price/);
-    await prisma.professionalReview.update({ where: { id: review.id }, data: { createdAt: new Date(Date.now() - 8 * 86400000) } });
-    await post(client, "review.update", { rating: 3 }, 409);
+    assert.equal(await prisma.professionalReview.count({ where: { requestId: r.id } }), 0);
     // Test the actual webhook route's raw-body signature verification.
     const payload = JSON.stringify({ id: `evt_test_${crypto.randomUUID()}`, type: "payment_intent.created", livemode: false, data: { object: {} } });
     const signature = Stripe.webhooks.generateTestHeaderString({ payload, secret: process.env.STRIPE_WEBHOOK_SECRET });
@@ -155,10 +143,10 @@ test("Checkout persistence, concurrent retries, signed settlement, review owners
     assert.equal((await webhook(req(livePayload, liveSignature))).status, 400);
   } finally {
     await prisma.stripeWebhookEvent.deleteMany({ where: { id: { in: eventIds } } });
-    await prisma.professionalReview.deleteMany({ where: { clientId: { in: ids } } });
     await prisma.checkoutPayment.deleteMany({ where: { invoice: { quote: { request: { clientId: { in: ids } } } } } });
     await prisma.clientInvoice.deleteMany({ where: { quote: { request: { clientId: { in: ids } } } } });
     await prisma.serviceRequest.deleteMany({ where: { clientId: { in: ids } } });
+    await prisma.contractSignature.deleteMany({ where: { professionalId: { in: ids } } });
     await prisma.user.deleteMany({ where: { id: { in: ids } } });
     for (const key of envNames) { if (savedEnv[key] === undefined) delete process.env[key]; else process.env[key] = savedEnv[key]; }
     await prisma.$disconnect();

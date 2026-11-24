@@ -4,6 +4,7 @@ import { visibleProfessional } from "./professional-directory";
 import { blockingBookingStatuses as occupiedBookingStatuses } from "@/lib/availability";
 import { rankProfessional, describeAssistantMatch, assistantMatchTier, type AssistantProfessional } from "@/lib/assistant";
 import { adjustedRating } from "@/lib/sanctions";
+import { reviewCountsForRating } from "./review-visibility";
 
 export async function hydrateProfessionals(ids: number[]): Promise<AssistantProfessional[]> {
   if (!ids.length) return [];
@@ -18,7 +19,7 @@ export async function hydrateProfessionals(ids: number[]): Promise<AssistantProf
     select: { id: true, name: true, businessName: true, specialty: true, description: true,
       experience: true, experienceYears: true, serviceCity: true, coveredAreas: true, priceRange: true,
       priceMin: true, priceMax: true, availability: true, verifiedAt: true, profilePhotoMime: true,
-      reviews: { where: { published: true }, select: { rating: true } },
+      reviews: { where: reviewCountsForRating, select: { rating: true } },
       availabilitySlots: { where: { active: true, startsAt: { gt: now, lt: horizon } }, orderBy: { startsAt: "asc" }, select: { startsAt: true, endsAt: true } },
     },
   });

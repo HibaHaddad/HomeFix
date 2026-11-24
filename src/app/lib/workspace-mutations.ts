@@ -1,4 +1,5 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import { reviewContent, REVIEW_EDIT_MS } from "@/lib/payment-rules";
 import { prisma } from "./prisma";
 import type { Prisma } from "@/generated/prisma/client";
@@ -14,15 +15,25 @@ import { interventionStatusMessages } from "@/lib/intervention-status-message";
 import { storeClientComplaint } from "./client-complaints";
 import { SupportComplaintError } from "@/lib/support-complaints";
 import { detectSanctions } from "./sanctions";
+import { signedContractVersion } from "./contract-access";
+import { analyzePendingReview } from "./toxic-reviews";
+import { ANALYSIS_PENDING, COMMENT_REJECTED, ML_REVIEW_SOURCE } from "./review-visibility";
 
 export type Actor = { id: number; role: string };
 export class WorkflowError extends Error { constructor(message: string, public status = 400) { super(message); } }
 export async function mutateWorkspace(actor: Actor, body: Record<string, unknown>) {
+  const reviewAction = body.action === "review.create" || body.action === "review.update";
   for (let attempt = 0; ; attempt++) {
     try { return await mutateOnce(actor, body); }
     catch (error) {
       const code = error && typeof error === "object" && "code" in error ? String(error.code) : "";
-      if (!["conversation.open", "availability.save", "availability.add"].includes(String(body.action)) || attempt >= 2 || !["P2034", "P2002"].includes(code)) throw error;
+      const conflict = code === "P2034" || code === "P2002";
+      if (conflict && attempt < 2 && (reviewAction || ["conversation.open", "availability.save", "availability.add"].includes(String(body.action)))) continue;
+      if (reviewAction && !conflict && error instanceof Error && error.name.startsWith("PrismaClient")) {
+        console.warn("[Toxic reviews] Échec d’enregistrement.", error.name);
+        throw new WorkflowError("L’avis n’a pas pu être enregistré. Réessayez dans un instant.", 503);
+      }
+      throw error;
     }
   }
 }
@@ -34,10 +45,13 @@ async function mutateOnce(actor: Actor, body: Record<string, unknown>) {
   const interventionUpdates: { requestId: number; clientId: number; professionalId: number; status: string }[] = [];
   // Serialize decisions, bookings and financial records together to avoid stale-state writes.
   const result = await prisma.$transaction(async (tx) => {
-    async function notify(userId: number, title: string, requestId: number, href?: string, type = "MESSAGE") {
+    if (actor.role === "PROFESSIONAL" && !await signedContractVersion(actor.id, tx)) {
+      throw new WorkflowError("Signez votre contrat HomeFix pour accéder à cette fonctionnalité.", 403);
+    }
+    async function notify(userId: number, title: string, requestId: number | undefined, href?: string, type = "MESSAGE") {
       const recipient = await tx.user.findUnique({ where: { id: userId }, select: { notificationEnabled: true, role: true } });
       if (recipient?.notificationEnabled) {
-        const notification = await tx.clientNotification.create({ data: { userId, title, type, href: href ?? `${recipient.role === "CLIENT" ? "/dashboard" : "/professionnel"}/messagerie?demande=${requestId}` } });
+        const notification = await tx.clientNotification.create({ data: { userId, title, type, href: href ?? `${recipient.role === "CLIENT" ? "/dashboard" : "/professionnel"}/messagerie${requestId ? `?demande=${requestId}` : ""}` } });
         if (href) notificationsToPublish.push(notification);
       }
     }
@@ -125,6 +139,8 @@ async function mutateOnce(actor: Actor, body: Record<string, unknown>) {
       const professionalId = id(body.professionalId);
       const professional = await tx.user.findFirst({ where: { ...visibleProfessional, id: professionalId }, select: { id: true, specialty: true } });
       if (!professional) throw new WorkflowError("Professionnel indisponible.", 404);
+      const contractVersionId = await signedContractVersion(professionalId, tx);
+      if (!contractVersionId) throw new WorkflowError("Ce professionnel ne peut pas recevoir de nouvelle intervention pour le moment.", 409);
       let thread;
       if (body.source === "CHAT") {
         thread = await tx.serviceRequest.findFirst({ where: { id: id(body.conversationId), clientId: actor.id, professionalId, kind: "MESSAGE", status: "CONVERSATION" } });
@@ -138,7 +154,7 @@ async function mutateOnce(actor: Actor, body: Record<string, unknown>) {
       const message = text(body.message, "Problème", 10, 3000);
       const category = await resolveServiceCategory(professional.specialty || "", tx);
       if (!category?.isActive) throw new WorkflowError("Cette catégorie n’est plus disponible pour de nouvelles interventions.", 409);
-      const r = await tx.serviceRequest.create({ data: { clientId: actor.id, professionalId, conversationId: thread.id, kind: "INTERVENTION", title: message.slice(0, 100), message, category: category.name, categoryId: category.id, urgency: "NORMAL", address: text(body.address, "Adresse", 5, 500), booking: { create: { professionalId, slotId: slot.id, startsAt: slot.startsAt, endsAt: slot.endsAt, status: "PROPOSED" } } } });
+      const r = await tx.serviceRequest.create({ data: { clientId: actor.id, professionalId, contractVersionId, conversationId: thread.id, kind: "INTERVENTION", title: message.slice(0, 100), message, category: category.name, categoryId: category.id, urgency: "NORMAL", address: text(body.address, "Adresse", 5, 500), booking: { create: { professionalId, slotId: slot.id, startsAt: slot.startsAt, endsAt: slot.endsAt, status: "PROPOSED" } } } });
       await event(r.id, "SENT", "Demande d’intervention envoyée. Créneau et devis à valider.", professionalId);
       return { id: r.id, conversationId: thread.id };
     }
@@ -241,19 +257,60 @@ async function mutateOnce(actor: Actor, body: Record<string, unknown>) {
       await tx.serviceRequest.update({ where: { id: r.id }, data: { clientConfirmedAt: new Date() } });
       await event(r.id, "COMPLETED", "Fin d’intervention validée par le client", r.professionalId ?? undefined, undefined, "notification");
     } else if (action === "review.create" || action === "review.update") {
-      clientOnly(); const r = await ownedRequest();
-      if (r.status !== "COMPLETED" || !r.clientConfirmedAt || !await tx.clientInvoice.findFirst({ where: { quote: { requestId: r.id, status: "ACCEPTED" }, status: "PAID", payments: { some: { status: "SUCCEEDED" } } } })) throw new WorkflowError("Un paiement confirmé est nécessaire avant de laisser un avis.", 409);
+      clientOnly();
       const content = reviewContent(body);
-      const existing = await tx.professionalReview.findUnique({ where: { requestId: r.id } });
-      if (action === "review.update") {
-        if (!existing || existing.clientId !== actor.id) throw new WorkflowError("Avis introuvable.", 404);
-        if (+existing.createdAt + REVIEW_EDIT_MS < Date.now()) throw new WorkflowError("Les avis sont modifiables pendant 7 jours après leur publication.", 409);
-        await tx.professionalReview.update({ where: { id: existing.id }, data: { ...content, published: existing.moderationStatus !== "HIDDEN" } });
-      } else {
-        if (existing) throw new WorkflowError("Un avis existe déjà pour cette intervention.", 409);
-        await tx.professionalReview.create({ data: { requestId: r.id, clientId: actor.id, professionalId: r.professionalId, ...content, published: true } });
-        await notify(r.professionalId, "Un client a publié un avis sur votre intervention", r.id, "/professionnel/avis", "REVIEW_RECEIVED");
+      const editing = action === "review.update";
+      const targetId = editing ? body.reviewId : body.professionalId;
+      if (targetId === undefined && body.requestId === undefined) {
+        throw new WorkflowError(editing ? "Ouvrez Mes avis pour choisir l’avis à modifier." : "Impossible d’identifier le professionnel associé à cet avis.");
       }
+      // An older open form can still identify its professional through the client's intervention.
+      const legacyRequest = targetId === undefined
+        ? await tx.serviceRequest.findFirst({
+          where: { id: id(body.requestId), clientId: actor.id, kind: { not: "MESSAGE" } },
+          select: { id: true, professionalId: true },
+        })
+        : null;
+      if (targetId === undefined && !legacyRequest) throw new WorkflowError("Intervention introuvable.", 404);
+      const existing = editing
+        ? await tx.professionalReview.findFirst({
+          where: { clientId: actor.id, ...(legacyRequest ? { requestId: legacyRequest.id } : { id: id(targetId) }) },
+        })
+        : null;
+      let professionalId: number;
+      if (editing) {
+        if (!existing) throw new WorkflowError(legacyRequest ? "Ouvrez Mes avis pour choisir l’avis à modifier." : "Avis introuvable.", 404);
+        professionalId = existing.professionalId;
+        if (+existing.createdAt + REVIEW_EDIT_MS < Date.now()) throw new WorkflowError("Les avis sont modifiables pendant 7 jours après leur publication.", 409);
+        if (existing.comment === content.comment) {
+          await tx.professionalReview.update({ where: { id: existing.id }, data: { rating: content.rating } });
+          return { ok: true, id: existing.id };
+        }
+        await tx.reviewReport.updateMany({
+          where: { reviewId: existing.id, source: ML_REVIEW_SOURCE, status: "OPEN" },
+          data: { status: "RESOLVED" },
+        });
+      } else {
+        professionalId = legacyRequest?.professionalId ?? id(targetId);
+        const professional = await tx.user.findFirst({ where: { ...visibleProfessional, id: professionalId }, select: { id: true } });
+        if (!professional) throw new WorkflowError("Professionnel indisponible.", 404);
+      }
+
+      const hidden = existing?.moderationStatus === "HIDDEN" || existing?.moderationStatus === COMMENT_REJECTED;
+      const token = content.comment && !hidden ? randomUUID() : null;
+      const moderation = {
+        published: !hidden && !token,
+        moderationStatus: hidden ? existing.moderationStatus : token ? ANALYSIS_PENDING : "NONE",
+        moderationReason: hidden ? existing.moderationReason : null,
+        toxicityScore: null, toxicityLevel: null, toxicityModelVersion: null, analysisToken: token,
+      };
+      const data = { ...content, ...moderation };
+      const review = existing
+        ? await tx.professionalReview.update({ where: { id: existing.id }, data, select: { id: true } })
+        : await tx.professionalReview.create({ data: { clientId: actor.id, professionalId, ...data }, select: { id: true } });
+      if (!existing && moderation.published) await notify(professionalId, "Un client a publié un avis sur votre profil", undefined, "/professionnel/avis", "REVIEW_RECEIVED");
+      if (token) return { ok: true, id: review.id, reviewAnalysis: { id: review.id, token } };
+      return { ok: true, id: review.id };
     } else if (action === "favorite.add" || action === "favorite.remove") {
       clientOnly(); const professionalId = id(body.professionalId);
       if (action === "favorite.add") {
@@ -298,6 +355,11 @@ async function mutateOnce(actor: Actor, body: Record<string, unknown>) {
     } else throw new WorkflowError("Action inconnue.");
     return { ok: true };
   }, { isolationLevel: "Serializable" as Prisma.TransactionIsolationLevel, timeout: 15000 });
+  if ("reviewAnalysis" in result && result.reviewAnalysis) {
+    try { await analyzePendingReview(result.reviewAnalysis.id, result.reviewAnalysis.token); }
+    catch { console.warn("[Toxic reviews] Résultat différé après enregistrement de l’avis."); }
+    return { ok: true, id: result.reviewAnalysis.id };
+  }
   await Promise.all(messagesToPublish.map(publishMessage));
   await Promise.all([...messagesToRefresh].map(publishMessageUpdate));
   for (const update of interventionUpdates) chatServer()?.to([userRoom(update.clientId), userRoom(update.professionalId)]).emit("intervention:updated", { requestId: update.requestId, status: update.status });

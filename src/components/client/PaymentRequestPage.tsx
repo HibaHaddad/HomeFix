@@ -11,5 +11,5 @@ export default async function PaymentRequestPage({ id, startPayment = false, can
   const record = await ownedPaymentRequest(client.id, requestId).catch(() => null);
   if (!record || record.status !== "COMPLETED") notFound();
   // A return URL never settles the invoice. PaymentResult reads webhook state.
-  return <PaymentResult requestId={requestId} startPayment={startPayment} cancelled={cancelled} returned={returned} review={record.review ? { rating: record.review.rating, comment: record.review.comment, createdAt: record.review.createdAt.toISOString(), published: record.review.published } : null}/>;
+  return <PaymentResult requestId={requestId} professionalId={record.professionalId} startPayment={startPayment} cancelled={cancelled} returned={returned}/>;
 }

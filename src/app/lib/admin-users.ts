@@ -141,7 +141,7 @@ export async function getAdminUserDetail(id: number) {
       ? { clientId: id }
       : { id: -1 };
   const complaintWhere = user.role === "CLIENT"
-    ? { clientId: id }
+    ? { clientId: id, reportReason: null }
     : user.role === "PROFESSIONAL"
       ? { request: { professionalId: id } }
       : { id: -1 };

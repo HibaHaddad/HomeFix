@@ -17,6 +17,8 @@
 .admin-request-filters > button { flex: 0 0 auto; }
 .admin-request-table-wrap { max-width: 100%; overflow-x: auto; }
 .admin-request-table { min-width: 1120px; }
+.admin-request-table .admin-view-link { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.admin-request-table .admin-view-link > svg { flex-shrink: 0; }
 .admin-request-title, .admin-request-person { min-width: 130px; display: flex; flex-direction: column; gap: 4px; }
 .admin-request-title strong, .admin-request-person strong { max-width: 220px; overflow: hidden; color: #35483d; font-size: 10px; text-overflow: ellipsis; }
 .admin-request-title small, .admin-request-person small { max-width: 220px; overflow: hidden; color: #929d94; font-size: 9px; text-overflow: ellipsis; }

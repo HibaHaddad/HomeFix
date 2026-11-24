@@ -3,18 +3,17 @@ import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "./prisma";
 import { audit } from "./admin-audit";
 import { AdminActionError } from "@/lib/admin-validation";
-import { sanctionLabels, sanctionPenalty } from "@/lib/sanctions";
+import { sanctionLabels, sanctionPenalty, validateSanctionRules } from "@/lib/sanctions";
 import { chatServer, userRoom } from "./chat-events";
 
 export async function detectSanctions(requestId?: number) {
   const rules = await prisma.sanctionRule.findMany({ where: { enabled: true } });
-  if (!rules.length) return 0;
   const now = new Date(); let cursor = 0, detected = 0;
   for (;;) {
     const requests = await prisma.serviceRequest.findMany({
       where: { kind: { not: "MESSAGE" }, id: requestId ?? { gt: cursor }, booking: { startsAt: { lt: now } } },
       orderBy: { id: "asc" }, take: 200,
-      select: { id: true, professionalId: true, status: true, booking: { select: { status: true, startsAt: true, endsAt: true, reason: true } }, events: { where: { status: { in: ["BOOKED","EN_ROUTE","IN_PROGRESS","COMPLETED","CANCELLED","REJECTED"] } }, orderBy: { createdAt: "asc" }, select: { actorId: true, status: true, createdAt: true, description: true } }, complaints: { select: { id: true, subject: true, message: true, status: true, createdAt: true } } },
+      select: { id: true, professionalId: true, status: true, contractVersion: { select: { penaltyRules: true } }, booking: { select: { status: true, startsAt: true, endsAt: true, reason: true } }, events: { where: { status: { in: ["BOOKED","EN_ROUTE","IN_PROGRESS","COMPLETED","CANCELLED","REJECTED"] } }, orderBy: { createdAt: "asc" }, select: { actorId: true, status: true, createdAt: true, description: true } }, complaints: { select: { id: true, subject: true, message: true, status: true, createdAt: true } } },
     });
     for (const r of requests) {
       const booking = r.booking!;
@@ -26,7 +25,8 @@ export async function detectSanctions(requestId?: number) {
       // Refresh proof on undecided dossiers, including subsequent starts,
       // explanations and complaints; decided records retain their snapshot.
       await prisma.professionalSanction.updateMany({ where: { requestId: r.id, status: "PENDING" }, data: { evidence } });
-      for (const rule of rules) {
+      const applicable = r.contractVersion ? validateSanctionRules(r.contractVersion.penaltyRules).filter(rule => rule.enabled) : rules;
+      for (const rule of applicable) {
         let reason: string | null = null;
         if (rule.id === "LATE" && started && +started.createdAt - +booking.startsAt > rule.thresholdMinutes * 60000) reason = `Début d’intervention enregistré avec ${evidence.delayMinutes} minutes de retard. Vérifier l’heure d’arrivée et les justificatifs.`;
         const elapsed = +now > +booking.endsAt + rule.thresholdMinutes * 60000;
@@ -48,12 +48,13 @@ export async function detectSanctions(requestId?: number) {
 export async function decideSanction(id: string, action: string, reason: string, actor: { id: number; name: string }, reviewed: boolean) {
   const notification = await prisma.$transaction(async tx => {
     await tx.$queryRaw`SELECT "id" FROM "ProfessionalSanction" WHERE "id" = ${id} FOR UPDATE`;
-    const row = await tx.professionalSanction.findUnique({ where: { id }, include: { rule: true, request: { select: { title: true } } } });
+    const row = await tx.professionalSanction.findUnique({ where: { id }, include: { rule: true, request: { select: { title: true, contractVersion: { select: { penaltyRules: true } } } } } });
     if (!row) throw new AdminActionError("Dossier introuvable.", 404);
     let data: Prisma.ProfessionalSanctionUpdateInput;
     if (action === "APPLY" || action === "REJECT") {
       if (row.status !== "PENDING") throw new AdminActionError("Ce dossier a déjà été traité.", 409);
-      if (action === "APPLY" && (!row.rule.enabled || !reviewed)) throw new AdminActionError("Vérifiez les preuves et activez la règle avant de valider.", 409);
+      const rule = row.request.contractVersion ? validateSanctionRules(row.request.contractVersion.penaltyRules).find(rule => rule.id === row.ruleId) : row.rule;
+      if (action === "APPLY" && (!rule?.enabled || !reviewed)) throw new AdminActionError("Vérifiez les preuves et la règle applicable avant de valider.", 409);
       data = { status: action === "APPLY" ? "APPLIED" : "REJECTED", decidedAt: new Date(), decidedById: actor.id, decisionReason: reason, ...(action === "APPLY" ? { appliedAt: new Date() } : {}) };
     } else if (action === "REVOKE" || action === "ACCEPT_APPEAL") {
       if (row.status !== "APPLIED" || action === "ACCEPT_APPEAL" && row.appealStatus !== "OPEN") throw new AdminActionError("Cette sanction ne peut pas être annulée.", 409);

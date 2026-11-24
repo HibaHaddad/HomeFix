@@ -1,0 +1,43 @@
+.trigger, .close {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  min-height: 36px; border: 1px solid transparent; border-radius: 10px;
+  background: transparent; color: #426452; font: inherit; font-size: 12px;
+  font-weight: 650; cursor: pointer;
+}
+.trigger { margin-inline-start: auto; flex: none; }
+.iconTrigger, .close { width: 36px; padding: 0; }
+.labeledTrigger { padding: 0 12px; border-color: #c5d8cc; background: #fbfaf4; }
+.trigger:hover, .close:hover { background: #e8f2e9; }
+.dialog {
+  position: fixed; inset: 0; margin: auto; width: min(500px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px); overflow: auto; padding: clamp(16px, 5vw, 28px);
+  border: 1px solid #dce9dc; border-radius: 23px; background: #fbfaf4; color: #234d3b;
+  box-shadow: 0 24px 80px #0d322e44;
+}
+.dialog::backdrop { background: #143b3270; backdrop-filter: blur(4px); }
+.header { display: flex; justify-content: space-between; align-items: flex-start; }
+.icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 15px; background: #e4f1e6; color: #167c68; }
+.dialog h2 { margin: 15px 0 6px; font-size: clamp(19px, 5vw, 25px); font-weight: 720; }
+.dialog h2:focus { outline: none; }
+.dialog p { margin: 0 0 15px; font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
+.dialog fieldset { min-width: 0; padding: 0; margin: 0; border: 0; display: grid; gap: 14px; }
+.dialog label { display: grid; gap: 6px; font-size: 13px; font-weight: 650; }
+.dialog select, .dialog textarea, .dialog input {
+  width: 100%; min-width: 0; padding: 10px; border: 1px solid #dce6da; border-radius: 10px;
+  background: #fff; color: #234d3b; font: inherit; font-weight: 400;
+}
+.dialog textarea { resize: vertical; }
+.photo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.dialog small { color: #506e5f; font-weight: 400; }
+.dialog footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+.primary, .secondary {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px;
+  padding: 8px 13px; border: 1px solid #d7e6dc; border-radius: 10px; background: #fff;
+  color: #234d3b; font: inherit; font-size: 12px; font-weight: 680; cursor: pointer;
+}
+.primary { background: #16705d; color: #fff; border-color: #16705d; }
+.primary:hover { background: #115847; }
+.dialog button:disabled { opacity: .65; cursor: wait; }
+.dialog .error { margin: 12px 0 0; color: #8e3829; }
+.error a { text-decoration: underline; }
+.dialog :focus-visible, .trigger:focus-visible { outline: 2px solid #167c68; outline-offset: 2px; }

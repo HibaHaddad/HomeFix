@@ -8,6 +8,7 @@ import Icon from "@/components/professional/ProfessionalIcon";
 import type { DirectoryProfessional } from "@/app/lib/professional-directory";
 import { availabilityLabels } from "@/lib/directory-filters";
 import ContactButton from "./ContactButton";
+import ProfessionalReportButton from "./ProfessionalReportButton";
 import { workspaceAction } from "./WorkspaceForm";
 
 export function ProfessionalAvatar({ id, name, hasPhoto }: { id: number; name: string; hasPhoto: boolean }) {
@@ -33,7 +34,7 @@ export default function ProfessionalCard({ professional: p, returnTo, favorite =
   }
   const href = `/dashboard/professionnels/${p.id}?retour=${encodeURIComponent(returnTo)}`;
   return <article className="directory-card">
-    <div className="directory-card-top"><ProfessionalAvatar id={p.id} name={p.name} hasPhoto={p.hasPhoto}/><span className={`availability-dot ${p.availability === "AVAILABLE" ? "available" : ""}`}>{p.availability ? availabilityLabels[p.availability] : "Disponibilité à confirmer"}</span></div>
+    <div className="directory-card-top"><ProfessionalAvatar id={p.id} name={p.name} hasPhoto={p.hasPhoto}/><span className={`availability-dot ${p.availability === "AVAILABLE" ? "available" : ""}`}>{p.availability ? availabilityLabels[p.availability] : "Disponibilité à confirmer"}</span><ProfessionalReportButton professionalId={p.id} name={p.businessName || p.name} iconOnly/></div>
     <div className="directory-card-name"><h2><Link href={href}>{p.businessName || p.name}</Link></h2>{p.verified && <span className="verified-icon" title="Profil vérifié par HomeFix" aria-label="Profil vérifié"><Icon name="shield" size={17}/></span>}<button type="button" className={`directory-favorite${favorite ? " is-favorite" : ""}`} disabled={busy} aria-pressed={favorite} aria-label={`${favorite ? "Retirer" : "Ajouter"} ${p.businessName || p.name} ${favorite ? "des" : "aux"} favoris`} title={favorite ? "Retirer des favoris" : "Ajouter aux favoris"} onClick={() => void toggleFavorite()}>{busy ? <LoaderCircle size={18} className="cx-spin"/> : <Heart size={18} fill={favorite ? "currentColor" : "none"}/>}</button></div>
     {error && <p className="client-feedback error" role="alert">{error}</p>}
     {p.businessName && <p className="directory-person-name">{p.name}</p>}

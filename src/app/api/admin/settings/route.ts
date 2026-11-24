@@ -5,6 +5,7 @@ import { adminObject, adminText, AdminActionError, validateSanctions } from "@/l
 import { validateDashboardPreferences } from "@/lib/admin-dashboard-preferences";
 import { dashboardPreferenceKey } from "@/app/lib/admin-dashboard-preferences";
 import { validateCommissionBps } from "@/lib/payment-allocation";
+import { publishContract } from "@/app/lib/professional-contracts";
 export async function PUT(request: Request) {
   return adminMutation(request, async admin => {
     const body = adminObject(await request.json().catch(() => null), ["key", "value"]);
@@ -19,8 +20,11 @@ export async function PUT(request: Request) {
       value = { supportEmail, complaintSlaHours: hours };
     } else if (body.key === "PAYMENT_COMMISSION") {
       const input = adminObject(body.value, ["commissionBps"]);
-      try { value = { commissionBps: validateCommissionBps(input.commissionBps) }; }
+      let commissionBps;
+      try { commissionBps = validateCommissionBps(input.commissionBps); }
       catch (error) { throw new AdminActionError(error instanceof Error ? error.message : "Commission invalide."); }
+      const version = await publishContract(admin, { commissionBps });
+      return Response.json({ ok: true, versionId: version.id, automaticEnforcement: false });
     } else if (body.key === "DASHBOARD_PREFERENCES") value = validateDashboardPreferences(body.value);
     else throw new AdminActionError("Paramètre invalide.");
     const key = body.key === "DASHBOARD_PREFERENCES" ? dashboardPreferenceKey(admin.id) : body.key as "GENERAL" | "SANCTION_RULES" | "PAYMENT_COMMISSION";

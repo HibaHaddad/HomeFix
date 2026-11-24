@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SignJWT } from "jose";
 import { prisma } from "../src/app/lib/prisma.ts";
+import { acceptCurrentContract } from "./helpers/accept-current-contract.mjs";
 const base = process.env.DIRECTORY_TEST_URL || "http://localhost:3000";
 
 test("required booking slot, multiple daily availability ranges, delivery and photos", { timeout: 120000 }, async () => {
@@ -20,6 +21,7 @@ test("required booking slot, multiple daily availability ranges, delivery and ph
   try {
     category = await prisma.serviceCategory.create({ data: { name: marker, normalizedName: marker.toLowerCase(), icon: "wrench", isActive: true } });
     const client = await account("CLIENT"), pro = await account("PROFESSIONAL"), stranger = await account("CLIENT");
+    await acceptCurrentContract(prisma, base, pro.headers);
     const input = { source: "PROFILE", professionalId: pro.id, message: "Le climatiseur ne fonctionne plus depuis hier.", address: "42 rue de test, Nabeul" };
     assert.equal(await prisma.availabilitySlot.count({ where: { professionalId: pro.id } }), 0);
     await action(client, "request.create", input, 400);
@@ -105,6 +107,7 @@ test("required booking slot, multiple daily availability ranges, delivery and ph
     await prisma.serviceRequest.deleteMany({ where: { clientId: { in: users }, conversationId: { not: null } } });
     await prisma.serviceRequest.deleteMany({ where: { clientId: { in: users } } });
     await prisma.availabilitySlot.deleteMany({ where: { professionalId: { in: users } } });
+    await prisma.contractSignature.deleteMany({ where: { professionalId: { in: users } } });
     await prisma.user.deleteMany({ where: { id: { in: users } } });
     if (category) await prisma.serviceCategory.delete({ where: { id: category.id } });
     await prisma.$disconnect();

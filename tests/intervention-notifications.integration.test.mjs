@@ -4,6 +4,7 @@ import { once } from "node:events";
 import { SignJWT } from "jose";
 import { io } from "socket.io-client";
 import { prisma } from "../src/app/lib/prisma.ts";
+import { acceptCurrentContract, assignFixtureServiceCategory } from "./helpers/accept-current-contract.mjs";
 
 const base = process.env.DIRECTORY_TEST_URL || "http://localhost:3000";
 test("intervention stages send private persisted notifications, chat messages and data updates", { timeout: 120000 }, async () => {
@@ -23,6 +24,8 @@ test("intervention stages send private persisted notifications, chat messages an
   }
   try {
     const pro = await user("PROFESSIONAL"), client = await user("CLIENT"), stranger = await user("CLIENT");
+    await assignFixtureServiceCategory(prisma, pro.id);
+    await acceptCurrentContract(prisma, base, pro.headers);
     const slot = await post(pro, "availability.create", { startsAt: "2030-07-15T09:00", endsAt: "2030-07-15T10:00" });
     const request = await post(client, "request.create", { source: "PROFILE", professionalId: pro.id, slotId: slot.id, message: "Une intervention de plomberie à suivre", address: "Adresse de test à Tunis" });
     const price = await post(pro, "booking.confirm", { requestId: request.id, amount: "80" });
@@ -68,6 +71,7 @@ test("intervention stages send private persisted notifications, chat messages an
     await prisma.clientInvoice.deleteMany({ where: { quote: { request: { clientId: { in: ids } } } } });
     await prisma.serviceRequest.deleteMany({ where: { clientId: { in: ids } } });
     await prisma.availabilitySlot.deleteMany({ where: { professionalId: { in: ids } } });
+    await prisma.contractSignature.deleteMany({ where: { professionalId: { in: ids } } });
     await prisma.user.deleteMany({ where: { id: { in: ids } } }); await prisma.$disconnect();
   }
 });

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SignJWT } from "jose";
 import { prisma } from "../src/app/lib/prisma.ts";
+import { acceptCurrentContract, assignFixtureServiceCategory } from "./helpers/accept-current-contract.mjs";
 import { io } from "socket.io-client";
 import { once } from "node:events";
 
@@ -19,6 +20,8 @@ test("hourly agenda: pending holds, simultaneous requests, schedule edits, confi
   }
   try {
     const pro = await user("PROFESSIONAL"), a = await user("CLIENT"), b = await user("CLIENT");
+    await assignFixtureServiceCategory(prisma, pro.id);
+    await acceptCurrentContract(prisma, base, pro.headers);
     const clientSlots = async () => (await (await fetch(`${base}/api/client/professionnels/${pro.id}/disponibilites?month=2030-02`, { headers: a.headers })).json()).slots;
     const agenda = async () => (await (await fetch(`${base}/api/interactions?month=2030-02`, { headers: pro.headers })).json());
     const save = (start, end, day = "2030-02-20") => post(pro, "availability.save", { day, start, end });
@@ -90,6 +93,7 @@ test("hourly agenda: pending holds, simultaneous requests, schedule edits, confi
     await prisma.clientInvoice.deleteMany({ where: { quote: { request: { clientId: { in: ids } } } } });
     await prisma.serviceRequest.deleteMany({ where: { clientId: { in: ids } } });
     await prisma.availabilitySlot.deleteMany({ where: { professionalId: { in: ids } } });
+    await prisma.contractSignature.deleteMany({ where: { professionalId: { in: ids } } });
     await prisma.user.deleteMany({ where: { id: { in: ids } } }); await prisma.$disconnect();
   }
 });

@@ -23,7 +23,7 @@ type Receipt = {
 };
 
 let fonts: Promise<Buffer[]> | undefined;
-function loadFonts() {
+export function loadPdfFonts() {
   return fonts ??= Promise.all(["DejaVuSans.ttf", "DejaVuSans-Bold.ttf"].map(name => readFile(path.join(process.cwd(), "assets", "fonts", name))));
 }
 
@@ -33,7 +33,7 @@ export async function createReceiptPdf(receipt: Receipt) {
   doc.setTitle(`Reçu de paiement HomeFix TN · ${receipt.id}`);
   doc.setAuthor("HomeFix TN");
   doc.setLanguage("fr-TN");
-  const bytes = await loadFonts();
+  const bytes = await loadPdfFonts();
   const regular = await doc.embedFont(bytes[0], { subset: true });
   const bold = await doc.embedFont(bytes[1], { subset: true });
   const green = rgb(.09, .30, .24), muted = rgb(.42, .48, .44), line = rgb(.86, .90, .85);

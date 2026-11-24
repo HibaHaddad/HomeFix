@@ -10,6 +10,9 @@
 .admin-category-status-filter > svg { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); pointer-events: none; }
 .admin-category-result-count { margin-left: auto; color: #7c8c77; font-size: 11px; }
 .admin-category-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 17px; }
+.admin-category-pagination { margin-top: 20px; }
+.admin-category-pagination > div { gap: 8px; }
+.admin-category-pagination .admin-button { display: inline-flex; align-items: center; gap: 6px; }
 .admin-app .admin-category-managed-card { display: flex; flex-direction: column; min-width: 0; padding: 23px; border-radius: 20px; transition: border-color 180ms, box-shadow 180ms; }
 .admin-category-managed-card:hover { border-color: #bad3bf; box-shadow: 0 12px 32px #164e420a; }
 .admin-category-managed-card.is-inactive { background: #fafbf7; }

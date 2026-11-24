@@ -17,7 +17,10 @@ export async function allocatePayment(tx: Prisma.TransactionClient, payment: Che
   if (payment.livemode) throw new Error("Les paiements réels sont interdits.");
   const existing = await tx.paymentAllocation.findUnique({ where: { paymentId: payment.id } });
   if (existing) return existing;
-  const commissionBps = historical ? 0 : await getCommissionBps(tx);
+  const invoice = historical ? null : await tx.clientInvoice.findUniqueOrThrow({
+    where: { id: payment.invoiceId }, select: { quote: { select: { request: { select: { contractVersion: { select: { commissionBps: true } } } } } } },
+  });
+  const commissionBps = historical ? 0 : invoice?.quote.request.contractVersion?.commissionBps ?? await getCommissionBps(tx);
   return tx.paymentAllocation.create({ data: { paymentId: payment.id, professionalId, commissionBps, ...paymentSplit(payment.amountMillimes, commissionBps), historical } });
 }
 

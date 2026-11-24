@@ -82,7 +82,7 @@ test("Admin modules: permissions, private reading, moderation, complaints, setti
       await call(pro, url, { reason: "Duplicate report must be rejected" }, 409);
       await call(admin, `/api/admin/avis/${review.id}/moderation`, { action: "HIDE", reason: "Fixture moderation decision" }, 200);
       assert.equal((await prisma.professionalReview.findUniqueOrThrow({ where: { id: review.id } })).published, false);
-      await call(client, "/api/client/espace", { action: "review.update", requestId: child.id, rating: 5, comment: "Edited but still hidden" }, 200);
+      await call(client, "/api/client/espace", { action: "review.update", reviewId: review.id, rating: 5, comment: "Edited but still hidden" }, 200);
       assert.equal((await prisma.professionalReview.findUniqueOrThrow({ where: { id: review.id } })).published, false);
       assert.equal(await prisma.reviewReport.count({ where: { reviewId: review.id, status: "OPEN" } }), 0);
       await call(admin, `/api/admin/avis/${review.id}/moderation`, { action: "PUBLISH", reason: "Fixture reviewed after edit" }, 200);
@@ -108,7 +108,7 @@ test("Admin modules: permissions, private reading, moderation, complaints, setti
   } finally {
     if (settingsBefore) await prisma.adminSetting.upsert({ where: { key: "SANCTION_RULES" }, create: settingsBefore, update: { value: settingsBefore.value } });
     else await prisma.adminSetting.deleteMany({ where: { key: "SANCTION_RULES" } });
-    await prisma.clientNotification.deleteMany({ where: { OR: [{ userId: { in: ids } }, { title: { startsWith: marker } }, ...(review ? [{ title: { startsWith: `L’avis #${review.id} ` } }] : [])] } });
+    await prisma.clientNotification.deleteMany({ where: { OR: [{ userId: { in: ids } }, { title: { startsWith: marker } }, ...(review ? [{ href: `/admin/avis?reviewId=${review.id}` }] : [])] } });
     await prisma.adminAuditLog.deleteMany({ where: { actorId: { in: ids } } });
     if (invoice) { await prisma.checkoutPayment.deleteMany({ where: { invoiceId: invoice.id } }); await prisma.clientInvoice.delete({ where: { id: invoice.id } }); }
     await prisma.complaint.deleteMany({ where: { clientId: { in: ids } } });

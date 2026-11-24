@@ -4,6 +4,7 @@ import { registerHooks } from "node:module";
 import { SignJWT } from "jose";
 import { PDFDocument } from "pdf-lib";
 import { prisma } from "../src/app/lib/prisma.ts";
+import { acceptCurrentContract } from "./helpers/accept-current-contract.mjs";
 registerHooks({ resolve(specifier, context, next) { return specifier === "server-only" ? { url: "data:text/javascript,export{}", shortCircuit: true } : next(specifier, context); } });
 const { handleStripeEvent } = await import("../src/app/lib/stripe-payments.ts");
 const { requestAdminRefund } = await import("../src/app/lib/admin-refunds.ts");
@@ -73,6 +74,8 @@ test("webhook allocations: fixed rates, duplicate delivery, partial/full refunds
     assert.equal((await prisma.paymentAllocation.findUniqueOrThrow({ where: { paymentId: second.payment.id } })).commissionBps, 1250);
     assert.equal((await prisma.paymentAllocation.findUniqueOrThrow({ where: { paymentId: first.payment.id } })).commissionBps, 1000, "settings must not rewrite historical rates");
     const receipt = `${base}/api/professionnel/paiements/${first.payment.id}/recu`;
+    await acceptCurrentContract(prisma, base, pro.headers);
+    await acceptCurrentContract(prisma, base, stranger.headers);
     assert.equal((await fetch(receipt)).status, 401);
     assert.equal((await fetch(receipt, { headers: client.headers })).status, 403);
     assert.equal((await fetch(receipt, { headers: stranger.headers })).status, 404);
@@ -128,6 +131,7 @@ test("webhook allocations: fixed rates, duplicate delivery, partial/full refunds
     await prisma.checkoutPayment.deleteMany({ where: { invoiceId: { in: invoices } } });
     await prisma.clientInvoice.deleteMany({ where: { id: { in: invoices } } });
     await prisma.serviceRequest.deleteMany({ where: { clientId: { in: users } } });
+    await prisma.contractSignature.deleteMany({ where: { professionalId: { in: users } } });
     await prisma.user.deleteMany({ where: { id: { in: users } } });
     await prisma.$disconnect();
   }

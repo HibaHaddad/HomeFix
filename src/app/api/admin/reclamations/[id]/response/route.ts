@@ -26,7 +26,8 @@ export async function POST(request: Request, { params }: RouteContext<"/api/admi
   }
 
   try {
-    const result = await sendAdminComplaintResponse(Number(rawId), body.response);
+    if (body.kind !== undefined && body.kind !== "information") return Response.json({ error: "Type de réponse invalide." }, { status: 400 });
+    const result = await sendAdminComplaintResponse(Number(rawId), body.response, body.kind === "information");
     if ("error" in result) return result.error;
     return Response.json(result, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {

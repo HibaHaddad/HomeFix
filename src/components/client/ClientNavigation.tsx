@@ -4,11 +4,11 @@ import HomeFixBrand from "@/components/HomeFixBrand";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import LogoutButton from "@/components/LogoutButton";
-import { LayoutDashboard, ClipboardList, MessageSquare, CalendarDays, Wrench, CreditCard, Star, House, Heart, Sparkles, Bell, UserRound, Search, Menu, X, ArrowUpRight } from "lucide-react";
+import { LayoutDashboard, ClipboardList, MessageSquare, CalendarDays, Wrench, CreditCard, Star, House, Heart, Sparkles, Bell, UserRound, Search, Menu, X, ArrowUpRight, Flag } from "lucide-react";
 const groups = [
   { label: "MON ESPACE", items: [["", "Tableau de bord", LayoutDashboard], ["demandes", "Mes demandes", ClipboardList], ["messagerie", "Messagerie", MessageSquare], ["reservations", "Réservations", CalendarDays], ["interventions", "Interventions", Wrench]] },
   { label: "MON QUOTIDIEN", items: [["paiements", "Paiements & factures", CreditCard], ["avis", "Mes avis", Star], ["logement", "Mon logement", House], ["favoris", "Mes favoris", Heart], ["assistant", "Assistant IA", Sparkles]] },
-  { label: "MON COMPTE", items: [["notifications", "Notifications", Bell], ["profil", "Mon profil", UserRound]] },
+  { label: "MON COMPTE", items: [["notifications", "Notifications", Bell], ["signalements", "Mes signalements", Flag], ["profil", "Mon profil", UserRound]] },
 ] as const;
 export default function ClientNavigation() {
   const path = usePathname(); const [open, setOpen] = useState(false);

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
+import Link from "next/link";
 import LogoutButton from "./LogoutButton";
 import styles from "./AccountMenu.module.css";
 
@@ -31,6 +32,7 @@ export default function AccountMenu({ name, role, avatar }: { name: string; role
     <div className={styles.dropdown}>
       <div className={styles.identity}>{avatar}<span className={styles.copy}><strong>{name}</strong><small>{role}</small></span></div>
       <div className={styles.divider}/>
+      {role === "Professionnel" && <div className={styles.logout}><Link href="/professionnel/contrats" onNavigate={() => { if (menu.current) menu.current.open = false; }}>Mes contrats</Link></div>}
       <div className={styles.logout}><LogoutButton/></div>
     </div>
   </details>;

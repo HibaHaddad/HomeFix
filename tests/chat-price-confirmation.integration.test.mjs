@@ -4,6 +4,7 @@ import { once } from "node:events";
 import { SignJWT } from "jose";
 import { io } from "socket.io-client";
 import { prisma } from "../src/app/lib/prisma.ts";
+import { acceptCurrentContract, assignFixtureServiceCategory } from "./helpers/accept-current-contract.mjs";
 
 const base = process.env.DIRECTORY_TEST_URL || "http://localhost:3000";
 test("professional price offer, client confirmation in chat, immutable agreed price and confirmed intervention card", { timeout: 120000 }, async () => {
@@ -20,6 +21,9 @@ test("professional price offer, client confirmation in chat, immutable agreed pr
   async function post(actor, action, values = {}, status = 200) { const r = await raw(actor, action, values); assert.equal(r.status, status, `${action}: ${JSON.stringify(r.body)}`); return r.body; }
   try {
     const pro = await user("PROFESSIONAL"), client = await user("CLIENT"), stranger = await user("CLIENT"), otherPro = await user("PROFESSIONAL");
+    await assignFixtureServiceCategory(prisma, pro.id);
+    await acceptCurrentContract(prisma, base, pro.headers);
+    await acceptCurrentContract(prisma, base, otherPro.headers);
     assert.equal((await fetch(`${base}/api/client/interventions`)).status, 401);
     assert.equal((await fetch(`${base}/api/client/interventions`, { headers: pro.headers })).status, 401);
     await post(pro, "availability.save", { day: "2030-03-15", start: "09:00", end: "12:00" });
@@ -70,6 +74,7 @@ test("professional price offer, client confirmation in chat, immutable agreed pr
     await prisma.clientInvoice.deleteMany({ where: { quote: { request: { clientId: { in: ids } } } } });
     await prisma.serviceRequest.deleteMany({ where: { clientId: { in: ids } } });
     await prisma.availabilitySlot.deleteMany({ where: { professionalId: { in: ids } } });
+    await prisma.contractSignature.deleteMany({ where: { professionalId: { in: ids } } });
     await prisma.user.deleteMany({ where: { id: { in: ids } } }); await prisma.$disconnect();
   }
 });

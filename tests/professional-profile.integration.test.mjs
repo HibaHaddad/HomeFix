@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SignJWT } from "jose";
 import { prisma } from "../src/app/lib/prisma.ts";
+import { acceptCurrentContract } from "./helpers/accept-current-contract.mjs";
 
 const base = process.env.DIRECTORY_TEST_URL || "http://localhost:3000";
 
@@ -15,6 +16,7 @@ test("professional profile saves with the public origin and preserves origin, ro
   }
   try {
     const pro = await account("PROFESSIONAL", "APPROVED");
+    await acceptCurrentContract(prisma, base, { Cookie: pro.cookie });
     const client = await account("CLIENT", "ACTIVE");
     const pending = await account("PROFESSIONAL", "PENDING_VERIFICATION");
     const profile = { name: "Updated professional", businessName: "Plomberie test", email: pro.email, phone: "+216 12345678", specialty: "Plomberie", experience: "5 ans", serviceCity: "Tunis", coveredAreas: "Tunis et Ariana", priceRange: "20 - 60 DT", description: "Profil de test", experienceYears: 5, priceMin: 20, priceMax: 60, isPublic: true, availability: null };
@@ -31,6 +33,7 @@ test("professional profile saves with the public origin and preserves origin, ro
     assert.equal((await save(pro.cookie, undefined, { ...profile, priceMin: 80, priceMax: 60 })).status, 400);
     assert.equal((await save(pro.cookie, undefined, { ...profile, email: `changed-${crypto.randomUUID()}@example.invalid` })).status, 403);
   } finally {
+    await prisma.contractSignature.deleteMany({ where: { professionalId: { in: ids } } });
     await prisma.user.deleteMany({ where: { id: { in: ids } } });
     await prisma.$disconnect();
   }
