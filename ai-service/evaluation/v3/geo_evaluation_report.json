@@ -1,0 +1,22 @@
+{
+  "synthetic": true,
+  "as_of": "2026-11-22",
+  "cities": 8,
+  "categories": 8,
+  "search_radii_km": [
+    5,
+    10,
+    15,
+    20,
+    30
+  ],
+  "total_scenarios": 320,
+  "total_candidates_returned": 1542,
+  "total_geo_violations": 0,
+  "empty_searches": 0,
+  "overall_coverage_pct": 100.0,
+  "overall_top5_coverage_pct": 40.3125,
+  "mean_latency_ms": 7.000475137510875,
+  "p95_latency_ms": 16.647694300127117,
+  "model_trained": false
+}

@@ -1,0 +1,3 @@
+﻿mode,events,clients,eligible_targets,ineligible_targets,target_coverage_pct,empty_candidate_events,candidate_coverage_pct,top5_coverage_pct,mean_candidates
+discovery,905,378,877,28,96.9060773480663,7,99.22651933701657,51.60220994475138,4.693922651933701
+general,1859,470,1809,50,97.31038192576655,0,100.0,50.672404518558366,5.030123722431415

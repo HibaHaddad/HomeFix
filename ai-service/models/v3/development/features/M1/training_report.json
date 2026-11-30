@@ -1,0 +1,31 @@
+{
+  "variant": "M1",
+  "hyperparameters": {
+    "no_components": 20,
+    "learning_rate": 0.05,
+    "user_alpha": 0.0001,
+    "item_alpha": 0.0001,
+    "loss": "warp",
+    "learning_schedule": "adagrad",
+    "max_sampled": 10,
+    "random_state": 42
+  },
+  "epochs": 15,
+  "num_threads": 1,
+  "duration_seconds": 0.039224596999702044,
+  "user_embeddings_shape": [
+    491,
+    20
+  ],
+  "item_embeddings_shape": [
+    138,
+    20
+  ],
+  "training_pairs": 3648,
+  "weight_sum": 12053.0,
+  "source_split": "train",
+  "validation_used_for_training": false,
+  "test_used_for_training": false,
+  "model_sha256": "f77ea7781fc9c3c0cfa9ef768de8dcae59957d8270e91afbbecbef8e4cf2bf3b",
+  "saved_model_verified": true
+}

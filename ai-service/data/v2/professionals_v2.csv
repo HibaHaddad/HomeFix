@@ -1,0 +1,16 @@
+﻿professional_id,name,category_id,city,experience_years,avg_rating,hourly_rate,approved
+P001,Expert Plomberie,CAT001,Sfax,12,3.7,30,True
+P002,ElecPro TN,CAT002,Manouba,9,4.6,45,True
+P003,Clima Services,CAT003,Ariana,20,4.5,40,True
+P004,Color Maison,CAT004,Manouba,6,4.2,30,True
+P005,Bois Design,CAT005,Manouba,11,4.8,50,True
+P006,Clean House,CAT006,Tunis,8,4.7,50,True
+P007,Green Garden,CAT007,Sousse,13,3.9,25,True
+P008,BatiPro,CAT008,Sousse,7,4.5,35,True
+P009,Plomberie Express,CAT001,Sfax,5,3.9,25,True
+P010,Electricite Plus,CAT002,Nabeul,19,4.1,40,True
+P011,Clima Confort,CAT003,Monastir,12,3.8,25,True
+P012,Peinture Moderne,CAT004,Sfax,3,4.6,50,True
+P013,Menuiserie Elite,CAT005,Ariana,5,4.4,50,True
+P014,Nettoyage Rapide,CAT006,Monastir,20,3.6,35,True
+P015,Jardin Expert,CAT007,Sfax,17,3.9,40,True

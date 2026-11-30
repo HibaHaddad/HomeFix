@@ -1,0 +1,9 @@
+id,name,normalizedName,isActive
+4,Climatisation,climatisation,True
+5,Électricité,electricite,True
+7,Maçonnerie,maconnerie,True
+9,Menuiserie,menuiserie,True
+10,Nettoyage,nettoyage,True
+11,Peinture,peinture,True
+12,Plomberie,plomberie,True
+15,Jardinage,jardinage,True

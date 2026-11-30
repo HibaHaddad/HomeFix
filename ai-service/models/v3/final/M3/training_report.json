@@ -1,0 +1,35 @@
+{
+  "variant": "M3",
+  "hyperparameters": {
+    "no_components": 20,
+    "learning_rate": 0.05,
+    "user_alpha": 0.0001,
+    "item_alpha": 0.0001,
+    "loss": "warp",
+    "learning_schedule": "adagrad",
+    "max_sampled": 10,
+    "random_state": 42
+  },
+  "epochs": 15,
+  "num_threads": 1,
+  "source_split": "train_plus_validation",
+  "training_pairs": 4487,
+  "weight_sum": 16130.0,
+  "duration_seconds": 0.1061437289990863,
+  "user_embeddings_shape": [
+    491,
+    20
+  ],
+  "item_embeddings_shape": [
+    169,
+    20
+  ],
+  "finite_predictions": 65550,
+  "score_min": -10.522969245910645,
+  "score_max": -2.91228985786438,
+  "score_mean": -7.417161464691162,
+  "model_sha256": "72fc8f8ce853da290d1c6669fca71ac0496dbd27e6d0a31b6e45163ab7d15678",
+  "saved_model_verified": true,
+  "test_used_for_training": false,
+  "hyperparameters_changed": false
+}

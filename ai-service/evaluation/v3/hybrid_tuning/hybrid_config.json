@@ -1,0 +1,15 @@
+{
+    "version": "V3",
+    "experiment_id": "HYB283",
+    "lightfm_experiment": "EXP020",
+    "ml_weight": 0.1,
+    "geo_weight": 0.7,
+    "quality_weight": 0.2,
+    "geo_tau_km": 20.0,
+    "default_search_radius_km": 15.0,
+    "default_top_k": 5,
+    "cold_geo_weight": 0.6,
+    "cold_quality_weight": 0.4,
+    "selection_split": "validation",
+    "test_evaluated": false
+}

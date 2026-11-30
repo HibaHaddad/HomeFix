@@ -1,0 +1,18 @@
+{
+  "method": "Stage13",
+  "contexts": 2352,
+  "mean_ms": 6.001748239803382,
+  "median_ms": 5.960032999610121,
+  "p95_ms": 7.397926700014065,
+  "max_ms": 38.47928199866146,
+  "includes": [
+    "candidate_filtering",
+    "ranking"
+  ],
+  "excludes": [
+    "model_loading",
+    "database_access",
+    "network",
+    "HTTP_serialization"
+  ]
+}

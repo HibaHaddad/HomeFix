@@ -55,6 +55,9 @@ model User {
   experience        String?
   serviceCity       String?
   coveredAreas      String?
+  serviceLatitude   Float?
+  serviceLongitude  Float?
+  serviceRadiusKm   Float?
   priceRange        String?
   isPublic          Boolean  @default(true)
   experienceYears   Int?
@@ -141,6 +144,8 @@ model ServiceRequest {
   category       String @default("Autres")
   urgency        String @default("NORMAL")
   address        String @default("")
+  latitude       Float?
+  longitude      Float?
   preferredDates String?
   equipmentId    Int?
   status         String @default("SENT")
@@ -339,7 +344,7 @@ model CheckoutPayment {
   livemode Boolean
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
-  invoice ClientInvoice @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  invoice ClientInvoice @relation(fields: [invoiceId], references: [id], onDelete: Restrict, onUpdate: NoAction)
   refund AdminRefund?
   allocation PaymentAllocation?
   accountingRefunds PaymentAccountingRefund[]

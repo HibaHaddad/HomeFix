@@ -1,0 +1,41 @@
+{
+  "version": "V3",
+  "stage": "12.2",
+  "synthetic_data": true,
+  "source_split": "train",
+  "train_end": "2026-09-30",
+  "source_sha256": "c1e0a71b7c08ad532eb2ca9efdc35d0fd4908726870f3348246ef640a56c0a0a",
+  "input_interactions": 5579,
+  "output_distinct_pairs": 3648,
+  "clients": 475,
+  "professionals": 138,
+  "expected_matrix_shape": [
+    475,
+    138
+  ],
+  "possible_pairs": 65550,
+  "expected_nonzero_entries": 3648,
+  "expected_density_pct": 5.5652,
+  "expected_sparsity_pct": 94.4348,
+  "aggregation_method": "sum_of_positive_weights",
+  "weight_statistics": {
+    "total_before": 12053.0,
+    "total_after": 12053.0,
+    "min": 1.0,
+    "max": 27.0,
+    "mean": 3.3040021929824563,
+    "median": 3.0,
+    "p95": 8.0
+  },
+  "interaction_count_statistics": {
+    "min": 1,
+    "max": 11,
+    "mean": 1.5293311403508771,
+    "pairs_with_multiple_interactions": 1054
+  },
+  "validation_used_for_training": false,
+  "test_used_for_training": false,
+  "normalization_applied": false,
+  "model_trained": false,
+  "processed_sha256": "ba8cecef9e7c6d5a66d4217c5fcd41ed8983a3c07dd24d5f7a68927c6495df18"
+}

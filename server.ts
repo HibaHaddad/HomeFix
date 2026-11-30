@@ -1,3 +1,4 @@
+import "dotenv/config";
 import { loadEnvConfig } from "@next/env";
 import { createServer } from "node:http";
 import next from "next";

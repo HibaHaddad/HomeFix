@@ -1,0 +1,143 @@
+{
+  "version": "V3",
+  "stage": "14",
+  "status": "validated",
+  "validated_at_utc": "2026-11-29T17:04:45.614527+00:00",
+  "synthetic_data": true,
+  "architectures_evaluated": 4,
+  "experimental_cold_models": 3,
+  "validation_events": 1859,
+  "cold_simulation_contexts": 5577,
+  "tests": {
+    "executed": 170,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "stage13_benchmark_reproduced": true,
+  "selection": {
+    "selected_method": "Stage13",
+    "selection_split": "validation",
+    "selection_rule": "M3 must improve general and simulated cold start NDCG@5",
+    "general_stage13_ndcg": 0.6350148777005898,
+    "general_m3_ndcg": 0.6310572675126024,
+    "general_difference": -0.003957610187987459,
+    "cold_stage13_ndcg": 0.6350899769341085,
+    "cold_m3_ndcg": 0.6290287733735586,
+    "cold_difference": -0.006061203560549955,
+    "test_evaluated": false
+  },
+  "cold_segment_results": [
+    {
+      "method": "M3_Features",
+      "segment": "cold_cold",
+      "events": 210,
+      "ndcg_at_5": 0.502874890876334,
+      "recall_at_5": 0.7,
+      "precision_at_5": 0.14,
+      "mrr_at_5": 0.4379365079365079,
+      "ml_score_coverage": 1.0,
+      "mean_distance_km": 4.436409816914525
+    },
+    {
+      "method": "M3_Features",
+      "segment": "cold_warm",
+      "events": 904,
+      "ndcg_at_5": 0.6408845225440842,
+      "recall_at_5": 0.834070796460177,
+      "precision_at_5": 0.1668141592920354,
+      "mrr_at_5": 0.5762352507374631,
+      "ml_score_coverage": 1.0,
+      "mean_distance_km": 4.412582775681213
+    },
+    {
+      "method": "M3_Features",
+      "segment": "warm_cold",
+      "events": 862,
+      "ndcg_at_5": 0.5593173497671907,
+      "recall_at_5": 0.7563805104408353,
+      "precision_at_5": 0.151276102088167,
+      "mrr_at_5": 0.4942382057231245,
+      "ml_score_coverage": 1.0,
+      "mean_distance_km": 4.440996316696536
+    },
+    {
+      "method": "M3_Features",
+      "segment": "warm_warm",
+      "events": 3601,
+      "ndcg_at_5": 0.6500968003724341,
+      "recall_at_5": 0.8442099416828659,
+      "precision_at_5": 0.1688419883365731,
+      "mrr_at_5": 0.5854993983152827,
+      "ml_score_coverage": 1.0,
+      "mean_distance_km": 4.388350835553521
+    },
+    {
+      "method": "Stage13",
+      "segment": "cold_cold",
+      "events": 210,
+      "ndcg_at_5": 0.5548779254098798,
+      "recall_at_5": 0.7666666666666667,
+      "precision_at_5": 0.1533333333333333,
+      "mrr_at_5": 0.485079365079365,
+      "ml_score_coverage": 0.0,
+      "mean_distance_km": 4.355478619048373
+    },
+    {
+      "method": "Stage13",
+      "segment": "cold_warm",
+      "events": 904,
+      "ndcg_at_5": 0.6485358052828134,
+      "recall_at_5": 0.8407079646017699,
+      "precision_at_5": 0.168141592920354,
+      "mrr_at_5": 0.5847898230088495,
+      "ml_score_coverage": 0.0,
+      "mean_distance_km": 4.347083229103986
+    },
+    {
+      "method": "Stage13",
+      "segment": "warm_cold",
+      "events": 862,
+      "ndcg_at_5": 0.5928204555396941,
+      "recall_at_5": 0.7888631090487239,
+      "precision_at_5": 0.1577726218097447,
+      "mrr_at_5": 0.5280935808197988,
+      "ml_score_coverage": 0.5307376466019157,
+      "mean_distance_km": 4.373736486924109
+    },
+    {
+      "method": "Stage13",
+      "segment": "warm_warm",
+      "events": 3601,
+      "ndcg_at_5": 0.6465106460357035,
+      "recall_at_5": 0.8475423493474035,
+      "precision_at_5": 0.1695084698694807,
+      "mrr_at_5": 0.5796121447745997,
+      "ml_score_coverage": 0.8801508058728276,
+      "mean_distance_km": 4.345179544366106
+    }
+  ],
+  "validation_used_for_training": false,
+  "test_used_for_training": false,
+  "test_evaluated": false,
+  "ready_for_stage15": true,
+  "limitations": [
+    "Synthetic data only",
+    "Fixed feature discretization",
+    "EXP020 hyperparameters reused",
+    "Feature-specific hyperparameters not tuned",
+    "Cold simulations reuse validation events",
+    "Only M3 evaluated in cold simulations",
+    "No independent final test",
+    "Real profile availability not yet verified"
+  ],
+  "artifact_sha256": {
+    "cold_feature_details.csv": "7dbc8ae0c1163bc35dd77207db35b85825a01a14e75c6660cc7c3bee2f55740e",
+    "cold_feature_global.csv": "741c8c3b9d089fbfe91e2f1fe4955903e9517c56a77271cbda4579fac50f60b2",
+    "cold_feature_summary.csv": "fb1a4f3b45d3571e5bfeee36fe0c050221e2fc31fe9e2ddd0ed4f6a2b153e182",
+    "evaluation_report.json": "6a85d3bc65ec09a77cfad6fc69e9e10fe1c58df63320a89dbf97705bbc385be1",
+    "locked_feature_selection.json": "a54bf6b7cc99eabf7fa2d0c47dcffe6b6b92c5a0710eabe17a9aedcaf571cf89",
+    "validation_details.csv": "3738ee8fdabbe69f2c52aad57ed0894c80acfd9895d936eae5eb4b1af516816f",
+    "validation_summary.csv": "0cfb0816090975d98b88b07c76dd942236d001b0cffc8c8cae10698e03be4ace"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "stage": "14",
+  "selection_split": "validation",
+  "selection_metric": "general_ndcg_at_5",
+  "best_feature_method": "M1_Hybrid",
+  "best_feature_ndcg": 0.6342396197990738,
+  "stage13_ndcg": 0.6350148777005898,
+  "ndcg_difference": -0.0007752579015160022,
+  "provisional_selected_method": "Stage13",
+  "validation_events": 1859,
+  "test_evaluated": false,
+  "synthetic_data": true,
+  "cold_start_benchmark_completed": false,
+  "artifact_sha256": {
+    "validation_details.csv": "3738ee8fdabbe69f2c52aad57ed0894c80acfd9895d936eae5eb4b1af516816f",
+    "validation_summary.csv": "0cfb0816090975d98b88b07c76dd942236d001b0cffc8c8cae10698e03be4ace"
+  }
+}

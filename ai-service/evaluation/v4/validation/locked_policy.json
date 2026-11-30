@@ -1,0 +1,28 @@
+{
+  "version": "V4",
+  "selection_split": "validation",
+  "selection_metric": "general_ndcg_at_5",
+  "configurations_evaluated": 36,
+  "geolocated_validation_events": 1399,
+  "best_overall": {
+    "ml_weight": 0.0,
+    "geo_weight": 0.7,
+    "quality_weight": 0.3,
+    "geo_tau_km": 20.0,
+    "cold_geo_weight": 0.8,
+    "cold_tau_km": 15.0,
+    "ndcg_at_5": 0.632271876402048,
+    "recall_at_5": 0.8334524660471766
+  },
+  "selected_genuine_hybrid": {
+    "ml_weight": 0.1,
+    "geo_weight": 0.8,
+    "quality_weight": 0.1,
+    "geo_tau_km": 10.0,
+    "cold_geo_weight": 0.8,
+    "cold_tau_km": 15.0
+  },
+  "selection_rule": "Best validation NDCG@5 among strictly positive ML weights",
+  "test_evaluated": false,
+  "synthetic": true
+}

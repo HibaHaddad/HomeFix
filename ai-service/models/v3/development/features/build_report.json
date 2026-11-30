@@ -1,0 +1,122 @@
+{
+  "M0": {
+    "variant": "M0",
+    "use_user_features": false,
+    "use_item_features": false,
+    "interaction_shape": [
+      475,
+      138
+    ],
+    "interaction_nnz": 3648,
+    "user_feature_shape": [
+      475,
+      475
+    ],
+    "item_feature_shape": [
+      138,
+      138
+    ],
+    "source_split": "train",
+    "feature_vocabulary_source": "train",
+    "test_used_for_training": false,
+    "validation_used_for_training": false,
+    "artifact_sha256": {
+      "dataset.pkl": "403ce7c8c905f9b4c69a393a17ea30d7769fc27972199452dd85ed2e846eb84a",
+      "interactions.npz": "10a93e00c77a61b28873a770d634c5f78b4503911b00a1f8690a7c782183ae80",
+      "item_features.npz": "8dd299e667f4f43f8988895f12a8a1eab21057758d0b454925cf3914edd94b88",
+      "mappings.json": "861fd124924c5d31541d87efe599998fe52d93a178c345fd672e1ad3aa4d4164",
+      "user_features.npz": "3bcf3fe7e4c12fab16c9f3fc7bad5505f7595478961d1671e8a72b1bdbb19196",
+      "weights.npz": "ea1006427f84acf85a9b4de00553056bbdc3a9a1309cced8cd650e94150cb364"
+    }
+  },
+  "M1": {
+    "variant": "M1",
+    "use_user_features": true,
+    "use_item_features": false,
+    "interaction_shape": [
+      475,
+      138
+    ],
+    "interaction_nnz": 3648,
+    "user_feature_shape": [
+      475,
+      491
+    ],
+    "item_feature_shape": [
+      138,
+      138
+    ],
+    "source_split": "train",
+    "feature_vocabulary_source": "train",
+    "test_used_for_training": false,
+    "validation_used_for_training": false,
+    "artifact_sha256": {
+      "dataset.pkl": "e4dfd74d43156a70061de2e63107cdf9ef2dd28aa15f112180772cd4aa77fee5",
+      "interactions.npz": "10a93e00c77a61b28873a770d634c5f78b4503911b00a1f8690a7c782183ae80",
+      "item_features.npz": "8dd299e667f4f43f8988895f12a8a1eab21057758d0b454925cf3914edd94b88",
+      "mappings.json": "8c0fbf95b7c7c7bb9576edfbf0f829b5dc2f945f041536daeeba7556aad8f53b",
+      "user_features.npz": "f8b29604dad596b10f60216d1803a0ab59d50317d35dc0ac57ac96ef9cfb39da",
+      "weights.npz": "ea1006427f84acf85a9b4de00553056bbdc3a9a1309cced8cd650e94150cb364"
+    }
+  },
+  "M2": {
+    "variant": "M2",
+    "use_user_features": false,
+    "use_item_features": true,
+    "interaction_shape": [
+      475,
+      138
+    ],
+    "interaction_nnz": 3648,
+    "user_feature_shape": [
+      475,
+      475
+    ],
+    "item_feature_shape": [
+      138,
+      169
+    ],
+    "source_split": "train",
+    "feature_vocabulary_source": "train",
+    "test_used_for_training": false,
+    "validation_used_for_training": false,
+    "artifact_sha256": {
+      "dataset.pkl": "3ab9512a243dd48084ade162ea96a806a94780b9a730579893e9167d60bd268c",
+      "interactions.npz": "10a93e00c77a61b28873a770d634c5f78b4503911b00a1f8690a7c782183ae80",
+      "item_features.npz": "4535cb4c79e1a8dbf8216901f98df7a1ec2878218415f273e9f6a467ee7fc2eb",
+      "mappings.json": "36ae65ac2f321f930e824595feecd2472fa6c8fc44ab925c46dbd4bec3574070",
+      "user_features.npz": "3bcf3fe7e4c12fab16c9f3fc7bad5505f7595478961d1671e8a72b1bdbb19196",
+      "weights.npz": "ea1006427f84acf85a9b4de00553056bbdc3a9a1309cced8cd650e94150cb364"
+    }
+  },
+  "M3": {
+    "variant": "M3",
+    "use_user_features": true,
+    "use_item_features": true,
+    "interaction_shape": [
+      475,
+      138
+    ],
+    "interaction_nnz": 3648,
+    "user_feature_shape": [
+      475,
+      491
+    ],
+    "item_feature_shape": [
+      138,
+      169
+    ],
+    "source_split": "train",
+    "feature_vocabulary_source": "train",
+    "test_used_for_training": false,
+    "validation_used_for_training": false,
+    "artifact_sha256": {
+      "dataset.pkl": "e2a1db08ee126b8cfce188bce03fed9f98d14fc3187448e91791d619f0b6a30c",
+      "interactions.npz": "10a93e00c77a61b28873a770d634c5f78b4503911b00a1f8690a7c782183ae80",
+      "item_features.npz": "4535cb4c79e1a8dbf8216901f98df7a1ec2878218415f273e9f6a467ee7fc2eb",
+      "mappings.json": "fa74f44116027c8361089fdd99246d5bd1cbeb5372600c7b2b75723b37d5d770",
+      "user_features.npz": "f8b29604dad596b10f60216d1803a0ab59d50317d35dc0ac57ac96ef9cfb39da",
+      "weights.npz": "ea1006427f84acf85a9b4de00553056bbdc3a9a1309cced8cd650e94150cb364"
+    }
+  }
+}

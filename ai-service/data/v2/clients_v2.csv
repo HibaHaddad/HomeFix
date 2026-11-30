@@ -1,0 +1,21 @@
+﻿client_id,first_name,city,preferred_category_1,preferred_category_2
+C001,Ahmed,Nabeul,CAT002,CAT001
+C002,Amine,Ben Arous,CAT004,CAT002
+C003,Sami,Ariana,CAT002,CAT006
+C004,Yassine,Tunis,CAT007,CAT001
+C005,Karim,Manouba,CAT002,CAT008
+C006,Nour,Manouba,CAT001,CAT005
+C007,Mariem,Sfax,CAT007,CAT002
+C008,Salma,Tunis,CAT005,CAT007
+C009,Ines,Monastir,CAT003,CAT006
+C010,Meriem,Ben Arous,CAT006,CAT003
+C011,Omar,Sousse,CAT004,CAT007
+C012,Rania,Monastir,CAT002,CAT001
+C013,Sarra,Sousse,CAT002,CAT003
+C014,Hatem,Tunis,CAT005,CAT007
+C015,Mouna,Ariana,CAT008,CAT005
+C016,Fares,Nabeul,CAT007,CAT001
+C017,Amina,Manouba,CAT006,CAT005
+C018,Lina,Manouba,CAT002,CAT001
+C019,Tarek,Manouba,CAT005,CAT001
+C020,Yasmine,Nabeul,CAT002,CAT004

@@ -1,0 +1,122 @@
+{
+    "version": "V3",
+    "stage": "12.5.3",
+    "synthetic_data": true,
+    "analysis_split": "validation",
+    "validation_events": 1859,
+    "candidate_rows": 9351,
+    "unique_candidate_professionals": 138,
+    "configuration": {
+        "search_radius_km": 15.0,
+        "top_k": 5,
+        "geo_tau_km": 10.0,
+        "ml_weight": 0.6,
+        "geo_weight": 0.3,
+        "quality_weight": 0.1
+    },
+    "coverage": {
+        "nonempty_contexts": 1859,
+        "empty_contexts": 0,
+        "candidate_coverage_pct": 100.0,
+        "eligible_targets": 1809,
+        "excluded_targets": 50,
+        "target_coverage_pct": 97.31038192576654,
+        "mean_candidates": 5.030123722431415,
+        "contexts_with_at_least_5_candidates": 942
+    },
+    "normalization": {
+        "single_candidate_contexts": 409,
+        "neutral_ml_contexts": 409,
+        "constant_ml_multi_candidate_contexts": 0,
+        "all_scores_finite": true,
+        "normalized_scores_in_unit_interval": true
+    },
+    "ranking_changes": {
+        "top1_changed_vs_ml_pct": 10.43571812802582,
+        "top1_changed_vs_nearest_pct": 55.02958579881657,
+        "top5_set_changed_vs_ml_pct": 15.922538999462077
+    },
+    "mean_weighted_contributions": {
+        "ml": 0.3017357651583156,
+        "geo": 0.1694713567159017,
+        "quality": 0.08378783017859055
+    },
+    "exploratory_metrics_all_events": {
+        "Hybrid_initial": {
+            "events": 1859,
+            "hit_at_5": 0.814954276492738,
+            "precision_at_5": 0.1629908552985476,
+            "recall_at_5": 0.814954276492738,
+            "ndcg_at_5": 0.6086811086600317,
+            "mrr_at_5": 0.5404070288685673,
+            "returned_count": 3.507799892415277,
+            "mean_top5_distance_km": 5.066942947445875
+        },
+        "LightFM_EXP020": {
+            "events": 1859,
+            "hit_at_5": 0.8101129639591178,
+            "precision_at_5": 0.16202259279182354,
+            "recall_at_5": 0.8101129639591178,
+            "ndcg_at_5": 0.6047836820197984,
+            "mrr_at_5": 0.5368119060426753,
+            "returned_count": 3.507799892415277,
+            "mean_top5_distance_km": 5.285718406399508
+        },
+        "Nearest": {
+            "events": 1859,
+            "hit_at_5": 0.8337816030123723,
+            "precision_at_5": 0.16675632060247444,
+            "recall_at_5": 0.8337816030123723,
+            "ndcg_at_5": 0.6345650180579078,
+            "mrr_at_5": 0.5682087143625606,
+            "returned_count": 3.507799892415277,
+            "mean_top5_distance_km": 4.335917589961767
+        }
+    },
+    "analysis_duration_seconds": 17.969947558000058,
+    "loaded_model_configuration": {
+        "experiment_id": "EXP020",
+        "no_components": 20,
+        "learning_rate": 0.05,
+        "epochs": 15,
+        "user_alpha": 0.0001,
+        "item_alpha": 0.0001,
+        "loss": "warp",
+        "learning_schedule": "adagrad",
+        "max_sampled": 10,
+        "random_state": 42,
+        "num_threads": 1,
+        "source_split": "train"
+    },
+    "source_sha256": {
+        "evaluation/v3/validation_interactions.csv": "6739d6f63ca055b5a101c9d2dc31f7f3120515ad044c51215a69079271ef8dba",
+        "models/v3/development/mappings.json": "a7db598cdb4e94d407ac092caa3cd971a4207a00024f4879b1486b006119f3ed",
+        "models/v3/development/tuned/lightfm_model_v3.pkl": "06d1910e7631fbb832cf19029f58d5c94510054e39840a22a8097a88c2fbaf50",
+        "models/v3/development/tuned/model_config.json": "abf9639021aaf3dc18a85d6f0c79991b1429d9e7353ff65f1191d67eac83a7e6",
+        "evaluation/v3/split_report.json": "1c0ece9c0487d190035e56b169f2e2c3af5954032a3df3ae6ddbb1565ae5e470",
+        "data/v3/professionals_v3.csv": "0a84491801cc8b1317f9a7222ae1240ce852fefd871636bd4b11bfc4c4fa0c06",
+        "data/v3/categories_v3.csv": "e996659183b1ca190736ee380f0735f7ca0f1bb2e79f747d854b17a22943e802"
+    },
+    "model_trained": false,
+    "test_evaluated": false,
+    "weights_optimized": false,
+    "tau_optimized": false,
+    "automatic_radius_expansion": false,
+    "cold_start_evaluated": false,
+    "limitations": [
+        "Synthetic data only",
+        "Single positive target per event",
+        "Event-level macro averaging",
+        "Candidate-level distribution statistics",
+        "Provisional hybrid weights",
+        "Straight-line geographical distance",
+        "Validation is not an independent final test"
+    ],
+    "artifact_sha256": {
+        "scoring_contexts.csv": "4644c8ee80035fee93548d9d7509bb018200774ddf17f8f0981f58376b0f8ace",
+        "candidate_scores.csv": "a9fe9b469f9bd714c7a7cb26e10422a00886ea27b619f3c639d5edcbccc07158",
+        "score_distributions.csv": "a7329c274ef6cbfef33417199670dea68b6b391180dcc5559c036cbd7d97c5bd",
+        "exploratory_metrics.csv": "fa7ec0f73e59b761cb05be5f27cbc3e968969d87eb93856b525dc114d3d3cec4",
+        "exploratory_summary.csv": "89511d7e9fa6562106ccc804e15ca87bf22387855a09726350e88ebfd625be54"
+    }
+}

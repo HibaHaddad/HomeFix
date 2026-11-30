@@ -1,0 +1,30 @@
+{
+  "stage": "17.3",
+  "version": "V4",
+  "status": "extraction_validated",
+  "synthetic": true,
+  "source": "PostgreSQL",
+  "database": "homefix",
+  "read_only": true,
+  "clients": 500,
+  "professionals": 150,
+  "categories": 8,
+  "interactions": 9481,
+  "positive_interactions": 9271,
+  "zero_weight_interactions": 210,
+  "geolocated_interactions": 7458,
+  "interaction_types": {
+    "REQUEST": 2470,
+    "FAVORITE": 2023,
+    "COMPLETED": 2459,
+    "REVIEW": 2529
+  },
+  "database_ids_used": true,
+  "weights_reconstructed_from_database": true,
+  "lifecycle_events_excluded": true,
+  "passwords_exported": false,
+  "emails_exported": false,
+  "export_sha256": "062674616b33cc63ae7dda9bef868ae1b4231d28d9df08fb2cb1609313debcfe",
+  "mapping_sha256": "9956b40362d7b14a41cc08805736acff09d2769a2be344c35591123fe292a995",
+  "duration_seconds": 0.622
+}

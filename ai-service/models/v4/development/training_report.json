@@ -1,0 +1,45 @@
+{
+  "stage": "17.4",
+  "version": "V4",
+  "status": "development_model_trained",
+  "synthetic": true,
+  "source": "PostgreSQL",
+  "training_split": "train",
+  "id_namespace": "postgresql_user_id",
+  "training_events": 5361,
+  "training_clients": 475,
+  "training_professionals": 138,
+  "matrix_shape": [
+    475,
+    138
+  ],
+  "matrix_nnz": 3648,
+  "matrix_density": 0.05565217391304348,
+  "total_weight": 11835.0,
+  "model_parameters": {
+    "no_components": 20,
+    "learning_rate": 0.05,
+    "loss": "warp",
+    "learning_schedule": "adagrad",
+    "user_alpha": 0.0001,
+    "item_alpha": 0.0001,
+    "max_sampled": 10,
+    "random_state": 42
+  },
+  "epochs": 15,
+  "training_seconds": 0.036387097999977414,
+  "predictions_validated": 65550,
+  "serialization_validated": true,
+  "validation_used_for_training": false,
+  "test_used_for_training": false,
+  "test_evaluated": false,
+  "train_sha256": "ccd55534de376e80d5ec30c75e108c0a5514dd2dbabf4d26a50930318b9cdf1c",
+  "artifact_sha256": {
+    "lightfm_dataset_v4.pkl": "3c591ead7e2c67dfde7df18aa97fdf1c40b5b16d11a133ebd9600346c05a8561",
+    "lightfm_model_v4.pkl": "1c5a4407425082b26124c45b3892c17a6345e3354e6df60345b093bb55cbfa38",
+    "mappings.json": "292135404e3aadf9b8e8627b18cf6b6f672d200578c4133a0421cf85bf4abeb9",
+    "model_config.json": "610319b80e200f565c50e787a06a849120ef878cb2f60b87e56ce19eb2f71530",
+    "train_interactions.npz": "df43236b42a9da97e55da8ee969cde0000265e58e2f7ede9f6b023bab17133bd",
+    "train_weights.npz": "17b13910cd8be343f5ad8d117193253f7a6b13564d0add96a76b3a626dd8190d"
+  }
+}

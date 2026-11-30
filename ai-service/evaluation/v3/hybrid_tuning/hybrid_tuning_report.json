@@ -1,0 +1,61 @@
+{
+    "stage": "12.5.4",
+    "synthetic_data": true,
+    "validation_events": 1859,
+    "experiments": 330,
+    "selection_metric": "ndcg_at_5",
+    "references": {
+        "Nearest": {
+            "precision_at_5": 0.16675632060247444,
+            "recall_at_5": 0.8337816030123723,
+            "ndcg_at_5": 0.6345650180579073,
+            "mrr_at_5": 0.5682087143625627,
+            "mean_top5_distance_km": 4.335917589961767
+        },
+        "LightFM_EXP020": {
+            "precision_at_5": 0.16202259279182357,
+            "recall_at_5": 0.8101129639591178,
+            "ndcg_at_5": 0.6047836820197978,
+            "mrr_at_5": 0.5368119060426781,
+            "mean_top5_distance_km": 5.285718406399507
+        },
+        "Hybrid_initial": {
+            "precision_at_5": 0.1629908552985476,
+            "recall_at_5": 0.814954276492738,
+            "ndcg_at_5": 0.6086811086600312,
+            "mrr_at_5": 0.5404070288685704,
+            "mean_top5_distance_km": 5.066942947445875
+        }
+    },
+    "best_overall": {
+        "experiment_id": "HYB207",
+        "ml_weight": 0.0,
+        "geo_weight": 0.8,
+        "quality_weight": 0.2,
+        "geo_tau_km": 15.0,
+        "precision_at_5": 0.16697149004841313,
+        "recall_at_5": 0.8348574502420656,
+        "ndcg_at_5": 0.6362647244696317,
+        "mrr_at_5": 0.5703155818540456,
+        "mean_top5_distance_km": 4.344453413891061
+    },
+    "best_genuine_hybrid": {
+        "experiment_id": "HYB283",
+        "ml_weight": 0.1,
+        "geo_weight": 0.7,
+        "quality_weight": 0.2,
+        "geo_tau_km": 20.0,
+        "precision_at_5": 0.16535771920387304,
+        "recall_at_5": 0.8267885960193653,
+        "ndcg_at_5": 0.6350148777005897,
+        "mrr_at_5": 0.5712659135736081,
+        "mean_top5_distance_km": 4.399874744319391
+    },
+    "hybrid_beats_nearest": true,
+    "model_trained": false,
+    "test_evaluated": false,
+    "source_sha256": {
+        "candidate_scores.csv": "a9fe9b469f9bd714c7a7cb26e10422a00886ea27b619f3c639d5edcbccc07158",
+        "scoring_contexts.csv": "4644c8ee80035fee93548d9d7509bb018200774ddf17f8f0981f58376b0f8ace"
+    }
+}

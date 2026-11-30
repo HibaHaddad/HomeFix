@@ -43,3 +43,13 @@ next-env.d.ts
 
 /src/generated/prisma
 /.stripe-local/
+
+# Local authentication test files
+/cookies.txt
+/curl-email.txt
+/register-body.json
+
+# Database backups
+*.dump
+*.backup
+/prisma/dev.db

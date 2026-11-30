@@ -14,6 +14,7 @@ import { interventionStatusMessages } from "@/lib/intervention-status-message";
 import { storeClientComplaint } from "./client-complaints";
 import { SupportComplaintError } from "@/lib/support-complaints";
 import { detectSanctions } from "./sanctions";
+import { validateOptionalCoordinates } from "@/lib/geographic-validation";
 
 export type Actor = { id: number; role: string };
 export class WorkflowError extends Error { constructor(message: string, public status = 400) { super(message); } }
@@ -121,6 +122,22 @@ async function mutateOnce(actor: Actor, body: Record<string, unknown>) {
     }
     if (action === "request.create") {
       clientOnly();
+
+      let interventionCoordinates: ReturnType<typeof validateOptionalCoordinates>;
+
+      try {
+        interventionCoordinates = validateOptionalCoordinates(
+          body.latitude,
+          body.longitude
+        );
+      } catch (error) {
+        throw new WorkflowError(
+          error instanceof Error
+            ? error.message
+            : "Coordonnées d’intervention invalides.",
+          400
+        );
+      }
       if (!["PROFILE", "CHAT"].includes(String(body.source))) throw new WorkflowError("Créez une intervention depuis un profil ou une conversation.");
       const professionalId = id(body.professionalId);
       const professional = await tx.user.findFirst({ where: { ...visibleProfessional, id: professionalId }, select: { id: true, specialty: true } });
@@ -138,7 +155,7 @@ async function mutateOnce(actor: Actor, body: Record<string, unknown>) {
       const message = text(body.message, "Problème", 10, 3000);
       const category = await resolveServiceCategory(professional.specialty || "", tx);
       if (!category?.isActive) throw new WorkflowError("Cette catégorie n’est plus disponible pour de nouvelles interventions.", 409);
-      const r = await tx.serviceRequest.create({ data: { clientId: actor.id, professionalId, conversationId: thread.id, kind: "INTERVENTION", title: message.slice(0, 100), message, category: category.name, categoryId: category.id, urgency: "NORMAL", address: text(body.address, "Adresse", 5, 500), booking: { create: { professionalId, slotId: slot.id, startsAt: slot.startsAt, endsAt: slot.endsAt, status: "PROPOSED" } } } });
+      const r = await tx.serviceRequest.create({ data: { clientId: actor.id, professionalId, conversationId: thread.id, kind: "INTERVENTION", title: message.slice(0, 100), message, category: category.name, categoryId: category.id, urgency: "NORMAL", address: text(body.address, "Adresse", 5, 500), ...interventionCoordinates, booking: { create: { professionalId, slotId: slot.id, startsAt: slot.startsAt, endsAt: slot.endsAt, status: "PROPOSED" } } } });
       await event(r.id, "SENT", "Demande d’intervention envoyée. Créneau et devis à valider.", professionalId);
       return { id: r.id, conversationId: thread.id };
     }

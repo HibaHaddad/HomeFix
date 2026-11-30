@@ -1,0 +1,52 @@
+{
+  "version": "V3",
+  "stage": "11.3",
+  "status": "validated",
+  "generated_at": "2026-11-29T15:01:24.965223+00:00",
+  "synthetic_data": true,
+  "test_modules": [
+    "test_geo_utils",
+    "test_geo_filter",
+    "test_candidate_service"
+  ],
+  "tests": {
+    "executed": 44,
+    "passed": 44,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "expected_failures": 0,
+    "unexpected_successes": 0,
+    "duration_seconds": 0.245072
+  },
+  "configuration": {
+    "default_search_radius_km": 15.0,
+    "min_search_radius_km": 1.0,
+    "max_search_radius_km": 30.0,
+    "default_top_k": 5,
+    "max_top_k": 20
+  },
+  "implemented_rules": [
+    "client_id_required",
+    "unknown_ml_client_allowed",
+    "valid_service_category_required",
+    "valid_coordinates_required",
+    "approved_professionals_only",
+    "matching_category_only",
+    "registration_date_respected",
+    "client_search_radius_respected",
+    "professional_service_radius_respected",
+    "no_automatic_radius_expansion",
+    "all_eligible_candidates_preserved",
+    "empty_results_supported",
+    "insufficient_candidates_supported"
+  ],
+  "pending_rules": [
+    "real_user_authentication",
+    "account_suspension",
+    "real_professional_availability",
+    "budget_constraints"
+  ],
+  "model_trained": false,
+  "ready_for_ml_preparation": true
+}

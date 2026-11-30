@@ -1,0 +1,30 @@
+{
+  "stage": "17.2",
+  "version": "V4",
+  "seed_version": "homefix-v4-seed-001",
+  "status": "seed_payload_prepared",
+  "synthetic": true,
+  "source_version": "V3",
+  "categories": 8,
+  "clients": 500,
+  "professionals": 150,
+  "interactions": 10000,
+  "positive_interactions": 9790,
+  "interaction_types": {
+    "REVIEW": 2529,
+    "COMPLETED": 2459,
+    "FAVORITE": 2542,
+    "REQUEST": 2470
+  },
+  "first_interaction_date": "2026-07-01",
+  "last_interaction_date": "2026-11-22",
+  "source_sha256": {
+    "categories_v3.csv": "e996659183b1ca190736ee380f0735f7ca0f1bb2e79f747d854b17a22943e802",
+    "clients_v3.csv": "65158aae4a6aa7151c95ae7b565dd1b20ef4015f26d79b3ae0a730fe1457f57c",
+    "professionals_v3.csv": "0a84491801cc8b1317f9a7222ae1240ce852fefd871636bd4b11bfc4c4fa0c06",
+    "interactions_v3.csv": "2d7848795d63617e94e681fe4514bd686da5e7c3bcdeedb2e09ffdfe14c36580"
+  },
+  "payload_sha256": "6dd5812f286228458510aec7cc7e2e07339646c934fdbabddae725bfe558d751",
+  "database_modified": false,
+  "training_performed": false
+}

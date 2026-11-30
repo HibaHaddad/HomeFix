@@ -1,0 +1,117 @@
+{
+  "version": "V3",
+  "stage": "12.4.1",
+  "phase": "development",
+  "experiment": "baseline",
+  "synthetic_data": true,
+  "trained_at_utc": "2026-11-29T15:34:24.792728+00:00",
+  "algorithm": "LightFM",
+  "hyperparameters": {
+    "no_components": 20,
+    "learning_rate": 0.05,
+    "loss": "warp",
+    "learning_schedule": "adagrad",
+    "user_alpha": 0.0,
+    "item_alpha": 0.0,
+    "max_sampled": 10,
+    "random_state": 42
+  },
+  "epochs": 30,
+  "num_threads": 1,
+  "source_split": "train",
+  "train_end": "2026-09-30",
+  "matrix_shape": [
+    475,
+    138
+  ],
+  "training_positive_pairs": 3648,
+  "sample_weight_sum": 12053.0,
+  "training_duration_seconds": 0.089936,
+  "user_embedding_shape": [
+    475,
+    20
+  ],
+  "item_embedding_shape": [
+    138,
+    20
+  ],
+  "user_bias_shape": [
+    475
+  ],
+  "item_bias_shape": [
+    138
+  ],
+  "trainable_parameter_count": 12873,
+  "score_statistics": {
+    "count": 65550,
+    "min": -5.95433235168457,
+    "max": 3.3072848320007324,
+    "mean": -1.4706323146820068,
+    "std": 1.2269221544265747
+  },
+  "prediction_test": {
+    "client_id": "C0001",
+    "results": [
+      {
+        "rank": 1,
+        "professional_id": "P0110",
+        "raw_score": 0.9324954748153687,
+        "seen_in_train": true
+      },
+      {
+        "rank": 2,
+        "professional_id": "P0010",
+        "raw_score": 0.7783689498901367,
+        "seen_in_train": true
+      },
+      {
+        "rank": 3,
+        "professional_id": "P0028",
+        "raw_score": 0.6343175768852234,
+        "seen_in_train": true
+      },
+      {
+        "rank": 4,
+        "professional_id": "P0026",
+        "raw_score": 0.30942901968955994,
+        "seen_in_train": false
+      },
+      {
+        "rank": 5,
+        "professional_id": "P0130",
+        "raw_score": 0.22848697006702423,
+        "seen_in_train": true
+      }
+    ]
+  },
+  "environment": {
+    "python": "3.11.18",
+    "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+    "lightfm": "1.17",
+    "numpy": "1.26.4",
+    "scipy": "1.17.1",
+    "pandas": "2.2.3"
+  },
+  "source_sha256": {
+    "train_interactions.npz": "df43236b42a9da97e55da8ee969cde0000265e58e2f7ede9f6b023bab17133bd",
+    "train_weights.npz": "ea1006427f84acf85a9b4de00553056bbdc3a9a1309cced8cd650e94150cb364",
+    "lightfm_dataset_v3.pkl": "50aad6cddafec1f80a4219e3394d85386421267354a90ab8daa2f3bb23adfad4",
+    "mappings.json": "a7db598cdb4e94d407ac092caa3cd971a4207a00024f4879b1486b006119f3ed",
+    "matrix_report.json": "1cbec0a2d5d50d5e3f6a2628ad81abdde93212326f5981c5f9b777466552d256"
+  },
+  "artifact_sha256": {
+    "lightfm_model_v3.pkl": "d12a953f9cd74776824e9f9ac7f82294b1d3e4866df385d3c3e9b7df7551f825",
+    "model_config.json": "fc6810d7cc9ef186e4441d3428380d372fd73aa7a9ee94e8bffdd1e555eec218"
+  },
+  "sample_weight_used": true,
+  "weight_transformation": "none",
+  "side_features_used": false,
+  "geographic_filter_applied": false,
+  "validation_used_for_training": false,
+  "test_used_for_training": false,
+  "validation_evaluated": false,
+  "test_evaluated": false,
+  "hyperparameter_tuning_performed": false,
+  "saved_model_verified": true,
+  "model_trained": true
+}

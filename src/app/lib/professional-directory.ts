@@ -83,3 +83,94 @@ export async function searchProfessionals(filters: DirectoryFilters): Promise<Di
     };
   }, { isolationLevel: "RepeatableRead" });
 }
+
+
+/**
+ * Internal recommendation candidates.
+ *
+ * Geographic service areas must never be returned
+ * directly to the browser.
+ */
+export type RecommendationProfessional =
+  DirectoryProfessional & {
+    categoryId: number;
+    categoryActive: boolean;
+
+    status: string;
+    isPublic: boolean;
+    isSuspended: boolean;
+    termsAccepted: boolean;
+
+    serviceLatitude: number;
+    serviceLongitude: number;
+    serviceRadiusKm: number;
+
+    createdAt: Date;
+    verifiedAt: Date;
+  };
+
+export async function recommendationProfessionals(
+  categoryId: number
+): Promise<RecommendationProfessional[]> {
+
+  return prisma.$queryRaw<RecommendationProfessional[]>(
+    Prisma.sql`
+      ${base}
+      SELECT
+        d."id",
+        d."name",
+        d."businessName",
+        d."specialty",
+        d."description",
+        d."experience",
+        d."experienceYears",
+        d."serviceCity",
+        d."coveredAreas",
+        d."priceRange",
+        d."priceMin",
+        d."priceMax",
+        d."availability",
+        d."verified",
+        d."hasPhoto",
+        d."rating",
+        d."reviewCount",
+
+        u."categoryId",
+        c."isActive" AS "categoryActive",
+
+        u."status",
+        u."isPublic",
+        u."isSuspended",
+        u."termsAccepted",
+
+        u."serviceLatitude",
+        u."serviceLongitude",
+        u."serviceRadiusKm",
+
+        u."createdAt",
+        u."verifiedAt"
+
+      FROM directory d
+
+      INNER JOIN "User" u
+        ON u."id" = d."id"
+
+      INNER JOIN "ServiceCategory" c
+        ON c."id" = u."categoryId"
+
+      WHERE
+        u."categoryId" = ${categoryId}
+        AND c."isActive" = true
+        AND u."verifiedAt" IS NOT NULL
+        AND u."verifiedAt" <= CURRENT_TIMESTAMP
+        AND u."createdAt" <= CURRENT_TIMESTAMP
+
+        AND u."serviceLatitude" IS NOT NULL
+        AND u."serviceLongitude" IS NOT NULL
+        AND u."serviceRadiusKm" IS NOT NULL
+
+      ORDER BY d."id"
+      LIMIT 5001
+    `
+  );
+}

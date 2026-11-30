@@ -5,6 +5,7 @@ import { getSession } from "@/app/lib/session";
 import { prisma } from "@/app/lib/prisma";
 import { hasAllowedRequestOrigin } from "@/lib/request-origin";
 import { resolveServiceCategory } from "@/app/lib/service-categories";
+import { validateProfessionalServiceArea } from "@/lib/geographic-validation";
 
 const profileSchema = z.object({
   name: z.string().trim().min(2, "Le nom doit contenir au moins 2 caractères").max(120),
@@ -23,6 +24,9 @@ const profileSchema = z.object({
   priceMin: z.number().int().min(0).max(100000).nullable().optional(),
   priceMax: z.number().int().min(0).max(100000).nullable().optional(),
   availability: z.enum(["AVAILABLE", "THIS_WEEK", "BUSY"]).nullable().optional(),
+  serviceLatitude: z.number().finite().min(-90).max(90).nullable().optional(),
+  serviceLongitude: z.number().finite().min(-180).max(180).nullable().optional(),
+  serviceRadiusKm: z.number().finite().min(1).max(100).nullable().optional(),
 }).strict().refine((data) => data.priceMax == null || (data.priceMin != null && data.priceMax >= data.priceMin), { message: "Renseignez un tarif minimum inférieur ou égal au tarif maximum." });
 
 export async function PUT(request: Request) {
@@ -36,7 +40,32 @@ export async function PUT(request: Request) {
   const body = await request.json().catch(() => null);
   const parsed = profileSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || "Vérifiez les informations saisies." }, { status: 400 });
-  const { currentPassword, ...profile } = parsed.data;
+  const {
+    currentPassword,
+    serviceLatitude,
+    serviceLongitude,
+    serviceRadiusKm,
+    ...profile
+  } = parsed.data;
+
+  let serviceArea: ReturnType<typeof validateProfessionalServiceArea>;
+
+  try {
+    serviceArea = validateProfessionalServiceArea(
+      serviceLatitude,
+      serviceLongitude,
+      serviceRadiusKm
+    );
+  } catch (error) {
+    return NextResponse.json(
+      {
+        error: error instanceof Error
+          ? error.message
+          : "Zone d’intervention invalide.",
+      },
+      { status: 400 }
+    );
+  }
   const category = await resolveServiceCategory(profile.specialty);
   if (!category || (!category.isActive && category.id !== user.categoryId)) return NextResponse.json({ error: "Choisissez une catégorie active." }, { status: 400 });
 
@@ -50,7 +79,7 @@ export async function PUT(request: Request) {
 
   const result = await prisma.user.updateMany({
     where: { id: user.id, role: "PROFESSIONAL", status: "APPROVED", isSuspended: false },
-    data: { ...profile, specialty: category.name, categoryId: category.id, phone: profile.phone || null, priceRange: profile.priceRange || null, description: profile.description || null },
+    data: { ...profile, ...serviceArea, specialty: category.name, categoryId: category.id, phone: profile.phone || null, priceRange: profile.priceRange || null, description: profile.description || null },
   });
   if (result.count !== 1) return NextResponse.json({ error: "Votre compte ne peut plus être modifié." }, { status: 409 });
   return NextResponse.json({ message: "Votre profil professionnel a été mis à jour." });

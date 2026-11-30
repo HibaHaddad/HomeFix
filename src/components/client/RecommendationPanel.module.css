@@ -1,0 +1,177 @@
+.panel {
+  margin-bottom: 24px;
+  border: 1px solid #dbe4ee;
+  border-radius: 18px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.heading {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 20px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  color: #172b4d;
+  cursor: pointer;
+}
+
+.heading:disabled {
+  cursor: wait;
+}
+
+.headingIcon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: #edf4ff;
+  color: #2563eb;
+}
+
+.headingText {
+  flex: 1;
+  display: grid;
+  gap: 5px;
+}
+
+.headingText strong {
+  font-size: 17px;
+}
+
+.headingText small {
+  font-size: 13px;
+  color: #64748b;
+}
+
+.rotated {
+  transform: rotate(180deg);
+}
+
+.content {
+  padding: 20px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.description {
+  color: #64748b;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.form {
+  display: grid;
+  gap: 16px;
+  max-width: 720px;
+  margin: 20px 0;
+}
+
+.field {
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.field select {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #fff;
+  color: #172b4d;
+  font: inherit;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.error {
+  padding: 12px;
+  border: 1px solid #fecaca;
+  border-radius: 10px;
+  color: #991b1b;
+  background: #fef2f2;
+}
+
+.results {
+  display: grid;
+  gap: 14px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.result {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 8px;
+}
+
+.resultHeader {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #f1f5f9;
+  color: #334155;
+  font-size: 12px;
+}
+
+.resultHeader span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.personalized {
+  color: #1d4ed8;
+}
+
+@media (max-width: 640px) {
+  .fields {
+    grid-template-columns: 1fr;
+  }
+
+  .heading,
+  .content {
+    padding: 14px;
+  }
+}
+
+/* HomeFix recommendation integration */
+.headingIcon {
+  background: #e8f3ee;
+  color: #167b68;
+}
+
+.headingText strong {
+  color: #174b40;
+}
+
+.description {
+  color: #64766e;
+  line-height: 1.65;
+}
+
+.resultHeader {
+  background: #edf5f0;
+  color: #174b40;
+}
+
+.personalized {
+  color: #167b68;
+  font-weight: 600;
+}

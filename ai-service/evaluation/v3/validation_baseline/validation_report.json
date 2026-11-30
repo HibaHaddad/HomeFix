@@ -1,0 +1,78 @@
+{
+  "version": "V3",
+  "stage": "12.4.2",
+  "experiment": "baseline",
+  "evaluation_split": "validation",
+  "synthetic_data": true,
+  "search_radius_km": 15.0,
+  "k_values": [
+    3,
+    5
+  ],
+  "methods": [
+    "Random",
+    "Popularity",
+    "Nearest",
+    "LightFM_WARP"
+  ],
+  "modes": [
+    "general",
+    "discovery"
+  ],
+  "random_repeats": 10,
+  "random_state": 42,
+  "relevance_definition": "single_observed_positive_target_per_event",
+  "precision_denominator": "requested_k",
+  "popularity_source": "train_only",
+  "history_source": "train_only",
+  "model_source": "train_only",
+  "discovery_policy": "exclude_train_history_and_repeated_targets",
+  "ineligible_targets_policy": "count_as_misses_in_all_events",
+  "empty_results_policy": "count_as_misses",
+  "automatic_radius_expansion": false,
+  "cold_start_evaluated": false,
+  "geographic_violations": 0,
+  "validation_evaluated": true,
+  "test_evaluated": false,
+  "model_retrained": false,
+  "hyperparameter_tuning_performed": false,
+  "duration_seconds": 17.254885,
+  "coverage": [
+    {
+      "mode": "discovery",
+      "events": 905,
+      "clients": 378,
+      "eligible_targets": 877,
+      "ineligible_targets": 28,
+      "target_coverage_pct": 96.9060773480663,
+      "empty_candidate_events": 7,
+      "candidate_coverage_pct": 99.22651933701657,
+      "top5_coverage_pct": 51.60220994475138,
+      "mean_candidates": 4.693922651933701
+    },
+    {
+      "mode": "general",
+      "events": 1859,
+      "clients": 470,
+      "eligible_targets": 1809,
+      "ineligible_targets": 50,
+      "target_coverage_pct": 97.31038192576655,
+      "empty_candidate_events": 0,
+      "candidate_coverage_pct": 100.0,
+      "top5_coverage_pct": 50.672404518558366,
+      "mean_candidates": 5.030123722431415
+    }
+  ],
+  "source_sha256": {
+    "model": "d12a953f9cd74776824e9f9ac7f82294b1d3e4866df385d3c3e9b7df7551f825",
+    "train_processed": "ba8cecef9e7c6d5a66d4217c5fcd41ed8983a3c07dd24d5f7a68927c6495df18",
+    "validation": "6739d6f63ca055b5a101c9d2dc31f7f3120515ad044c51215a69079271ef8dba",
+    "mappings": "a7db598cdb4e94d407ac092caa3cd971a4207a00024f4879b1486b006119f3ed"
+  },
+  "output_sha256": {
+    "validation_details.csv": "1eda5191147f2e3cd0b9137e185f734c74bbccfa301f19ede4bcec56530daa06",
+    "validation_contexts.csv": "f8ab03d52bd382b5305ea6613aaa59cc33239ab59c07f7fd3516cbb88354288b",
+    "validation_summary.csv": "7245335e8e9f6aa32d784a1324610372119697884ed94fb974102b2d7c57cadb",
+    "validation_coverage.csv": "7388c1dd29853eefc943217a5db7ddbfc2b3a8071e158baca477b3e6c25324e3"
+  }
+}

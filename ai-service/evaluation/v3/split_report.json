@@ -1,0 +1,186 @@
+{
+  "version": "V3",
+  "synthetic": true,
+  "split_method": "global_chronological",
+  "train_end": "2026-09-30",
+  "validation_end": "2026-10-31",
+  "total_interactions": 10000,
+  "positive_interactions": 9790,
+  "excluded_non_positive": 210,
+  "source_sha256": {
+    "categories_v3.csv": "e996659183b1ca190736ee380f0735f7ca0f1bb2e79f747d854b17a22943e802",
+    "clients_v3.csv": "65158aae4a6aa7151c95ae7b565dd1b20ef4015f26d79b3ae0a730fe1457f57c",
+    "interactions_v3.csv": "2d7848795d63617e94e681fe4514bd686da5e7c3bcdeedb2e09ffdfe14c36580",
+    "professionals_v3.csv": "0a84491801cc8b1317f9a7222ae1240ce852fefd871636bd4b11bfc4c4fa0c06"
+  },
+  "splits": {
+    "train": {
+      "interactions": 5579,
+      "percentage": 56.9867,
+      "clients": 475,
+      "professionals": 138,
+      "distinct_pairs": 3648,
+      "date_min": "2026-07-01",
+      "date_max": "2026-09-30"
+    },
+    "validation": {
+      "interactions": 1859,
+      "percentage": 18.9888,
+      "clients": 470,
+      "professionals": 138,
+      "distinct_pairs": 1554,
+      "date_min": "2026-10-01",
+      "date_max": "2026-10-31"
+    },
+    "test": {
+      "interactions": 2352,
+      "percentage": 24.0245,
+      "clients": 500,
+      "professionals": 148,
+      "distinct_pairs": 1907,
+      "date_min": "2026-11-01",
+      "date_max": "2026-11-22"
+    }
+  },
+  "cold_start": {
+    "validation_vs_train": {
+      "cold_clients_count": 0,
+      "cold_professionals_count": 0,
+      "cold_client_ids": [],
+      "cold_professional_ids": [],
+      "interaction_segments": {
+        "warm_client_warm_professional": 1859,
+        "cold_client_warm_professional": 0,
+        "warm_client_cold_professional": 0,
+        "cold_client_cold_professional": 0
+      }
+    },
+    "test_vs_train": {
+      "cold_clients_count": 25,
+      "cold_professionals_count": 10,
+      "cold_client_ids": [
+        "C0476",
+        "C0477",
+        "C0478",
+        "C0479",
+        "C0480",
+        "C0481",
+        "C0482",
+        "C0483",
+        "C0484",
+        "C0485",
+        "C0486",
+        "C0487",
+        "C0488",
+        "C0489",
+        "C0490",
+        "C0491",
+        "C0492",
+        "C0493",
+        "C0494",
+        "C0495",
+        "C0496",
+        "C0497",
+        "C0498",
+        "C0499",
+        "C0500"
+      ],
+      "cold_professional_ids": [
+        "P0141",
+        "P0142",
+        "P0143",
+        "P0144",
+        "P0145",
+        "P0146",
+        "P0147",
+        "P0148",
+        "P0149",
+        "P0150"
+      ],
+      "interaction_segments": {
+        "warm_client_warm_professional": 1747,
+        "cold_client_warm_professional": 460,
+        "warm_client_cold_professional": 113,
+        "cold_client_cold_professional": 32
+      }
+    },
+    "test_vs_development": {
+      "cold_clients_count": 25,
+      "cold_professionals_count": 10,
+      "cold_client_ids": [
+        "C0476",
+        "C0477",
+        "C0478",
+        "C0479",
+        "C0480",
+        "C0481",
+        "C0482",
+        "C0483",
+        "C0484",
+        "C0485",
+        "C0486",
+        "C0487",
+        "C0488",
+        "C0489",
+        "C0490",
+        "C0491",
+        "C0492",
+        "C0493",
+        "C0494",
+        "C0495",
+        "C0496",
+        "C0497",
+        "C0498",
+        "C0499",
+        "C0500"
+      ],
+      "cold_professional_ids": [
+        "P0141",
+        "P0142",
+        "P0143",
+        "P0144",
+        "P0145",
+        "P0146",
+        "P0147",
+        "P0148",
+        "P0149",
+        "P0150"
+      ],
+      "interaction_segments": {
+        "warm_client_warm_professional": 1747,
+        "cold_client_warm_professional": 460,
+        "warm_client_cold_professional": 113,
+        "cold_client_cold_professional": 32
+      }
+    }
+  },
+  "pair_overlap": {
+    "validation_vs_train": {
+      "target_distinct_pairs": 1554,
+      "repeated_pairs": 715,
+      "novel_pairs": 839,
+      "repeated_pairs_pct": 46.0103
+    },
+    "test_vs_train": {
+      "target_distinct_pairs": 1907,
+      "repeated_pairs": 722,
+      "novel_pairs": 1185,
+      "repeated_pairs_pct": 37.8605
+    },
+    "test_vs_development": {
+      "target_distinct_pairs": 1907,
+      "repeated_pairs": 809,
+      "novel_pairs": 1098,
+      "repeated_pairs_pct": 42.4227
+    }
+  },
+  "interaction_overlap": false,
+  "temporal_overlap": false,
+  "aggregation_performed": false,
+  "model_trained": false,
+  "output_sha256": {
+    "train_interactions.csv": "c1e0a71b7c08ad532eb2ca9efdc35d0fd4908726870f3348246ef640a56c0a0a",
+    "validation_interactions.csv": "6739d6f63ca055b5a101c9d2dc31f7f3120515ad044c51215a69079271ef8dba",
+    "test_interactions.csv": "e1bed617595a620a662486f54adf59112a7a87be4b32e14ef93a2d4b9290292e"
+  }
+}

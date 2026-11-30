@@ -1,0 +1,39 @@
+{
+  "stage": "15.5",
+  "selected_method": "Stage13",
+  "best_observed_test_method": "M1_Hybrid",
+  "selection_changed": false,
+  "bootstrap_repetitions": 2000,
+  "bootstrap_unit": "client",
+  "confidence_level": 0.95,
+  "bootstrap_method": "paired_cluster_percentile",
+  "multiple_comparison_adjustment": false,
+  "latency": {
+    "method": "Stage13",
+    "contexts": 2352,
+    "mean_ms": 6.001748239803382,
+    "median_ms": 5.960032999610121,
+    "p95_ms": 7.397926700014065,
+    "max_ms": 38.47928199866146,
+    "includes": [
+      "candidate_filtering",
+      "ranking"
+    ],
+    "excludes": [
+      "model_loading",
+      "database_access",
+      "network",
+      "HTTP_serialization"
+    ]
+  },
+  "test_used_for_selection": false,
+  "artifact_sha256": {
+    "test_summary.csv": "2787969bfa891602bd95b4ff277c16ca5ac6990d6530a4beed3e3b024c420515",
+    "test_segment_summary.csv": "8ea9664d55fddf256d5dac632778e5240a603036317005ec8920536e861605bb",
+    "test_coverage.csv": "3d4dcb1796cb16889c53ba8165ecfb10496dfd607262898f3cc7a61a68236218",
+    "test_client_macro.csv": "0d27c95b001a69e9dd0b582e18df63aed5c1cd1762bf9f2911c880447f978675",
+    "test_catalog_coverage.csv": "1e03dff191143b90a4b0d2a31d6e72f1f523f72f7c58935666da0e7a32f8f36e",
+    "test_bootstrap_comparison.csv": "14dbf56af65423ce7cd54b0a29c36467df6e966ce21b48e6e7e4528a9cdaacb7",
+    "latency_report.json": "6348fe57e2b6d83c148fc9219dfddc3faee6bdaa9a4ffeed8ecf6db0835ed4bf"
+  }
+}

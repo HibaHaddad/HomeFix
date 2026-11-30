@@ -1,0 +1,3 @@
+d12a953f9cd74776824e9f9ac7f82294b1d3e4866df385d3c3e9b7df7551f825  models/v3/development/baseline/lightfm_model_v3.pkl
+fc6810d7cc9ef186e4441d3428380d372fd73aa7a9ee94e8bffdd1e555eec218  models/v3/development/baseline/model_config.json
+218a31416dfcc373bae8596bf542091d55ab64ab8c5d79fd1bf2b4c09301636d  models/v3/development/baseline/training_report.json

@@ -23,6 +23,121 @@ test("professional profile saves with the public origin and preserves origin, ro
     assert.equal(response.status, 200, await response.text());
     const stored = await prisma.user.findUniqueOrThrow({ where: { id: pro.id } });
     for (const [key, value] of Object.entries(profile)) assert.equal(stored[key], value, key);
+    // Stage 16: geographic service area integration.
+    const area = {
+      serviceLatitude: 36.8065,
+      serviceLongitude: 10.1815,
+      serviceRadiusKm: 15,
+    };
+
+    async function assertArea(expected) {
+      const row = await prisma.user.findUniqueOrThrow({
+        where: { id: pro.id },
+      });
+
+      for (const [key, value] of Object.entries(expected)) {
+        assert.equal(row[key], value, key);
+      }
+    }
+
+    const emptyArea = {
+      serviceLatitude: null,
+      serviceLongitude: null,
+      serviceRadiusKm: null,
+    };
+
+    // Existing accounts remain compatible.
+    await assertArea(emptyArea);
+
+    // Persist a valid geographic service area.
+    assert.equal(
+      (await save(pro.cookie, undefined, {
+        ...profile,
+        ...area,
+      })).status,
+      200
+    );
+
+    await assertArea(area);
+
+    // Older API clients must not erase saved coordinates.
+    assert.equal(
+      (await save(pro.cookie)).status,
+      200
+    );
+
+    await assertArea(area);
+
+    // Invalid updates must not alter persisted values.
+    const invalidAreas = [
+      { ...area, serviceLatitude: 91 },
+      { ...area, serviceLongitude: -181 },
+      { ...area, serviceRadiusKm: 0 },
+      { ...area, serviceRadiusKm: 101 },
+      { ...area, serviceLatitude: "36.8065" },
+      { ...area, serviceRadiusKm: "15" },
+      { serviceLatitude: 36.8065 },
+      { ...area, serviceLongitude: null },
+    ];
+
+    for (const invalidArea of invalidAreas) {
+      assert.equal(
+        (await save(pro.cookie, undefined, {
+          ...profile,
+          ...invalidArea,
+        })).status,
+        400,
+        JSON.stringify(invalidArea)
+      );
+
+      await assertArea(area);
+    }
+
+    // Unauthorized geographic updates.
+    assert.equal(
+      (await save(undefined, undefined, {
+        ...profile,
+        ...area,
+      })).status,
+      401
+    );
+
+    assert.equal(
+      (await save(client.cookie, undefined, {
+        ...profile,
+        ...area,
+      })).status,
+      403
+    );
+
+    assert.equal(
+      (await save(pending.cookie, undefined, {
+        ...profile,
+        ...area,
+      })).status,
+      403
+    );
+
+    assert.equal(
+      (await save(pro.cookie, "https://foreign.example", {
+        ...profile,
+        ...emptyArea,
+      })).status,
+      403
+    );
+
+    await assertArea(area);
+
+    // Explicit clearing is supported.
+    assert.equal(
+      (await save(pro.cookie, undefined, {
+        ...profile,
+        ...emptyArea,
+      })).status,
+      200
+    );
+
+    await assertArea(emptyArea);
     assert.equal((await save(pro.cookie, "https://foreign.example", { ...profile, name: "Forbidden update" })).status, 403);
     assert.equal((await prisma.user.findUniqueOrThrow({ where: { id: pro.id } })).name, profile.name);
     assert.equal((await save(undefined)).status, 401);

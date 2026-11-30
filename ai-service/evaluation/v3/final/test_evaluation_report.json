@@ -1,0 +1,33 @@
+{
+  "stage": "15.4",
+  "test_events": 2352,
+  "general_contexts": 2352,
+  "discovery_contexts": 1326,
+  "metric_rows": 66204,
+  "methods": [
+    "Random",
+    "Popularity",
+    "Nearest",
+    "LightFM_EXP020",
+    "HYB283",
+    "Stage13",
+    "M1_Hybrid",
+    "M2_Hybrid",
+    "M3_Hybrid"
+  ],
+  "segments": {
+    "warm_warm": 1747,
+    "cold_warm": 460,
+    "warm_cold": 113,
+    "cold_cold": 32
+  },
+  "geo_violations": 0,
+  "test_used_for_training": false,
+  "test_used_for_selection": false,
+  "test_evaluated": true,
+  "duration_seconds": 70.49115798999992,
+  "artifact_sha256": {
+    "test_details.csv": "3de450fecc82950d3dcd32c43e32c4900e79a6274bb757341e356c08b513d0e8",
+    "test_contexts.csv": "e2993096bd1ed375ed59423383effb95d629d4717a3f08fadd4bd1946498d705"
+  }
+}

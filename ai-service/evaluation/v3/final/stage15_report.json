@@ -1,0 +1,101 @@
+{
+  "version": "V3",
+  "stage": "15",
+  "status": "validated",
+  "validated_at_utc": "2026-11-29T17:18:06.952555+00:00",
+  "synthetic_data": true,
+  "training_events": 7438,
+  "training_pairs": 4487,
+  "test_events": 2352,
+  "discovery_contexts": 1326,
+  "test_segments": {
+    "warm_warm": 1747,
+    "cold_warm": 460,
+    "warm_cold": 113,
+    "cold_cold": 32
+  },
+  "selected_method": "Stage13",
+  "selection_split": "validation",
+  "best_observed_test_method": "M1_Hybrid",
+  "selection_changed_after_test": false,
+  "selected_general_top5": {
+    "precision": 0.1629251700680272,
+    "recall": 0.814625850340136,
+    "ndcg": 0.6099494395820229,
+    "mrr": 0.5419642857142858,
+    "mean_distance_km": 4.209465437391322
+  },
+  "nearest_general_ndcg_at_5": 0.6076579381752173,
+  "stage13_vs_nearest": {
+    "ndcg_difference": 0.0022915014068056,
+    "confidence_interval_95": [
+      -0.0039084157958301,
+      0.0086640408143124
+    ],
+    "interpretation": "interval_includes_zero"
+  },
+  "candidate_coverage": 1.0,
+  "target_coverage": 0.9668367346938775,
+  "geo_violations": 0,
+  "tests": {
+    "executed": 190,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "expected_failures": 0,
+    "unexpected_successes": 0
+  },
+  "latency": {
+    "method": "Stage13",
+    "contexts": 2352,
+    "mean_ms": 6.001748239803382,
+    "median_ms": 5.960032999610121,
+    "p95_ms": 7.397926700014065,
+    "max_ms": 38.47928199866146,
+    "includes": [
+      "candidate_filtering",
+      "ranking"
+    ],
+    "excludes": [
+      "model_loading",
+      "database_access",
+      "network",
+      "HTTP_serialization"
+    ]
+  },
+  "test_used_for_training": false,
+  "test_used_for_selection": false,
+  "test_evaluated": true,
+  "ready_for_stage16": true,
+  "limitations": [
+    "Synthetic interactions and profiles",
+    "Synthetic generator favors geographical proximity",
+    "Single observed target per event",
+    "Unobserved interactions are not verified negatives",
+    "Static profile attributes",
+    "Fixed EXP020 hyperparameters for feature variants",
+    "Bootstrap intervals conditional on the dataset",
+    "No multiple comparison adjustment",
+    "No real database or network latency measured",
+    "No evidence of real-world business impact yet"
+  ],
+  "artifact_sha256": {
+    "analysis_report.json": "0385b48693c77cc85d53cb56de11e56f134ef2dde4e492aa021fd8946fc22b7c",
+    "development_interactions.csv": "bed988ac231c05513a11769e1bb585f77dac8e7976db30c567b3d7cb247d1f8c",
+    "development_processed.csv": "5c8b73ee5e22a07ada16dd0c4198d561909fa92022bfe277d57526ba79c262b1",
+    "latency_report.json": "6348fe57e2b6d83c148fc9219dfddc3faee6bdaa9a4ffeed8ecf6db0835ed4bf",
+    "locked_protocol.json": "09fbae618e4b1a589dbd9a55caf2f05720b62088954b045e5c2269f5cb1511fa",
+    "model_lock.sha256": "b58fcf26f942d1f947bd6509aaf9235f58d86c85230b2ff9f95bd805caeaa847",
+    "preparation_report.json": "ff7c10547c0866a8826d2473b9828583b046c4a2ed49c9501a7a2e87176cf2f1",
+    "test_bootstrap_comparison.csv": "14dbf56af65423ce7cd54b0a29c36467df6e966ce21b48e6e7e4528a9cdaacb7",
+    "test_catalog_coverage.csv": "1e03dff191143b90a4b0d2a31d6e72f1f523f72f7c58935666da0e7a32f8f36e",
+    "test_client_macro.csv": "0d27c95b001a69e9dd0b582e18df63aed5c1cd1762bf9f2911c880447f978675",
+    "test_contexts.csv": "e2993096bd1ed375ed59423383effb95d629d4717a3f08fadd4bd1946498d705",
+    "test_coverage.csv": "3d4dcb1796cb16889c53ba8165ecfb10496dfd607262898f3cc7a61a68236218",
+    "test_details.csv": "3de450fecc82950d3dcd32c43e32c4900e79a6274bb757341e356c08b513d0e8",
+    "test_evaluation_report.json": "0b96061ea233922e2c55892f6fac28cb4a402ad1a202f9c7d528b2c51529ea79",
+    "test_report.json": "762c8bc518961dea9adba46116da9d5613459a3b296a761e3a413402196f8277",
+    "test_segment_summary.csv": "8ea9664d55fddf256d5dac632778e5240a603036317005ec8920536e861605bb",
+    "test_summary.csv": "2787969bfa891602bd95b4ff277c16ca5ac6990d6530a4beed3e3b024c420515"
+  }
+}
