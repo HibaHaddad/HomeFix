@@ -1,14 +1,15 @@
 import { getClient } from "@/app/lib/client-access";
 import { hasAllowedRequestOrigin } from "@/lib/request-origin";
-import { clientComplaintHistory, createClientComplaint, supportFiles } from "@/app/lib/client-complaints";
+import { clientComplaintHistory, createClientComplaint, createProfessionalReport, supportFiles } from "@/app/lib/client-complaints";
 import { SupportComplaintError, SUPPORT_TOTAL_LIMIT } from "@/lib/support-complaints";
 
 export async function GET(request: Request) {
   const client = await getClient();
   if (!client) return Response.json({ error: "Connexion client requise." }, { status: 401 });
-  const cursor = new URL(request.url).searchParams.get("before");
+  const query = new URL(request.url).searchParams;
+  const cursor = query.get("before");
   if (cursor !== null && (!/^\d+$/.test(cursor) || !Number.isSafeInteger(Number(cursor)) || Number(cursor) < 1 || Number(cursor) > 2147483647)) return Response.json({ error: "Pagination invalide." }, { status: 400 });
-  return Response.json(await clientComplaintHistory(client.id, cursor ? Number(cursor) : undefined), { headers: { "Cache-Control": "private, no-store" } });
+  return Response.json(await clientComplaintHistory(client.id, cursor ? Number(cursor) : undefined, undefined, query.get("type") === "report"), { headers: { "Cache-Control": "private, no-store" } });
 }
 
 export async function POST(request: Request) {
@@ -28,10 +29,12 @@ export async function POST(request: Request) {
     const input: Record<string, string> = {}; const files: File[] = [];
     for (const [key, value] of form.entries()) {
       if (key === "files" && value instanceof File) { if (value.name || value.size) files.push(value); continue; }
-      if (!["type", "category", "requestId", "subject", "message"].includes(key) || typeof value !== "string" || Object.hasOwn(input, key)) throw new SupportComplaintError("Champs non autorisés.");
+      if (!["type", "category", "requestId", "subject", "message", "professionalId", "reportReason"].includes(key) || typeof value !== "string" || Object.hasOwn(input, key)) throw new SupportComplaintError("Champs non autorisés.");
       input[key] = value;
     }
-    const complaint = await createClientComplaint(client.id, input, await supportFiles(files));
+    const complaint = input.type === "report"
+      ? await createProfessionalReport(client.id, input, files)
+      : await createClientComplaint(client.id, input, await supportFiles(files));
     return Response.json({ ok: true, id: complaint.id }, { status: 201 });
   } catch (error) {
     if (error instanceof SupportComplaintError) return Response.json({ error: error.message }, { status: error.status });

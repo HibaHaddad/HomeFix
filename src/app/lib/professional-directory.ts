@@ -2,6 +2,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "./prisma";
 import type { DirectoryFilters } from "@/lib/directory-filters";
 import { normalizeSearchTerm } from "@/lib/directory-filters";
+import { ratingOnlyStatuses } from "./review-visibility";
 
 export const visibleProfessional = { role: "PROFESSIONAL", status: "APPROVED", isPublic: true, termsAccepted: true, isSuspended: false } as const;
 export type DirectoryProfessional = {
@@ -27,7 +28,9 @@ const base = Prisma.sql`
     INNER JOIN "ServiceCategory" c ON c."isActive" = true AND (c.id = u."categoryId" OR (u."categoryId" IS NULL AND u."specialty" = ANY(c.aliases)))
     LEFT JOIN (
       SELECT "professionalId", AVG("rating")::float8 AS "rating", COUNT(*)::int AS "reviewCount"
-      FROM "ProfessionalReview" WHERE "published" = true GROUP BY "professionalId"
+      FROM "ProfessionalReview"
+      WHERE "published" = true OR ("rating" IS NOT NULL AND "moderationStatus" IN (${Prisma.join(ratingOnlyStatuses)}))
+      GROUP BY "professionalId"
     ) r ON r."professionalId" = u."id"
     LEFT JOIN (SELECT "professionalId", SUM("ratingHundredths") AS penalty FROM "ProfessionalSanction" WHERE status = 'APPLIED' GROUP BY "professionalId") s ON s."professionalId" = u."id"
     WHERE u."role" = 'PROFESSIONAL' AND u."status" = 'APPROVED' AND u."isSuspended" = false AND u."isPublic" = true AND u."termsAccepted" = true

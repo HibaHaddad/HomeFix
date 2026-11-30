@@ -1,5 +1,5 @@
 import "dotenv/config";
-import { loadEnvConfig } from "@next/env";
+import { loadEnvConfig, updateInitialEnv } from "@next/env";
 import { createServer } from "node:http";
 import next from "next";
 import { Server } from "socket.io";
@@ -7,6 +7,7 @@ import { jwtVerify } from "jose";
 import { prisma } from "./src/app/lib/prisma";
 import { setChatServer, userRoom } from "./src/app/lib/chat-events";
 import { chatParticipant, receipt, sendChatMessage } from "./src/app/lib/chat-service";
+import { signedContractVersion } from "./src/app/lib/contract-access";
 
 async function main() {
   const dev = !process.argv.includes("--production");
@@ -19,6 +20,8 @@ async function main() {
   const http = createServer();
   const app = next({ dev, hostname, port, httpServer: http });
   await app.prepare();
+  // Keep Next's dev marker when its file watcher reloads the environment.
+  if (dev) updateInitialEnv({ __NEXT_DEV_SERVER: process.env.__NEXT_DEV_SERVER });
   http.on("request", app.getRequestHandler());
   const io = new Server(http, {
     maxHttpBufferSize: 32 * 1024,
@@ -36,9 +39,10 @@ async function main() {
       if (!token) throw new Error();
       const { payload } = await jwtVerify(token, secret, { algorithms: ["HS256"] });
       if (!Number.isSafeInteger(payload.userId)) throw new Error();
-      const actor = await prisma.user.findFirst({ where: { id: payload.userId as number, isSuspended: false, OR: [{ role: "CLIENT", status: "ACTIVE" }, { role: "PROFESSIONAL", status: "APPROVED" }] }, select: { id: true } });
+      const actor = await prisma.user.findFirst({ where: { id: payload.userId as number, isSuspended: false, OR: [{ role: "CLIENT", status: "ACTIVE" }, { role: "PROFESSIONAL", status: "APPROVED" }, { role: "ADMIN" }] }, select: { id: true, role: true } });
       if (!actor) throw new Error();
-      socket.data.userId = actor.id; socket.data.expires = Number(payload.exp) * 1000;
+      if (actor.role === "PROFESSIONAL" && !await signedContractVersion(actor.id)) throw new Error();
+      socket.data.userId = actor.id; socket.data.role = actor.role; socket.data.expires = Number(payload.exp) * 1000;
       done();
     } catch { done(new Error("Connexion requise.")); }
   });
@@ -46,10 +50,20 @@ async function main() {
     const userId: number = socket.data.userId;
     void socket.join(userRoom(userId));
     const expiry = setTimeout(() => socket.disconnect(true), Math.max(0, socket.data.expires - Date.now()));
+    if (socket.data.role === "ADMIN") {
+      socket.on("disconnect", () => clearTimeout(expiry));
+      return;
+    }
     let budget = 0; let resetAt = Date.now();
-    socket.use((_, nextPacket) => {
+    socket.use(async (_, nextPacket) => {
       if (Date.now() > resetAt + 10000) { budget = 0; resetAt = Date.now(); }
       if (++budget > 100 || Date.now() >= socket.data.expires) return nextPacket(new Error("Veuillez patienter ou vous reconnecter."));
+      try {
+        if (socket.data.role === "PROFESSIONAL" && !await signedContractVersion(userId)) {
+          socket.disconnect(true);
+          return nextPacket(new Error("Signature du contrat requise."));
+        }
+      } catch { return nextPacket(new Error("Vérification du contrat indisponible.")); }
       nextPacket();
     });
     const online = (id: number) => (io.sockets.adapter.rooms.get(userRoom(id))?.size || 0) > 0;

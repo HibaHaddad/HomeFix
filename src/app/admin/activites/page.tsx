@@ -12,6 +12,8 @@ const labels: Record<string, string> = {
   PROFESSIONAL_APPROVED: "Profil professionnel approuvé", PROFESSIONAL_REJECTED: "Profil professionnel refusé",
   REVIEW_HIDE: "Avis masqué", REVIEW_PUBLISH: "Avis republié", REVIEW_DISMISS: "Signalement classé",
   COMPLAINT_STATUS: "Statut de réclamation modifié", COMPLAINT_PRIORITY: "Priorité de réclamation modifiée", COMPLAINT_RESPONSE: "Réponse à une réclamation",
+  REPORT_INFORMATION: "Informations complémentaires demandées", REPORT_CLOSED: "Signalement clôturé",
+  CONTRACT_PUBLISHED: "Version du contrat professionnel publiée",
   CONVERSATION_READ: "Conversation consultée", DOCUMENT_READ: "Document consulté", NOTIFICATIONS_READ: "Notifications marquées comme lues",
   SETTINGS_UPDATE: "Paramètres modifiés", CATEGORY_CREATE: "Catégorie ajoutée", CATEGORY_UPDATE: "Catégorie modifiée", CATEGORY_ACTIVATE: "Catégorie activée", CATEGORY_DEACTIVATE: "Catégorie désactivée", CATEGORY_DELETE: "Catégorie supprimée",
   REFUND_REQUEST: "Remboursement demandé", REFUND_SUCCEEDED: "Remboursement confirmé", REFUND_PENDING: "Remboursement en attente", REFUND_FAILED: "Échec du remboursement",

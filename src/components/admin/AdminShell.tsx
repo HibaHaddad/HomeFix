@@ -1,15 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import {
   Activity, Bell, BriefcaseBusiness, ChevronDown, ChevronLeft, ChevronRight,
   ClipboardList, FolderKanban, LayoutDashboard, Menu, MessageSquareWarning,
-  Settings, ShieldCheck, Star, Users, X, CreditCard, MessagesSquare, Scale,
+  Settings, ShieldCheck, Star, Users, X, CreditCard, MessagesSquare, Scale, Flag, FileSignature,
 } from "lucide-react";
 import HomeFixBrand from "@/components/HomeFixBrand";
 import LogoutButton from "@/components/LogoutButton";
+import { getChatSocket } from "@/lib/chat-socket";
 
 const navigation = [
   { label: "Vue générale", href: "/admin", icon: LayoutDashboard, available: true, group: "Pilotage" },
@@ -18,10 +19,12 @@ const navigation = [
   { label: "Demandes et interventions", href: "/admin/demandes", icon: ClipboardList, available: true, group: "Gestion" },
   { label: "Catégories", href: "/admin/categories", icon: FolderKanban, available: true, group: "Gestion" },
   { label: "Réclamations", href: "/admin/reclamations", icon: MessageSquareWarning, available: true, group: "Modération" },
+  { label: "Signalements", href: "/admin/signalements", icon: Flag, available: true, group: "Modération" },
   { label: "Avis et modération", href: "/admin/avis", icon: Star, available: true, group: "Modération" },
   { label: "Messagerie", href: "/admin/messagerie", icon: MessagesSquare, available: true, group: "Modération" },
   { label: "Paiements", href: "/admin/paiements", icon: CreditCard, available: true, group: "Finance" },
   { label: "Sanctions et pénalités", href: "/admin/sanctions", icon: Scale, available: true, group: "Finance" },
+  { label: "Gestion des contrats", href: "/admin/contrats", icon: FileSignature, available: true, group: "Gestion" },
   { label: "Notifications", href: "/admin/notifications", icon: Bell, available: true, group: "Système" },
   { label: "Journal d’audit", href: "/admin/activites", icon: Activity, available: true, group: "Système" },
   { label: "Paramètres", href: "/admin/parametres", icon: Settings, available: true, group: "Système" },
@@ -34,6 +37,8 @@ const titles: Record<string, string> = {
   "/admin/demandes": "Demandes",
   "/admin/categories": "Catégories",
   "/admin/reclamations": "Réclamations",
+  "/admin/signalements": "Signalements",
+  "/admin/contrats": "Gestion des contrats",
   "/admin/avis": "Avis et modération",
   "/admin/messagerie": "Messagerie",
   "/admin/paiements": "Paiements",
@@ -49,15 +54,32 @@ function initials(name: string) {
 
 export default function AdminShell({ adminName, unreadCount, children }: { adminName: string; unreadCount: number; children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+
+  useEffect(() => {
+    const socket = getChatSocket();
+    const refresh = () => router.refresh();
+    socket.on("notification:new", refresh);
+    socket.on("connect", refresh);
+    socket.connect();
+    return () => {
+      socket.off("notification:new", refresh);
+      socket.off("connect", refresh);
+      socket.disconnect();
+    };
+  }, [router]);
+
   const title = pathname.startsWith("/admin/professionnels/")
     ? "Dossier professionnel"
     : pathname.startsWith("/admin/demandes/")
       ? "Détail de la demande"
     : pathname.startsWith("/admin/reclamations/")
       ? "Détail de la réclamation"
+    : pathname.startsWith("/admin/signalements/")
+      ? "Détail du signalement"
     : pathname.startsWith("/admin/utilisateurs/")
       ? "Fiche utilisateur"
     : pathname.startsWith("/admin/messagerie/")

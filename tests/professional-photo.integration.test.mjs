@@ -14,8 +14,9 @@ async function headersFor(userId) {
 }
 test("photo upload accepts the public origin and retains file, role and origin validation", async (t) => {
   for (const method of ["POST", "DELETE"]) assert.equal((await fetch(endpoint, { method, headers: { Origin: origin } })).status, 401);
-  const professional = await prisma.user.findFirst({ where: { role: "PROFESSIONAL", status: "APPROVED" }, select: { id: true } });
-  if (!professional) { t.skip("No existing approved professional"); return; }
+  const version = await prisma.contractVersion.findFirstOrThrow({ where: { effectiveAt: { lte: new Date() } }, orderBy: { id: "desc" } });
+  const professional = await prisma.user.findFirst({ where: { role: "PROFESSIONAL", status: "APPROVED", isSuspended: false, contractSignatures: { some: { versionId: version.id } } }, select: { id: true } });
+  if (!professional) { t.skip("No existing professional with a current signed contract"); return; }
   const headers = await headersFor(professional.id);
   // Reaching file validation proves that the valid browser origin is accepted.
   assert.equal((await fetch(endpoint, { method: "POST", headers, body: new FormData() })).status, 400);

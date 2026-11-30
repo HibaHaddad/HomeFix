@@ -39,7 +39,7 @@ export function checkoutPlan(supported: string[], balanceMillimes: number) {
 }
 
 export async function ownedPaymentRequest(clientId: number, requestId: number) {
-  const record = await prisma.serviceRequest.findFirst({ where: { id: requestId, clientId, kind: { not: "MESSAGE" } }, include: { professional: { select: { name: true, businessName: true } }, quotes: { where: { status: "ACCEPTED" }, include: { invoice: true } }, review: true } });
+  const record = await prisma.serviceRequest.findFirst({ where: { id: requestId, clientId, kind: { not: "MESSAGE" } }, include: { professional: { select: { name: true, businessName: true } }, quotes: { where: { status: "ACCEPTED" }, include: { invoice: true } } } });
   if (!record) throw new PaymentError("Intervention introuvable.", 404);
   return record;
 }

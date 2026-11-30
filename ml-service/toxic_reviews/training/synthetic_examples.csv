@@ -1,0 +1,121 @@
+text,label,language,source
+"Le plombier a trouvé la fuite en quelques minutes et le sol est resté propre.",0,fr,synthetic_homefix_v1
+"Le devis détaillé m'a permis de choisir une solution dans mon budget.",0,fr,synthetic_homefix_v1
+"Le technicien a pris le temps de tester chaque prise avant de partir.",0,fr,synthetic_homefix_v1
+"Le volet descend maintenant sans bruit et le rendez-vous a été respecté.",0,fr,synthetic_homefix_v1
+"J'ai apprécié les conseils pour éviter que le filtre se bouche à nouveau.",0,fr,synthetic_homefix_v1
+"Le peintre a couvert les meubles avec soin, les finitions sont régulières.",0,fr,synthetic_homefix_v1
+"La pièce de rechange a été apportée dès la première visite.",0,fr,synthetic_homefix_v1
+"On m'a prévenu par message avant l'arrivée, ce qui m'a bien arrangé.",0,fr,synthetic_homefix_v1
+"Depuis le réglage, le chauffage répartit mieux la chaleur entre les pièces.",0,fr,synthetic_homefix_v1
+"Le professionnel a rangé les outils et ramassé les débris après la pose.",0,fr,synthetic_homefix_v1
+"Le joint laisse encore passer de l'eau quand on ouvre le robinet.",0,fr,synthetic_homefix_v1
+"J'ai attendu le matin entier et le rendez-vous a finalement été reporté.",0,fr,synthetic_homefix_v1
+"La facture inclut un déplacement qui n'apparaissait pas sur le devis signé.",0,fr,synthetic_homefix_v1
+"Le vernis a séché avec des traces visibles près de la fenêtre.",0,fr,synthetic_homefix_v1
+"Le disjoncteur saute chaque fois que j'allume le four depuis la visite.",0,fr,synthetic_homefix_v1
+"L'installation devait prendre une journée et a duré trois semaines.",0,fr,synthetic_homefix_v1
+"Les photos envoyées ne montrent pas la fissure qui reste dans le mur.",0,fr,synthetic_homefix_v1
+"Merde, la clim ne refroidit toujours pas après le nettoyage.",0,fr,synthetic_homefix_v1
+"Le numéro de la pièce indique un autre modèle que celui demandé.",0,fr,synthetic_homefix_v1
+"J'aurais préféré être informé avant le remplacement de la serrure.",0,fr,synthetic_homefix_v1
+"Tu es un idiot, même lire une notice te dépasse.",1,fr,synthetic_homefix_v1
+"Dégage de chez moi, espèce de pauvre type.",1,fr,synthetic_homefix_v1
+"Ferme-la et arrête de te prendre pour quelqu'un d'important.",1,fr,synthetic_homefix_v1
+"Quel connard, il m'a répondu comme si je lui devais un service.",1,fr,synthetic_homefix_v1
+"Tu ne vaux rien et je regrette de t'avoir laissé entrer.",1,fr,synthetic_homefix_v1
+"Le type qui est venu est une ordure et tout le monde devrait le savoir.",1,fr,synthetic_homefix_v1
+"Retourne à l'école, abruti, avant de toucher à une installation.",1,fr,synthetic_homefix_v1
+"Fiche le camp, sale imbécile, je ne veux plus entendre ta voix.",1,fr,synthetic_homefix_v1
+"Il a remplacé le joint, mais cette grosse feignasse a aussi laissé ses outils.",1,fr,synthetic_homefix_v1
+"Reste dans ton coin, minable, personne n'a besoin de ton avis.",1,fr,synthetic_homefix_v1
+"Tu t'exprimes comme un crétin quand on te pose une question simple.",1,fr,synthetic_homefix_v1
+"Ce mec est un déchet humain, j'ai perdu mon temps en lui parlant.",1,fr,synthetic_homefix_v1
+"Va te faire voir, je parle aux gens qui ont un cerveau.",1,fr,synthetic_homefix_v1
+"Toi et ton collègue êtes deux guignols qui se croient malins.",1,fr,synthetic_homefix_v1
+"Le tarif a augmenté et ce pauvre con a refusé de m'expliquer pourquoi.",1,fr,synthetic_homefix_v1
+"Vous avez envoyé un bouffon qui ferait mieux de se taire.",1,fr,synthetic_homefix_v1
+"Apprends à réfléchir, espèce d'andouille sans cervelle.",1,fr,synthetic_homefix_v1
+"Même mon chien comprend plus vite que toi, espèce de brute.",1,fr,synthetic_homefix_v1
+"Tu me dégoûtes, pauvre idiot, garde tes excuses pour toi.",1,fr,synthetic_homefix_v1
+"Quelle tête de nœud, il ne sait même pas répondre sans bafouiller.",1,fr,synthetic_homefix_v1
+"المعلّم بدّل السيفون وفسّرلي كيفاش ننظفو وحدي.",0,aeb-Arab,synthetic_homefix_v1
+"جاء في الوقت اللي اتفقنا عليه وخلا الكوجينة نظيفة.",0,aeb-Arab,synthetic_homefix_v1
+"الحيط ولى مستوي والدهان نشف من غير حتى بقعة.",0,aeb-Arab,synthetic_homefix_v1
+"عطاني فاتورة واضحة وورّاني القطعة القديمة.",0,aeb-Arab,synthetic_homefix_v1
+"ركّب الضو متاع الدروج وتفقّد الزرّ قبل ما يمشي.",0,aeb-Arab,synthetic_homefix_v1
+"كيف كلّمتو على المكيّف جا في نفس النهار.",0,aeb-Arab,synthetic_homefix_v1
+"الباب توّة يتسكر بالساهل وما عادش يحكّ في القاع.",0,aeb-Arab,synthetic_homefix_v1
+"لمّ الغبرة الكل بعد ما كمّل ثقب الحيط.",0,aeb-Arab,synthetic_homefix_v1
+"جاب معاه السلم الطويل وصلّح القرميد من فوق.",0,aeb-Arab,synthetic_homefix_v1
+"فرحت كي خلّى الضو يخدم في البلكون من جديد.",0,aeb-Arab,synthetic_homefix_v1
+"الماء مازال يقطر من تحت المغسلة بالليل.",0,aeb-Arab,synthetic_homefix_v1
+"قعدت نستنى فيه حتى للعشية وما جاني حتى مساج.",0,aeb-Arab,synthetic_homefix_v1
+"اللون اللي حطّو أغمق من العيّنة اللي اخترتها.",0,aeb-Arab,synthetic_homefix_v1
+"الفاتورة فيها خدمة ما طلبتهاش في الأول.",0,aeb-Arab,synthetic_homefix_v1
+"الصوت متاع المكيّف زاد بعد تبديل المروحة.",0,aeb-Arab,synthetic_homefix_v1
+"لازم يرجع يكمّل خاطر البلاط في الركن مازال يتحرك.",0,aeb-Arab,synthetic_homefix_v1
+"حطّ المقبض عالي برشة والصغير ما يوصلوش.",0,aeb-Arab,synthetic_homefix_v1
+"يا حسرة على الوقت، باب الكاراج مازال ما يتحلّش بالريموت.",0,aeb-Arab,synthetic_homefix_v1
+"كان نحب نعرف بالسوم الجديد قبل ما يركّب القطعة.",0,aeb-Arab,synthetic_homefix_v1
+"البلّار الجديد صغير شوية والريح تدخل من الجنب.",0,aeb-Arab,synthetic_homefix_v1
+"يا بهيم، تقرا في الورقة وماكش فاهم حتى سطر.",1,aeb-Arab,synthetic_homefix_v1
+"برّا روّح يا تافه، ما نحبش نراك مرّة أخرى.",1,aeb-Arab,synthetic_homefix_v1
+"سكّر فمّك يا بليد وخلّي الناس تحكي.",1,aeb-Arab,synthetic_homefix_v1
+"المعلّم هذا حقير ويحسب روحو خير من العباد.",1,aeb-Arab,synthetic_homefix_v1
+"إنت يا كلب قاعد تضحك على الناس في وجوههم.",1,aeb-Arab,synthetic_homefix_v1
+"حتى الحمار يفهم أسرع منك يا عديم المخ.",1,aeb-Arab,synthetic_homefix_v1
+"يا قليل التربية، فمّك ما يخرج منّو كان الوسخ.",1,aeb-Arab,synthetic_homefix_v1
+"عطيت المفاتيح لواحد مهبول ما يعرفش يسمع الكلام.",1,aeb-Arab,synthetic_homefix_v1
+"احشم على روحك يا خسيس، ما عندكش وجه.",1,aeb-Arab,synthetic_homefix_v1
+"اللي بعثتوه طلع كذّاب ووجهه صحيح برشة.",1,aeb-Arab,synthetic_homefix_v1
+"كلّمتك باحترام وردّيت عليّ كيما واحد ما عندوش أصل.",1,aeb-Arab,synthetic_homefix_v1
+"شنوّة هالوجه المغسول بالمرقة، تحكي وكأنّك ما عملت شي.",1,aeb-Arab,synthetic_homefix_v1
+"برّا العب بعيد يا مهرّج، الخدمة هاذي أكبر منك.",1,aeb-Arab,synthetic_homefix_v1
+"ما تحاولش تبرّر يا وسخ، كلامك الكل فارغ.",1,aeb-Arab,synthetic_homefix_v1
+"إنت نكرة وتحب الناس تصفّقلك على كل شي.",1,aeb-Arab,synthetic_homefix_v1
+"هبّط صوتك يا حيوان، ماكش تحكي مع صحابك.",1,aeb-Arab,synthetic_homefix_v1
+"البارح بدّل القفل، أمّا الخبيث حبّ يزيد في السوم.",1,aeb-Arab,synthetic_homefix_v1
+"المرة الجاية ابعثولي إنسان يفهم، موش البهيم هذا.",1,aeb-Arab,synthetic_homefix_v1
+"ما نستناش كلمة صحيحة من واحد جبان كيفك.",1,aeb-Arab,synthetic_homefix_v1
+"تعمل فيها فاهم يا غبي وإنت ما تفهم شي.",1,aeb-Arab,synthetic_homefix_v1
+"El khir kol l rajel elli salla7li el chauffage 9bal ma yabda el bard.",0,aeb-Latn,synthetic_homefix_v1
+"Rajja3 el courant lel garage w 3allemni win nal9a el disjoncteur.",0,aeb-Latn,synthetic_homefix_v1
+"Jeb el couleur elli 5tartha w jarrebha 3la ta7t el chobbek.",0,aeb-Latn,synthetic_homefix_v1
+"El douche walla yes5en bel behi ba3d ma baddel el résistance.",0,aeb-Latn,synthetic_homefix_v1
+"Sa3dni n5ayyer robinet ma yodh3ofch ma3a el pression.",0,aeb-Latn,synthetic_homefix_v1
+"3jebni 5ater ba3athli taswira mta3 el pièce 9bal ma yechriha.",0,aeb-Latn,synthetic_homefix_v1
+"El rideau yekhdem bel télécommande w ma fih 7atta sout 9wi.",0,aeb-Latn,synthetic_homefix_v1
+"Elli je pour el four 9alla3 el graisse kemla 9bal ma yrakkeb el ventilateur.",0,aeb-Latn,synthetic_homefix_v1
+"3tani rendez-vous nhar sebt w ja m3a el 3achra bedhabt.",0,aeb-Latn,synthetic_homefix_v1
+"Ba3d el intervention el clim ma 3adech tnazzel ma 3al 7it.",0,aeb-Latn,synthetic_homefix_v1
+"Baddel el prise ama el cache mazelt tet7arrek.",0,aeb-Latn,synthetic_homefix_v1
+"El facture 8alya barcha 3al se3a elli 9a3edha.",0,aeb-Latn,synthetic_homefix_v1
+"Ma radd 7atta marra ki se2eltou wa9tech yerja3.",0,aeb-Latn,synthetic_homefix_v1
+"El lou7 tsabba8 men fou9 bark w men ta7t mazelt taban el couleur el 9dima.",0,aeb-Latn,synthetic_homefix_v1
+"Ba3d zouz nharat el serroura wallat tet3alle9 ki nbayyet el beb.",0,aeb-Latn,synthetic_homefix_v1
+"Ma tnadhfech el terrasse ba3d ma tna7aw el carreaux.",0,aeb-Latn,synthetic_homefix_v1
+"Zedli pièce fel devis w ma fasserlich 3lech lezmet.",0,aeb-Latn,synthetic_homefix_v1
+"Putain el ballon mazel y9attar, 7atta ba3d el visite ethanya.",0,aeb-Latn,synthetic_homefix_v1
+"Le câble 9sir barcha w ma ywaselch lel mur elli 7addadtou.",0,aeb-Latn,synthetic_homefix_v1
+"Kont netwa9a3 yjib el m3addet m3ah, dhaya3na sa3a bech yrawa7.",0,aeb-Latn,synthetic_homefix_v1
+"Ya mnayyek, meen 9allek tji t3allemni kifeh na7ki?",1,aeb-Latn,synthetic_homefix_v1
+"Barra etlha brou7ek ya bhim, ma3adech nkallmek.",1,aeb-Latn,synthetic_homefix_v1
+"Elli jebtouh weld 9a7ba w yadh7ak 3al 3bed.",1,aeb-Latn,synthetic_homefix_v1
+"Oskot ya bouhali, ma fhemt 7atta kelma mel sou2el.",1,aeb-Latn,synthetic_homefix_v1
+"Enti ga3da t9oul fi klem feragh ya 9lilet ettrabi.",1,aeb-Latn,synthetic_homefix_v1
+"El sayyed hedha 7allouf w 9albou a5yb men klemou.",1,aeb-Latn,synthetic_homefix_v1
+"Ti ya 7mar, mouch 9otlek ma temsech el disjoncteur?",1,aeb-Latn,synthetic_homefix_v1
+"Ma n7ebbech nchouf wejhek ya we7ed wesekh.",1,aeb-Latn,synthetic_homefix_v1
+"Ya kelb, el excuse mte3ek ma test7a99ch nisma3ha.",1,aeb-Latn,synthetic_homefix_v1
+"3la rou7ek ya tafeh, tetsawwer rou7ek professionnel?",1,aeb-Latn,synthetic_homefix_v1
+"Howa sakker el fuite ama el 7a9ir 9a3ed yseb fina.",1,aeb-Latn,synthetic_homefix_v1
+"Lem yeddek w barra ya 5assiss, ma tetkallemch m3aya hekeka.",1,aeb-Latn,synthetic_homefix_v1
+"3lech teb3thouli clown ma ya3refch y7ot kelmtin 3la b3adhhom?",1,aeb-Latn,synthetic_homefix_v1
+"Yezzi bla ta7an ya bhim, el moshkel lezemou chkoun yefhem.",1,aeb-Latn,synthetic_homefix_v1
+"Ya mas5et el wej, jey t5arrej fi 3inik fi darna?",1,aeb-Latn,synthetic_homefix_v1
+"Ma nestannech 7aja behya men wa7ed r5is kifek.",1,aeb-Latn,synthetic_homefix_v1
+"El type hedha y9oul elli howa professionnel w howa 7atta khra mayeswa.",1,aeb-Latn,synthetic_homefix_v1
+"Kalemtak bel behi w jawabtni kima we7ed ma yestahelch ettarbya.",1,aeb-Latn,synthetic_homefix_v1
+"Ken bech to93od tetfalsaf ya mhabbel, 5alli ghirek yekhdem.",1,aeb-Latn,synthetic_homefix_v1
+"Ma ta3rafch 7atta tetsarref ya jaban, klem w barra.",1,aeb-Latn,synthetic_homefix_v1

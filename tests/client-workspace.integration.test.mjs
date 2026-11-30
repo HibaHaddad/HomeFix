@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SignJWT } from "jose";
 import { prisma } from "../src/app/lib/prisma.ts";
+import { acceptCurrentContract, assignFixtureServiceCategory } from "./helpers/accept-current-contract.mjs";
 const base = process.env.DIRECTORY_TEST_URL || "http://localhost:3000";
 test("professional-led requests: real slots, free chat, both approvals, alternatives, concurrent conflicts and private data", async () => {
   const stamp = `${Date.now()}-${Math.random().toString(16).slice(2)}`, ids = [];
@@ -21,6 +22,9 @@ test("professional-led requests: real slots, free chat, both approvals, alternat
   async function post(actor, action, data = {}, expected = 200) { const r = await raw(actor, action, data); assert.equal(r.status, expected, `${action}: ${JSON.stringify(r.body)}`); return r.body; }
   try {
     const client = await user("CLIENT"), stranger = await user("CLIENT"), professional = await user("PROFESSIONAL"), other = await user("PROFESSIONAL");
+    await assignFixtureServiceCategory(prisma, professional.id);
+    await acceptCurrentContract(prisma, base, professional.headers);
+    await acceptCurrentContract(prisma, base, other.headers);
     const availabilityUrl = `${base}/api/client/professionnels/${professional.id}/disponibilites?month=2030-01`;
     const availability = async () => (await (await fetch(availabilityUrl, { headers: client.headers })).json()).slots;
     assert.equal((await fetch(base + "/api/client/espace", { method: "POST", body: "{}" })).status, 401);
@@ -99,10 +103,14 @@ test("professional-led requests: real slots, free chat, both approvals, alternat
     const refreshedChat = await (await fetch(`${base}/api/client/conversations/${thread.id}`, { headers: professional.headers })).json();
     assert.ok(refreshedChat.messages.some((m) => m.attachments.some((f) => f.id === chatFile.id)), "an attachment sent from an intervention appears in its parent conversation");
     for (const status of ["EN_ROUTE", "IN_PROGRESS", "COMPLETED"]) await post(professional, "intervention.status", { requestId: a.id, status });
-    await post(client, "review.create", { requestId: a.id, quality: 5, punctuality: 4, communication: 5, priceRespect: 5 }, 409);
     await post(client, "intervention.confirm", { requestId: a.id });
-    await post(client, "review.create", { requestId: a.id, rating: 5 }, 409);
-    assert.equal(await prisma.professionalReview.count({ where: { requestId: a.id } }), 0, "Confirming completion alone must not unlock a review before payment");
+    const { id: legacyFormReviewId } = await post(client, "review.create", { requestId: a.id, rating: 5 });
+    const { id: reviewId } = await post(client, "review.create", { professionalId: professional.id, rating: 5 });
+    const review = await prisma.professionalReview.findUniqueOrThrow({ where: { id: reviewId } });
+    assert.equal(review.requestId, null);
+    assert.equal(review.professionalId, professional.id);
+    assert.notEqual(review.id, legacyFormReviewId);
+    assert.equal(await prisma.professionalReview.count({ where: { requestId: a.id } }), 0);
     for (const path of ["", "demandes", "messagerie", "devis", "reservations", "interventions", "paiements", "avis", "logement", "favoris", "assistant", "notifications", "profil", "reclamations"]) {
       assert.equal((await fetch(`${base}/dashboard${path ? `/${path}` : ""}`, { headers: client.headers })).status, 200, `client ${path}`);
     }
@@ -113,6 +121,7 @@ test("professional-led requests: real slots, free chat, both approvals, alternat
     await prisma.clientInvoice.deleteMany({ where: { quote: { request: { clientId: { in: ids } } } } });
     await prisma.serviceRequest.deleteMany({ where: { clientId: { in: ids } } });
     await prisma.availabilitySlot.deleteMany({ where: { professionalId: { in: ids } } });
+    await prisma.contractSignature.deleteMany({ where: { professionalId: { in: ids } } });
     await prisma.user.deleteMany({ where: { id: { in: ids } } });
     await prisma.$disconnect();
   }

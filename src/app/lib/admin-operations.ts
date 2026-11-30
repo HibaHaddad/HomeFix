@@ -4,6 +4,7 @@ import { adminPage } from "@/lib/admin-validation";
 import type { Prisma } from "@/generated/prisma/client";
 import { accountingTotals } from "./payment-accounting";
 import { paymentPeriod } from "@/lib/admin-payment-filters";
+import { COMMENT_REJECTED } from "./review-visibility";
 export type OpsParams = Record<string, string | string[] | undefined>;
 export function opsFilters(params: OpsParams, allowed: string[] = []) {
   const one = (key: string) => { const v = params[key]; return Array.isArray(v) ? v[0] ?? "" : v ?? ""; };
@@ -14,14 +15,16 @@ async function paging(total: number, requested: number) {
   return { total, page, skip: (page - 1) * 20, take: 20 };
 }
 export const reviewStatuses = ["PUBLISHED", "HIDDEN", "REPORTED", "UNPUBLISHED"];
-export async function adminReviews(filters: ReturnType<typeof opsFilters>) {
+const hiddenReviewStatuses = ["HIDDEN", COMMENT_REJECTED];
+export async function adminReviews(filters: ReturnType<typeof opsFilters>, reviewId?: number) {
   const where: Prisma.ProfessionalReviewWhereInput = {
-    ...(filters.status === "PUBLISHED" ? { published: true } : filters.status === "HIDDEN" ? { moderationStatus: "HIDDEN" } : filters.status === "REPORTED" ? { reports: { some: { status: "OPEN" } } } : filters.status === "UNPUBLISHED" ? { published: false, moderationStatus: { not: "HIDDEN" } } : {}),
+    id: reviewId,
+    ...(filters.status === "PUBLISHED" ? { published: true } : filters.status === "HIDDEN" ? { moderationStatus: { in: hiddenReviewStatuses } } : filters.status === "REPORTED" ? { reports: { some: { status: "OPEN" } } } : filters.status === "UNPUBLISHED" ? { published: false, moderationStatus: { notIn: hiddenReviewStatuses } } : {}),
     ...(filters.q ? { OR: [{ comment: { contains: filters.q, mode: "insensitive" } }, { client: { name: { contains: filters.q, mode: "insensitive" } } }, { professional: { name: { contains: filters.q, mode: "insensitive" } } }] } : {}),
   };
-  const [total, published, reported, hidden] = await Promise.all([prisma.professionalReview.count({ where }), prisma.professionalReview.count({ where: { published: true } }), prisma.reviewReport.count({ where: { status: "OPEN" } }), prisma.professionalReview.count({ where: { moderationStatus: "HIDDEN" } })]);
+  const [total, published, reported, hidden] = await Promise.all([prisma.professionalReview.count({ where }), prisma.professionalReview.count({ where: { published: true } }), prisma.reviewReport.count({ where: { status: "OPEN" } }), prisma.professionalReview.count({ where: { moderationStatus: { in: hiddenReviewStatuses } } })]);
   const p = await paging(total, filters.page);
-  const rows = await prisma.professionalReview.findMany({ where, skip: p.skip, take: p.take, orderBy: [{ createdAt: "desc" }, { id: "desc" }], select: { id: true, rating: true, comment: true, published: true, moderationStatus: true, moderationReason: true, createdAt: true, requestId: true, client: { select: { id: true, name: true, profilePhotoMime: true } }, professional: { select: { id: true, name: true, businessName: true, profilePhotoMime: true } }, reports: { where: { status: "OPEN" }, take: 20, orderBy: { createdAt: "desc" }, select: { id: true, reason: true, createdAt: true } }, _count: { select: { reports: { where: { status: "OPEN" } } } } } });
+  const rows = await prisma.professionalReview.findMany({ where, skip: p.skip, take: p.take, orderBy: [{ createdAt: "desc" }, { id: "desc" }], select: { id: true, rating: true, comment: true, published: true, moderationStatus: true, moderationReason: true, createdAt: true, requestId: true, client: { select: { id: true, name: true, profilePhotoMime: true } }, professional: { select: { id: true, name: true, businessName: true, profilePhotoMime: true } }, reports: { where: { status: "OPEN" }, take: 20, orderBy: { createdAt: "desc" }, select: { id: true, reason: true, source: true, createdAt: true } }, _count: { select: { reports: { where: { status: "OPEN" } } } } } });
   return { ...p, rows, published, reported, hidden };
 }
 export async function adminConversations(filters: ReturnType<typeof opsFilters>) {

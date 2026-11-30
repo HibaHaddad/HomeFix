@@ -9,6 +9,7 @@ const navigation = [
   ["reservations", "Disponibilités et réservations", "calendar"],
   ["interventions", "Interventions", "wrench"], ["messagerie", "Messagerie", "message"],
   ["profil", "Profil professionnel", "user"],
+  ["contrats", "Mes contrats", "receipt"],
   ["revenus", "Revenus", "wallet"], ["avis", "Avis clients", "star"],
   ["notifications", "Notifications", "bell"], ["parametres", "Paramètres", "settings"],
 ] as const;

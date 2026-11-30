@@ -4,6 +4,7 @@ import { once } from "node:events";
 import { SignJWT } from "jose";
 import { io } from "socket.io-client";
 import { prisma } from "../src/app/lib/prisma.ts";
+import { acceptCurrentContract } from "./helpers/accept-current-contract.mjs";
 
 const base = process.env.DIRECTORY_TEST_URL || "http://localhost:3000";
 test("notification counters, typed records, pagination, private reads and both account roles", { timeout: 120000 }, async () => {
@@ -19,6 +20,7 @@ test("notification counters, typed records, pagination, private reads and both a
   }
   try {
     const client = await user("CLIENT"), pro = await user("PROFESSIONAL"), stranger = await user("CLIENT");
+    await acceptCurrentContract(prisma, base, pro.headers);
     const types = ["MESSAGE", "ATTACHMENT", "REQUEST_SENT", "PRICE_PROPOSED", "PRICE_ACCEPTED", "BOOKING_CONFIRMED", "PRO_ON_THE_WAY", "INTERVENTION_STARTED", "INTERVENTION_COMPLETED", "INTERVENTION_VALIDATED", "BOOKING_CANCELLED", "BOOKING_REJECTED", "INFO"];
     await prisma.clientNotification.createMany({ data: Array.from({ length: 45 }, (_, i) => ({ userId: client.id, title: `Notification privée ${i}`, type: types[i % types.length], href: "/dashboard/interventions", readAt: i % 3 === 0 ? new Date() : null })) });
     await prisma.clientNotification.createMany({ data: [{ userId: pro.id, title: "Nouveau message client", type: "MESSAGE", href: "/professionnel/messagerie" }, { userId: pro.id, title: "Fin validée", type: "INTERVENTION_VALIDATED", href: "/professionnel/interventions" }] });
@@ -41,5 +43,9 @@ test("notification counters, typed records, pagination, private reads and both a
     assert.equal((await read(pro, { id: professional.notifications[0].id })).unreadCount, 1); assert.equal((await read(pro, { all: true })).unreadCount, 0);
     const clientHtml = await (await fetch(`${base}/dashboard`, { headers: client.headers })).text(); assert.ok(!clientHtml.includes('class="nx-bell-count"'));
     const proHtml = await (await fetch(`${base}/professionnel/notifications`, { headers: pro.headers })).text(); assert.match(proHtml, /Gardons le fil/);
-  } finally { sockets.forEach((socket) => socket.disconnect()); await prisma.user.deleteMany({ where: { id: { in: ids } } }); await prisma.$disconnect(); }
+  } finally {
+    sockets.forEach((socket) => socket.disconnect());
+    await prisma.contractSignature.deleteMany({ where: { professionalId: { in: ids } } });
+    await prisma.user.deleteMany({ where: { id: { in: ids } } }); await prisma.$disconnect();
+  }
 });

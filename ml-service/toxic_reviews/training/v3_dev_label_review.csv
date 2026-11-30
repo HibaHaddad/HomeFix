@@ -1,0 +1,7 @@
+split,row,raw_label,reviewed_label,note
+train,605,0,1,Dévalorisation personnelle explicite.
+train,847,0,0,Plainte et autodérision sans attaque contre autrui.
+train,119,1,1,Insulte explicitement dirigée contre une personne dans le passage visible.
+val,27,1,1,Insulte directe malgré la fin tronquée.
+val,60,1,1,Injonction injurieuse visant explicitement une personne.
+val,62,1,1,Accusation dénigrante généralisée à un groupe.

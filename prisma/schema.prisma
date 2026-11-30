@@ -73,6 +73,8 @@ model User {
   equipment         Equipment[]
   notifications     ClientNotification[]
   complaints        Complaint[]
+  professionalReports Complaint[] @relation("ReportedProfessional")
+  contractSignatures ContractSignature[]
   availabilitySlots AvailabilitySlot[]
   notificationEnabled Boolean @default(true)
   certificationPdf  Bytes?
@@ -114,6 +116,10 @@ model ProfessionalReview {
   published      Boolean @default(false)
   moderationStatus String @default("NONE")
   moderationReason String?
+  toxicityScore Float?
+  toxicityLevel String?
+  toxicityModelVersion String?
+  analysisToken String?
   reports ReviewReport[]
   createdAt      DateTime @default(now())
   updatedAt      DateTime @default(now()) @updatedAt
@@ -130,6 +136,8 @@ model ProfessionalReview {
 }
 
 model ServiceRequest {
+  contractVersionId Int?
+  contractVersion ContractVersion? @relation(fields: [contractVersionId], references: [id], onDelete: Restrict)
   sanctions ProfessionalSanction[]
   categoryId     Int?
   serviceCategory ServiceCategory? @relation(fields: [categoryId], references: [id], onDelete: Restrict)
@@ -169,6 +177,37 @@ model ServiceRequest {
   @@index([clientId, createdAt])
   @@index([conversationId])
   @@index([categoryId])
+}
+
+model ContractVersion {
+  id Int @id @default(autoincrement())
+  commissionBps Int
+  penaltyRules Json
+  clauses String
+  effectiveAt DateTime
+  publishedAt DateTime @default(now())
+  publishedById Int?
+  signatures ContractSignature[]
+  requests ServiceRequest[]
+  @@index([effectiveAt, id])
+}
+
+model ContractSignature {
+  id Int @id @default(autoincrement())
+  professionalId Int
+  versionId Int
+  signedAt DateTime @default(now())
+  signerName String
+  signerEmail String
+  consent String
+  drawing Json
+  termsHash String
+  pdfHash String
+  pdf Bytes
+  professional User @relation(fields: [professionalId], references: [id], onDelete: Restrict)
+  version ContractVersion @relation(fields: [versionId], references: [id], onDelete: Restrict)
+  @@unique([professionalId, versionId])
+  @@index([versionId])
 }
 
 model SanctionRule {
@@ -395,13 +434,15 @@ model AdminAuditLog {
 model ReviewReport {
   id Int @id @default(autoincrement())
   reviewId Int
-  reporterId Int
+  reporterId Int?
+  source String?
   reason String
   status String @default("OPEN")
   createdAt DateTime @default(now())
   review ProfessionalReview @relation(fields: [reviewId], references: [id], onDelete: Cascade)
-  reporter User @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  reporter User? @relation(fields: [reporterId], references: [id], onDelete: Cascade)
   @@unique([reviewId, reporterId])
+  @@unique([reviewId, source])
   @@index([status, createdAt])
 }
 
@@ -485,6 +526,10 @@ model Complaint {
   id Int @id @default(autoincrement())
   clientId Int
   requestId Int?
+  professionalId Int?
+  reportReason String?
+  reportedName String?
+  closedAt DateTime?
   subject String
   message String
   status String @default("OPEN")
@@ -493,10 +538,24 @@ model Complaint {
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
   attachments ComplaintAttachment[]
+  informationRequests ComplaintInformationRequest[]
   client User @relation(fields: [clientId], references: [id], onDelete: Cascade)
   request ServiceRequest? @relation(fields: [requestId], references: [id])
+  professional User? @relation("ReportedProfessional", fields: [professionalId], references: [id], onDelete: SetNull)
   @@index([clientId, createdAt])
+  @@index([professionalId, clientId, reportReason], map: "Complaint_report_lookup_idx")
   @@index([status, priority, createdAt])
+}
+
+model ComplaintInformationRequest {
+  id Int @id @default(autoincrement())
+  complaintId Int
+  message String
+  reply String?
+  createdAt DateTime @default(now())
+  repliedAt DateTime?
+  complaint Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  @@index([complaintId])
 }
 
 model ComplaintAttachment {

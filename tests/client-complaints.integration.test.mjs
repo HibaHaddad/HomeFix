@@ -126,3 +126,150 @@ test("client complaint submission reaches Admin and the reply returns to its own
     await prisma.$disconnect();
   }
 });
+
+test("professional reports are private, de-duplicated and followed through decision and closure", { timeout: 180000 }, async () => {
+  const marker = `Report QA ${crypto.randomUUID()}`;
+  const ids = [];
+  const reportIds = [];
+  async function account(role) {
+    const user = await prisma.user.create({ data: {
+      name: `${marker} ${role}`, email: `${crypto.randomUUID()}@example.invalid`, password: "not-a-login", role,
+      status: role === "PROFESSIONAL" ? "APPROVED" : "ACTIVE", termsAccepted: true,
+    } });
+    ids.push(user.id);
+    const token = await new SignJWT({ userId: user.id }).setProtectedHeader({ alg: "HS256" }).setExpirationTime("10m").sign(new TextEncoder().encode(process.env.JWT_SECRET));
+    return { ...user, headers: { Cookie: `session=${token}`, Origin: base } };
+  }
+  async function json(actor, path, expected, body, method = body ? "POST" : "GET") {
+    const response = await fetch(base + path, {
+      method, headers: { ...actor.headers, ...(body && { "Content-Type": "application/json" }) },
+      ...(body && { body: JSON.stringify(body) }),
+    });
+    const data = await response.json();
+    assert.equal(response.status, expected, JSON.stringify(data));
+    return data;
+  }
+  try {
+    const client = await account("CLIENT"), other = await account("CLIENT"), professional = await account("PROFESSIONAL"), admin = await account("ADMIN");
+    const photo = new File([Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZlS8AAAAASUVORK5CYII=", "base64")], "preuve.png", { type: "image/png" });
+    async function submit(actor, target, proof, reason = "fraud") {
+      const body = new FormData();
+      for (const [key, value] of Object.entries({ type: "report", professionalId: target.id, reportReason: reason, message: marker })) body.set(key, String(value));
+      if (proof) body.set("files", proof);
+      return fetch(base + "/api/client/reclamations", { method: "POST", headers: actor.headers, body });
+    }
+    assert.equal((await submit(professional, professional)).status, 401);
+    assert.equal((await submit(client, other)).status, 404);
+    assert.equal((await submit(client, professional, new File(["%PDF-1.7"], "preuve.pdf", { type: "application/pdf" }))).status, 400);
+    const submissions = await Promise.all([submit(client, professional, photo), submit(client, professional, photo)]);
+    for (const submission of submissions) if (submission.status === 201) reportIds.push((await submission.json()).id);
+    assert.deepEqual(submissions.map(result => result.status).sort(), [201, 409]);
+    const [id] = reportIds;
+    const url = `/api/admin/reclamations/${id}`;
+    const detail = await json(admin, url, 200);
+    assert.equal(detail.professional.id, professional.id);
+    assert.equal(detail.reportReason, "fraud");
+    assert.equal(detail.message, marker);
+    assert.equal(detail.status, "OPEN");
+    assert.equal(detail.attachments.length, 1);
+    const fileId = detail.attachments[0].id;
+    for (const [actor, path, expected] of [
+      [client, `/api/client/reclamations/${id}/attachments/${fileId}`, 200],
+      [other, `/api/client/reclamations/${id}/attachments/${fileId}`, 404],
+      [admin, `${url}/attachments/${fileId}`, 200],
+      [professional, `${url}/attachments/${fileId}`, 403],
+    ]) {
+      const file = await fetch(base + path, { headers: actor.headers });
+      assert.equal(file.status, expected);
+      if (expected === 200) {
+        assert.match(file.headers.get("content-disposition"), /^attachment/);
+        assert.equal((await file.arrayBuffer()).byteLength, photo.size);
+      }
+    }
+    const listing = await fetch(`${base}/admin/signalements?q=${encodeURIComponent(marker)}&reason=fraud&status=OPEN&professional=${professional.id}`, { headers: admin.headers });
+    assert.equal(listing.status, 200);
+    const listHtml = await listing.text();
+    assert.ok(listHtml.includes("<h1>Signalements</h1>"));
+    assert.ok(listHtml.includes(professional.name));
+    assert.equal((listHtml.match(/class="cc-kpi /g) ?? []).length, 5);
+    assert.ok(listHtml.includes(`href="/admin/signalements/${id}"`));
+    const complaints = await fetch(`${base}/admin/reclamations?q=${encodeURIComponent(marker)}`, { headers: admin.headers });
+    const claimsHtml = await complaints.text();
+    assert.equal(complaints.status, 200);
+    assert.equal((claimsHtml.match(/class="cc-kpi /g) ?? []).length, 4);
+    assert.ok(!claimsHtml.includes(`href="/admin/signalements/${id}"`));
+    assert.ok(await prisma.clientNotification.count({ where: { userId: admin.id, href: `/admin/signalements/${id}` } }));
+    async function redirectTarget(path) {
+      const response = await fetch(base + path, { headers: admin.headers, redirect: "manual" });
+      if (response.status === 307) return new URL(response.headers.get("location"), base);
+      assert.equal(response.status, 200);
+      const target = (await response.text()).match(/id="__next-page-redirect" http-equiv="refresh" content="1;url=([^"]+)"/)?.[1];
+      assert.ok(target, "Expected a redirect in the streamed HTML");
+      return new URL(target, base);
+    }
+    const legacyListTarget = await redirectTarget("/admin/reclamations?view=signalements&reason=fraud");
+    assert.equal(legacyListTarget.pathname, "/admin/signalements");
+    assert.equal(legacyListTarget.searchParams.get("reason"), "fraud");
+    const legacyDetailTarget = await redirectTarget(`/admin/reclamations/${id}`);
+    assert.equal(legacyDetailTarget.pathname, `/admin/signalements/${id}`);
+    const reportPage = await fetch(legacyDetailTarget, { headers: admin.headers });
+    assert.equal(reportPage.status, 200);
+    assert.ok((await reportPage.text()).includes("Retour aux signalements"));
+    const profile = await fetch(`${base}/dashboard/professionnels/${professional.id}`, { headers: client.headers });
+    assert.equal(profile.status, 200);
+    const profileHtml = await profile.text();
+    const reportLabel = `aria-label="Signaler ${professional.name}"`;
+    const profileButton = profileHtml.match(/<button[^>]*aria-label="Signaler [^"]+"[^>]*>[\s\S]*?<\/button>/)?.[0];
+    assert.ok(profileButton?.includes(reportLabel));
+    assert.ok(profileButton.endsWith("Signaler</button>"));
+    assert.ok(profileHtml.includes("Signaler un professionnel"));
+    const category = await prisma.serviceCategory.findFirstOrThrow({ where: { isActive: true }, select: { id: true } });
+    await prisma.user.update({ where: { id: professional.id }, data: { categoryId: category.id } });
+    await prisma.favorite.create({ data: { clientId: client.id, professionalId: professional.id } });
+    const favorites = await fetch(`${base}/dashboard/favoris`, { headers: client.headers });
+    assert.equal(favorites.status, 200);
+    const cardButton = (await favorites.text()).match(/<button[^>]*aria-label="Signaler [^"]+"[^>]*>[\s\S]*?<\/button>/)?.[0];
+    assert.ok(cardButton?.includes(reportLabel));
+    assert.ok(cardButton.includes('aria-haspopup="dialog"'));
+    assert.ok(cardButton.endsWith("</svg></button>"));
+    const status = { reason: "Mise à jour du dossier" };
+    await json(admin, `${url}/status`, 409, { ...status, status: "REJECTED" }, "PATCH");
+    await json(admin, `${url}/status`, 200, { ...status, status: "IN_PROGRESS" }, "PATCH");
+    await json(admin, `${url}/response`, 200, { kind: "information", response: "Pouvez-vous préciser les circonstances ?" });
+    const owned = (await json(client, "/api/client/reclamations?type=report", 200)).items;
+    const question = owned.find(report => report.id === id).informationRequests[0];
+    assert.equal((await json(other, "/api/client/reclamations?type=report", 200)).items.length, 0);
+    assert.equal((await json(client, "/api/client/reclamations", 200)).items.length, 0);
+    const information = `/api/client/reclamations/${id}/information`;
+    const reply = { questionId: question.id, reply: "Voici les circonstances de l’incident." };
+    await json(other, information, 404, reply);
+    await json(client, information, 200, reply);
+    await json(client, information, 409, reply);
+    const response = "Merci pour ces précisions. Nous avons examiné votre signalement.";
+    await json(admin, `${url}/response`, 200, { response });
+    await json(admin, `${url}/status`, 200, { ...status, status: "REJECTED" }, "PATCH");
+    await json(admin, `${url}/status`, 200, { ...status, status: "REJECTED", close: true }, "PATCH");
+    const closed = await json(admin, url, 200);
+    assert.ok(closed.closedAt);
+    assert.equal(closed.status, "REJECTED");
+    assert.equal(closed.informationRequests[0].reply, reply.reply);
+    assert.ok(closed.history.some(event => event.action === "REPORT_CLOSED"));
+    const href = `/dashboard/signalements?signalement=${id}#reclamation-${id}`;
+    assert.equal(await prisma.clientNotification.count({ where: { userId: client.id, href } }), 5);
+    const history = await fetch(base + href, { headers: client.headers });
+    assert.equal(history.status, 200);
+    const historyHtml = await history.text();
+    assert.ok(historyHtml.includes("Rejeté"));
+    assert.ok(historyHtml.includes(response));
+    assert.equal((await submit(client, professional)).status, 409);
+    assert.equal((await prisma.user.findUniqueOrThrow({ where: { id: professional.id } })).isSuspended, false);
+  } finally {
+    await prisma.clientNotification.deleteMany({ where: { OR: [
+      { userId: { in: ids } }, { title: { contains: marker } }, ...reportIds.map(id => ({ href: `/admin/signalements/${id}` })),
+    ] } });
+    await prisma.adminAuditLog.deleteMany({ where: { actorId: { in: ids } } });
+    await prisma.complaint.deleteMany({ where: { clientId: { in: ids } } });
+    await prisma.user.deleteMany({ where: { id: { in: ids } } });
+    await prisma.$disconnect();
+  }
+});

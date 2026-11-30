@@ -5,6 +5,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { chatServer, userRoom } from "@/app/lib/chat-events";
 import { audit } from "./admin-audit";
 import { complaintStatuses, complaintDateRange, type AdminComplaintFilters } from "@/lib/admin-complaint-filters";
+import { reportCanReceiveInformation, reportHref, reportStatuses } from "@/lib/support-complaints";
 export { parseAdminComplaintFilters } from "@/lib/admin-complaint-filters";
 export type { AdminComplaintFilters } from "@/lib/admin-complaint-filters";
 
@@ -17,10 +18,12 @@ export class AdminComplaintError extends Error {
   }
 }
 
-function complaintWhere(filters: AdminComplaintFilters, status: string) {
+function complaintWhere(filters: AdminComplaintFilters, status: string): Prisma.ComplaintWhereInput {
   const reference = /^(?:REC-|#)?(\d+)$/i.exec(filters.q);
   const referenceId = reference ? Number(reference[1]) : 0;
   return {
+    reportReason: filters.view ? filters.reason && filters.reason !== "ALL" ? filters.reason : { not: null } : null,
+    ...(filters.professional ? { professionalId: Number(filters.professional) } : {}),
     ...(status !== "ALL" ? { status } : {}),
     ...(filters.priority !== "ALL" ? { priority: filters.priority } : {}),
     ...(filters.role !== "ALL" ? { client: { role: filters.role } } : {}),
@@ -32,6 +35,11 @@ function complaintWhere(filters: AdminComplaintFilters, status: string) {
         { message: { contains: filters.q, mode: "insensitive" as const } },
         { client: { name: { contains: filters.q, mode: "insensitive" as const } } },
         { client: { email: { contains: filters.q, mode: "insensitive" as const } } },
+        ...(filters.view ? [
+          { reportedName: { contains: filters.q, mode: "insensitive" as const } },
+          { professional: { name: { contains: filters.q, mode: "insensitive" as const } } },
+          { professional: { businessName: { contains: filters.q, mode: "insensitive" as const } } },
+        ] : []),
       ],
     } : {}),
   };
@@ -44,14 +52,11 @@ export async function getAdminComplaintList(filters: AdminComplaintFilters) {
     throw new RangeError("Invalid admin complaint pagination");
   }
 
-  const [statusGroups, total, pending, inProgress, resolved] = await Promise.all([
-    prisma.complaint.groupBy({ by: ["status"], orderBy: { status: "asc" } }),
-    prisma.complaint.count(),
-    prisma.complaint.count({ where: { status: "OPEN" } }),
-    prisma.complaint.count({ where: { status: "IN_PROGRESS" } }),
-    prisma.complaint.count({ where: { status: { in: ["RESOLVED", "CLOSED"] } } }),
-  ]);
-  const statuses = [...new Set([...Object.keys(complaintStatuses), ...statusGroups.map(({ status }) => status)])];
+  const statusGroups = await prisma.complaint.groupBy({
+    by: ["status"], where: { reportReason: filters.view ? { not: null } : null }, orderBy: { status: "asc" }, _count: { _all: true },
+  });
+  const counts = Object.fromEntries(statusGroups.map(({ status, _count }) => [status, _count._all]));
+  const statuses = filters.view ? Object.keys(reportStatuses) : [...new Set([...Object.keys(complaintStatuses), ...statusGroups.map(({ status }) => status)])];
   const status = filters.status === "ALL" || statuses.includes(filters.status) ? filters.status : "ALL";
   const effectiveFilters = { ...filters, status };
   const where = complaintWhere(effectiveFilters, status);
@@ -70,6 +75,9 @@ export async function getAdminComplaintList(filters: AdminComplaintFilters) {
       priority: true,
       response: true,
       createdAt: true,
+      reportReason: true,
+      reportedName: true,
+      closedAt: true,
       client: { select: { name: true, email: true, role: true } },
       request: { select: { id: true, title: true } },
     },
@@ -79,7 +87,11 @@ export async function getAdminComplaintList(filters: AdminComplaintFilters) {
     complaints,
     statuses,
     filters: effectiveFilters,
-    stats: { total, pending, inProgress, resolved },
+    stats: {
+      total: statusGroups.reduce((total, group) => total + group._count._all, 0),
+      pending: counts.OPEN ?? 0, inProgress: counts.IN_PROGRESS ?? 0,
+      resolved: (counts.RESOLVED ?? 0) + (filters.view ? 0 : counts.CLOSED ?? 0), rejected: counts.REJECTED ?? 0,
+    },
     matching,
     page,
     pageCount,
@@ -90,7 +102,7 @@ export async function getAdminComplaintList(filters: AdminComplaintFilters) {
 export async function getAdminComplaintDetail(id: number) {
   const access = await requireAdmin();
   if ("error" in access) throw new Error("Accès administrateur requis pour consulter les réclamations.");
-  if (!Number.isSafeInteger(id) || id < 1) return null;
+  if (!Number.isSafeInteger(id) || id < 1 || id > 2147483647) return null;
 
   const complaint = await prisma.complaint.findUnique({
     where: { id },
@@ -103,14 +115,22 @@ export async function getAdminComplaintDetail(id: number) {
       response: true,
       createdAt: true,
       updatedAt: true,
+      reportReason: true,
+      reportedName: true,
+      closedAt: true,
+      professional: { select: { id: true, name: true, businessName: true, email: true, phone: true, specialty: true } },
+      informationRequests: { orderBy: [{ createdAt: "asc" }, { id: "asc" }], select: { id: true, message: true, reply: true, createdAt: true, repliedAt: true } },
       client: { select: { id: true, name: true, email: true, phone: true, role: true } },
       attachments: { select: { id: true, name: true, size: true, mime: true }, orderBy: { createdAt: "asc" } },
       request: { select: { id: true, title: true, category: true, status: true, createdAt: true, attachments: { where: { messageId: null }, select: { id: true, name: true, size: true, mime: true } } } },
     },
   });
   if (!complaint) return null;
-  const history = await prisma.adminAuditLog.findMany({ where: { target: `complaint:${id}`, action: { in: ["COMPLAINT_RESPONSE", "COMPLAINT_STATUS", "COMPLAINT_PRIORITY"] } }, orderBy: [{ createdAt: "asc" }, { id: "asc" }], select: { id: true, actorName: true, action: true, reason: true, details: true, createdAt: true } });
-  return { ...complaint, history };
+  const [history, previousReports] = await Promise.all([
+    prisma.adminAuditLog.findMany({ where: { target: `complaint:${id}`, action: { in: ["COMPLAINT_RESPONSE", "COMPLAINT_STATUS", "COMPLAINT_PRIORITY", "REPORT_INFORMATION", "REPORT_CLOSED"] } }, orderBy: [{ createdAt: "asc" }, { id: "asc" }], select: { id: true, actorName: true, action: true, reason: true, details: true, createdAt: true } }),
+    complaint.professional ? prisma.complaint.count({ where: { professionalId: complaint.professional.id, reportReason: { not: null }, id: { lt: id } } }) : 0,
+  ]);
+  return { ...complaint, history, previousReports };
 }
 
 export function validateAdminComplaintResponse(value: unknown) {
@@ -124,7 +144,18 @@ export function validateAdminComplaintResponse(value: unknown) {
   return response;
 }
 
-export async function sendAdminComplaintResponse(id: number, rawResponse: unknown) {
+export function emitComplaintNotification(notification: { id: number; userId: number; title: string; href: string | null; type: string; createdAt: Date } | null) {
+  if (notification) chatServer()?.to(userRoom(notification.userId)).emit("notification:new", { ...notification, createdAt: notification.createdAt.toISOString() });
+}
+
+export function notifyReportClient(tx: Prisma.TransactionClient, clientId: number, id: number, title: string) {
+  return tx.clientNotification.create({
+    data: { userId: clientId, title, type: "INFO", href: reportHref(id) },
+    select: { id: true, userId: true, title: true, href: true, type: true, createdAt: true },
+  });
+}
+
+export async function sendAdminComplaintResponse(id: number, rawResponse: unknown, information = false) {
   const access = await requireAdmin();
   if ("error" in access) return { error: access.error } as const;
   if (!Number.isSafeInteger(id) || id < 1 || id > 2_147_483_647) {
@@ -133,6 +164,18 @@ export async function sendAdminComplaintResponse(id: number, rawResponse: unknow
   const response = validateAdminComplaintResponse(rawResponse);
 
   const result = await prisma.$transaction(async (tx) => {
+    if (information) {
+      const report = await tx.complaint.findFirst({ where: { id, reportReason: { not: null } }, select: { clientId: true, status: true, closedAt: true } });
+      if (!report) throw new AdminComplaintError("Signalement introuvable.", 404);
+      if (!reportCanReceiveInformation(report.status, report.closedAt)) throw new AdminComplaintError("La décision a déjà été rendue.", 409);
+      if (await tx.complaintInformationRequest.findFirst({ where: { complaintId: id, reply: null }, select: { id: true } })) {
+        throw new AdminComplaintError("Une demande d’informations attend déjà une réponse.", 409);
+      }
+      const question = await tx.complaintInformationRequest.create({ data: { complaintId: id, message: response } });
+      await audit(tx, access.admin, "REPORT_INFORMATION", `complaint:${id}`, undefined, { questionId: question.id });
+      const notification = await notifyReportClient(tx, report.clientId, id, "HomeFix demande des informations complémentaires sur votre signalement.");
+      return { complaintId: id, notification };
+    }
     const updated = await tx.complaint.updateMany({
       where: { id, OR: [{ response: null }, { response: "" }] },
       data: { response },
@@ -145,10 +188,12 @@ export async function sendAdminComplaintResponse(id: number, rawResponse: unknow
 
     const complaint = await tx.complaint.findUniqueOrThrow({
       where: { id },
-      select: { id: true, subject: true, clientId: true, client: { select: { notificationEnabled: true } } },
+      select: { id: true, subject: true, reportReason: true, clientId: true, client: { select: { notificationEnabled: true } } },
     });
     await audit(tx, access.admin, "COMPLAINT_RESPONSE", `complaint:${id}`, undefined, { responseLength: response.length });
-    const notification = complaint.client.notificationEnabled
+    const notification = complaint.reportReason
+      ? await notifyReportClient(tx, complaint.clientId, id, "HomeFix a répondu à votre signalement.")
+      : complaint.client.notificationEnabled
       ? await tx.clientNotification.create({
         data: {
           userId: complaint.clientId,
@@ -160,14 +205,9 @@ export async function sendAdminComplaintResponse(id: number, rawResponse: unknow
       })
       : null;
     return { complaintId: complaint.id, notification };
-  });
+  }, information ? { isolationLevel: "Serializable" } : undefined);
 
-  if (result.notification) {
-    chatServer()?.to(userRoom(result.notification.userId)).emit("notification:new", {
-      ...result.notification,
-      createdAt: result.notification.createdAt.toISOString(),
-    });
-  }
+  emitComplaintNotification(result.notification);
 
   return { ok: true, complaintId: result.complaintId } as const;
 }
@@ -178,7 +218,7 @@ export function adminComplaintActionErrorResponse(error: unknown) {
   }
 
   console.error("[Admin complaints] sending response", error);
-  if (error instanceof Prisma.PrismaClientKnownRequestError) {
+  if (typeof error === "object" && error !== null && "code" in error && typeof error.code === "string") {
     if (error.code === "P2034") {
       return Response.json({ error: "La réclamation vient d’être traitée. Actualisez la page." }, { status: 409 });
     }

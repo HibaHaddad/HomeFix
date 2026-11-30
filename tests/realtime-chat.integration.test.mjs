@@ -4,6 +4,7 @@ import { once } from "node:events";
 import { SignJWT } from "jose";
 import { io } from "socket.io-client";
 import { prisma } from "../src/app/lib/prisma.ts";
+import { acceptCurrentContract } from "./helpers/accept-current-contract.mjs";
 
 const base = process.env.DIRECTORY_TEST_URL || "http://localhost:3000";
 test("real Socket.IO: authentication, privacy, two-way messages, receipts, photos, GPS, reconnect and deduplication", { timeout: 120000 }, async () => {
@@ -25,6 +26,7 @@ test("real Socket.IO: authentication, privacy, two-way messages, receipts, photo
   }
   try {
     const client = await user("CLIENT"), pro = await user("PROFESSIONAL"), stranger = await user("CLIENT");
+    await acceptCurrentContract(prisma, base, { Cookie: pro.cookie });
     const thread = await open(client, pro.id);
     assert.deepEqual(await Promise.all([open(client, pro.id), open(client, pro.id)]), [thread, thread]);
     const a = await connect(client), b = await connect(pro), c = await connect(stranger);
@@ -76,6 +78,7 @@ test("real Socket.IO: authentication, privacy, two-way messages, receipts, photo
   } finally {
     sockets.forEach((s) => s.disconnect());
     await prisma.serviceRequest.deleteMany({ where: { clientId: { in: ids } } });
+    await prisma.contractSignature.deleteMany({ where: { professionalId: { in: ids } } });
     await prisma.user.deleteMany({ where: { id: { in: ids } } });
     await prisma.$disconnect();
   }

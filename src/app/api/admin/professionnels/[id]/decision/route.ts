@@ -62,7 +62,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       });
       if (updated.count === 1) {
         await audit(tx, access.admin, `PROFESSIONAL_${decision}`, `user:${id}`, decision === "REJECTED" ? reason : undefined);
-        await tx.clientNotification.create({ data: { userId: id, title: decision === "APPROVED" ? "Votre dossier professionnel a été approuvé" : "Votre dossier professionnel a été refusé", type: "INFO", href: "/professionnel/profil" } });
+        await tx.clientNotification.create({ data: { userId: id, title: decision === "APPROVED" ? "Votre dossier professionnel a été approuvé. Signez votre contrat HomeFix TN." : "Votre dossier professionnel a été refusé", type: "INFO", href: decision === "APPROVED" ? "/contrat-professionnel" : "/professionnel/profil" } });
       }
       return updated.count === 1 ? { kind: "updated" as const } : { kind: "conflict" as const };
     }, { isolationLevel: "Serializable" });

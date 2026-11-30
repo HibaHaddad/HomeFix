@@ -1,7 +1,10 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { CheckCheck, EyeOff, Flag, MessageSquareText, RotateCcw, Search, SlidersHorizontal, Star } from "lucide-react";
 import { requireAdminPage } from "@/app/lib/admin-access";
 import { adminReviews, opsFilters, reviewStatuses } from "@/app/lib/admin-operations";
+import { ANALYSIS_PENDING, COMMENT_REJECTED, HIGH_TOXICITY_REPORT_REASON, ML_REVIEW_SOURCE, PENDING_MODERATION } from "@/app/lib/review-visibility";
+import { adminId } from "@/lib/admin-validation";
 import { AdminSection, AdminTable, AdminPagination } from "@/components/admin/AdminWorkspace";
 import AdminReviewAvatar from "@/components/admin/AdminReviewAvatar";
 import AdminReviewActions from "@/components/admin/AdminReviewActions";
@@ -11,6 +14,7 @@ const dateFormat = new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeZ
 const timeFormat = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Tunis" });
 const number = new Intl.NumberFormat("fr-FR");
 const filterLabels = { PUBLISHED: "Publiés", HIDDEN: "Masqués", REPORTED: "Signalés", UNPUBLISHED: "Non publiés" };
+const legacyHighToxicityReason = "V4 · Forte suspicion. Commentaire en attente d’une décision humaine.";
 
 function Rating({ value }: { value: number | null }) {
   return <div className={`ar-rating${value === null ? " ar-rating-empty" : ""}`} aria-label={value === null ? "Avis sans note" : `Note : ${value} sur 5`}>
@@ -21,9 +25,15 @@ function Rating({ value }: { value: number | null }) {
 
 export default async function ReviewsPage({ searchParams }: PageProps<"/admin/avis">) {
   await requireAdminPage();
-  const filters = opsFilters(await searchParams, reviewStatuses);
-  const data = await adminReviews(filters);
-  const hasFilters = Boolean(filters.q || filters.status !== "ALL");
+  const params = await searchParams;
+  let reviewId: number | undefined;
+  if (params.reviewId !== undefined) {
+    try { reviewId = adminId(typeof params.reviewId === "string" ? params.reviewId : ""); }
+    catch { notFound(); }
+  }
+  const filters = opsFilters(params, reviewStatuses);
+  const data = await adminReviews(filters, reviewId);
+  const hasFilters = Boolean(reviewId || filters.q || filters.status !== "ALL");
   const metrics = [
     { label: "Avis publiés", value: data.published, detail: "Visibles sur la plateforme", icon: CheckCheck, tone: "green" },
     { label: "Signalements à examiner", value: data.reported, detail: "Signalements encore ouverts", icon: Flag, tone: "peach" },
@@ -42,19 +52,27 @@ export default async function ReviewsPage({ searchParams }: PageProps<"/admin/av
       </form>
       {!data.rows.length ? <div className="aw-panel ar-empty"><span><Star size={29} strokeWidth={1.5}/></span><h3>{hasFilters ? "Aucun avis ne correspond à votre recherche" : "Les premiers avis se feront bientôt entendre"}</h3><p>{hasFilters ? "Essayez un autre mot-clé ou un autre statut pour retrouver les avis à examiner." : "Les avis apparaîtront ici dès leur enregistrement sur HomeFix TN."}</p>{hasFilters && <Link href="/admin/avis" className="admin-button admin-button-light">Afficher tous les avis</Link>}</div> : <div className="ar-table-wrapper"><AdminTable headings={["Client", "Professionnel", "Note", "Commentaire", "Date", "Statut", "Actions"]}>{data.rows.map(review => {
         const professionalName = review.professional.businessName || review.professional.name;
-        const status = review.moderationStatus === "HIDDEN" ? "hidden" : review.published ? "published" : "pending";
+        const hidden = review.moderationStatus === "HIDDEN" || review.moderationStatus === COMMENT_REJECTED;
+        const status = hidden ? "hidden" : review.published ? "published" : "pending";
         const comment = review.comment || "Sans commentaire";
         return <tr key={review.id}>
           <td><div className="ar-person"><AdminReviewAvatar userId={review.client.id} name={review.client.name} hasPhoto={Boolean(review.client.profilePhotoMime)}/><span><strong>{review.client.name}</strong><small>Client</small></span></div></td>
           <td><div className="ar-person"><AdminReviewAvatar userId={review.professional.id} name={professionalName} hasPhoto={Boolean(review.professional.profilePhotoMime)} professional/><span><strong>{professionalName}</strong><small>{review.professional.businessName && review.professional.businessName !== review.professional.name ? review.professional.name : "Prestataire"}</small></span></div></td>
           <td><Rating value={review.rating}/></td>
-          <td><div className="ar-comment"><p>{comment.length > 155 ? `${comment.slice(0, 155)}…` : comment}</p>{comment.length > 155 && <details><summary>Lire le commentaire complet</summary><p>{comment}</p></details>}{review._count.reports > 0 && <details className="ar-reports"><summary><Flag size={12}/>{review._count.reports} signalement{review._count.reports > 1 ? "s" : ""} à examiner</summary><ul>{review.reports.map(report => <li key={report.id}>{report.reason}</li>)}</ul></details>}</div></td>
+          <td><div className="ar-comment">
+            <p>{comment.length > 155 ? `${comment.slice(0, 155)}…` : comment}</p>
+            {comment.length > 155 && <details open={reviewId === review.id}><summary>Lire le commentaire complet</summary><p>{comment}</p></details>}
+            {review._count.reports > 0 && <details className="ar-reports" open={reviewId === review.id}>
+              <summary><Flag size={12}/>{review._count.reports} signalement{review._count.reports > 1 ? "s" : ""} à examiner</summary>
+              <ul>{review.reports.map(report => <li key={report.id}>{report.source === ML_REVIEW_SOURCE && report.reason === legacyHighToxicityReason ? HIGH_TOXICITY_REPORT_REASON : report.reason}</li>)}</ul>
+            </details>}
+          </div></td>
           <td><time className="ar-date" dateTime={review.createdAt.toISOString()}>{dateFormat.format(review.createdAt)}<small>{timeFormat.format(review.createdAt)}</small></time></td>
-          <td><span className={`ar-status ar-status-${status}`}><i/>{status === "published" ? "Publié" : status === "hidden" ? "Masqué" : "Non publié"}</span>{review.moderationReason && <details className="ar-decision"><summary>Motif de la décision</summary><p>{review.moderationReason}</p></details>}</td>
-          <td><AdminReviewActions key={`${review.id}-${review.published}-${review._count.reports}`} reviewId={review.id} published={review.published} hidden={review.moderationStatus === "HIDDEN"} hasReports={review._count.reports > 0} requestId={review.requestId}/></td>
+          <td><span className={`ar-status ar-status-${status}`}><i/>{status === "published" ? "Publié" : status === "hidden" ? "Masqué" : review.moderationStatus === ANALYSIS_PENDING ? "En attente d’analyse" : review.moderationStatus === PENDING_MODERATION ? "En attente de validation" : "Non publié"}</span>{review.moderationReason && <details className="ar-decision"><summary>Motif de la décision</summary><p>{review.moderationReason}</p></details>}</td>
+          <td><AdminReviewActions key={`${review.id}-${review.moderationStatus}-${review.published}-${review._count.reports}`} reviewId={review.id} published={review.published} hidden={hidden} hasReports={review._count.reports > 0} requestId={review.requestId} analysisPending={review.moderationStatus === ANALYSIS_PENDING} moderationPending={review.moderationStatus === PENDING_MODERATION}/></td>
         </tr>;
       })}</AdminTable></div>}
-      {data.total > 0 && <div className="ar-pagination"><AdminPagination page={data.page} total={data.total} query={{ q: filters.q, status: filters.status }}/></div>}
+      {reviewId === undefined && data.total > 0 && <div className="ar-pagination"><AdminPagination page={data.page} total={data.total} query={{ q: filters.q, status: filters.status }}/></div>}
     </section>
   </AdminSection></div>;
 }

@@ -70,3 +70,8 @@
 @keyframes support-spin { to { transform: rotate(360deg); } }
 @media(prefers-reduced-motion:reduce) { .spinner { animation: none; } }
 @media(max-width: 600px) { .panel { padding: 16px; } .fields, .type { grid-template-columns: 1fr; } .fields { gap: 13px; } .footer { align-items: flex-start; flex-direction: column; } .footer > div { width: 100%; } .footer button[type=submit] { flex: 1; } .sendNote { text-align: left; } }
+.status_REJECTED { background: #f9e9e5; color: #943d34; }
+.informationForm { display: grid; gap: 9px; margin-top: 10px; }
+.informationForm label { display: grid; gap: 6px; font-size: 12px; font-weight: 600; }
+.informationForm textarea { width: 100%; padding: 9px; border: 1px solid #c9ddce; border-radius: 8px; background: #fff; font: inherit; }
+.informationForm button { justify-self: start; display: inline-flex; align-items: center; gap: 6px; }

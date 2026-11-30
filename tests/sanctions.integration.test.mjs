@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { registerHooks } from "node:module";
 import { SignJWT } from "jose";
 import { prisma } from "../src/app/lib/prisma.ts";
+import { acceptCurrentContract } from "./helpers/accept-current-contract.mjs";
 registerHooks({resolve(s,c,next){return s==="server-only"?{url:"data:text/javascript,export{}",shortCircuit:true}:next(s,c);}});
 const {detectSanctions,ratingPenalty}=await import("../src/app/lib/sanctions.ts");
 const base=process.env.ADMIN_TEST_URL||"http://localhost:3000";
@@ -20,7 +21,8 @@ test("sanctions: detection, human decisions, deduplication, appeals, reversal an
       const row=await prisma.serviceRequest.create({data:{clientId:client.id,professionalId:pro.id,kind:"INTERVENTION",title:marker,message:"Incident fixture",status,booking:{create:{professionalId:pro.id,startsAt,endsAt,status:bookingStatus}}}});requests.push(row.id);return{...row,startsAt,endsAt};
     }
     const late=await intervention("COMPLETED");
-    await prisma.requestEvent.createMany({data:[{requestId:late.id,actorId:pro.id,status:"IN_PROGRESS",description:"Start recorded",createdAt:new Date(+late.startsAt+31*60000)},{requestId:late.id,actorId:pro.id,status:"COMPLETED",description:"Work completed",createdAt:late.endsAt}]});
+    const threshold = originals.find(rule => rule.id === "LATE").thresholdMinutes;
+    await prisma.requestEvent.createMany({data:[{requestId:late.id,actorId:pro.id,status:"IN_PROGRESS",description:"Start recorded",createdAt:new Date(+late.startsAt+(threshold+1)*60000)},{requestId:late.id,actorId:pro.id,status:"COMPLETED",description:"Work completed",createdAt:late.endsAt}]});
     const review=await prisma.professionalReview.create({data:{requestId:late.id,clientId:client.id,professionalId:pro.id,rating:5,comment:"Original review",published:true}});
     await Promise.all([detectSanctions(late.id),detectSanctions(late.id)]);
     assert.equal(await prisma.professionalSanction.count({where:{requestId:late.id}}),1);
@@ -45,6 +47,8 @@ test("sanctions: detection, human decisions, deduplication, appeals, reversal an
     await post(admin,`/api/admin/sanctions/${noShow.id}`,apply,409);
     const disabled=await intervention();await detectSanctions(disabled.id);assert.equal(await prisma.professionalSanction.count({where:{requestId:disabled.id}}),0);
     await post(admin,"/api/admin/sanctions/rules",{rules},200,"PUT");
+    await acceptCurrentContract(prisma, base, pro.headers);
+    await acceptCurrentContract(prisma, base, other.headers);
     await Promise.all([post(admin,`/api/admin/sanctions/${noShow.id}`,apply),post(admin,`/api/admin/sanctions/${notDone.id}`,{action:"REJECT",reason:"A justification proves the incident was unfounded"})]);
     assert.equal((await prisma.professionalSanction.aggregate({where:{professionalId:pro.id,status:"APPLIED"},_sum:{amountMillimes:true}}))._sum.amountMillimes,20000);
     const appeal=`/api/professionnel/sanctions/${noShow.id}/appeal`;
@@ -65,6 +69,6 @@ test("sanctions: detection, human decisions, deduplication, appeals, reversal an
   }finally{
     for(const row of originals)await prisma.sanctionRule.update({where:{id:row.id},data:{enabled:row.enabled,thresholdMinutes:row.thresholdMinutes,amountMillimes:row.amountMillimes,ratingHundredths:row.ratingHundredths}});
     await prisma.clientNotification.deleteMany({where:{OR:[{userId:{in:users}},{title:{contains:marker}}]}});await prisma.adminAuditLog.deleteMany({where:{actorId:{in:users}}});
-    await prisma.complaint.deleteMany({where:{clientId:{in:users}}});await prisma.serviceRequest.deleteMany({where:{id:{in:requests}}});await prisma.user.deleteMany({where:{id:{in:users}}});if(category)await prisma.serviceCategory.delete({where:{id:category.id}});await prisma.$disconnect();
+    await prisma.complaint.deleteMany({where:{clientId:{in:users}}});await prisma.serviceRequest.deleteMany({where:{id:{in:requests}}});await prisma.contractSignature.deleteMany({where:{professionalId:{in:users}}});await prisma.user.deleteMany({where:{id:{in:users}}});if(category)await prisma.serviceCategory.delete({where:{id:category.id}});await prisma.$disconnect();
   }
 });
