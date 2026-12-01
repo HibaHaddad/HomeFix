@@ -144,8 +144,7 @@ export default function RecommendationPanel() {
       !geo.longitude.trim()
     ) {
       setError(
-        "Sélectionnez un service et indiquez " +
-        "la localisation de l’intervention."
+        "Sélectionnez un service et utilisez le bouton « Utiliser ma position actuelle »."
       );
 
       return;
@@ -335,6 +334,7 @@ export default function RecommendationPanel() {
 
             <GeographicFields
               required
+              showManualCoordinates={false}
               value={geo}
               disabled={busy}
               onChange={value => {

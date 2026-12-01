@@ -18,8 +18,8 @@ export function AdminFilters({ q, status, options, children }: { q: string; stat
 export function AdminTable({ headings, children, empty }: { headings: string[]; children: React.ReactNode; empty?: boolean }) {
   return <div className="aw-panel">{empty ? <div className="aw-empty"><Filter size={26}/><h2>Aucun résultat</h2><p>Les données apparaîtront ici dès qu’elles seront disponibles. Vous pouvez aussi ajuster vos filtres.</p></div> : <div className="aw-table-scroll"><table className="aw-table"><thead><tr>{headings.map(h => <th scope="col" key={h}>{h}</th>)}</tr></thead><tbody>{children}</tbody></table></div>}</div>;
 }
-export function AdminPagination({ page, total, query }: { page: number; total: number; query: Record<string, string> }) {
-  const pages = Math.max(1, Math.ceil(total / 20));
+export function AdminPagination({ page, total, query, pageSize = 20 }: { page: number; total: number; query: Record<string, string>; pageSize?: number }) {
+  const pages = Math.max(1, Math.ceil(total / pageSize));
   const href = (p: number) => `?${new URLSearchParams({ ...query, page: String(p) })}`;
   return <nav className="aw-pagination" aria-label="Pagination"><span>{total} résultat{total > 1 ? "s" : ""} · Page {page} / {pages}</span><div>{page > 1 && <Link href={href(page - 1)}><ArrowLeft size={14}/>Précédent</Link>}{page < pages && <Link href={href(page + 1)}>Suivant<ArrowRight size={14}/></Link>}</div></nav>;
 }

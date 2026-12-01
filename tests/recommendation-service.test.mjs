@@ -8,6 +8,7 @@ import {
 
 import {
   distanceKm,
+  isLocalRecommendationUrl,
   publicProfessional,
   toFastApiProfessional,
   validateRecommendationResult,
@@ -83,6 +84,23 @@ function result() {
   };
 }
 
+
+test("recommendation service accepts a configurable loopback port", () => {
+  assert.equal(isLocalRecommendationUrl("http://127.0.0.1:8000"), true);
+  assert.equal(isLocalRecommendationUrl("http://127.0.0.1:8001"), true);
+  assert.equal(isLocalRecommendationUrl("http://127.0.0.1:65535"), true);
+  for (const url of [
+    undefined,
+    "http://127.0.0.1",
+    "http://127.0.0.1:0",
+    "http://127.0.0.1:65536",
+    "http://127.0.0.1:8001/ready",
+    "http://127.0.0.1:8001@outside.test",
+    "http://outside.test:8001",
+  ]) {
+    assert.equal(isLocalRecommendationUrl(url), false);
+  }
+});
 
 test("valid recommendation input", () => {
   assert.equal(

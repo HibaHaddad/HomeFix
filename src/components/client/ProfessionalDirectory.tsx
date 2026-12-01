@@ -5,13 +5,13 @@ import { usePathname, useSearchParams } from "next/navigation";
 import Icon from "@/components/professional/ProfessionalIcon";
 import ProfessionalCard from "./ProfessionalCard";
 import DirectorySkeleton from "./DirectorySkeleton";
+import RecommendationPanel from "./RecommendationPanel";
 import type { DirectoryResponse } from "@/app/lib/professional-directory";
 import { availabilityLabels, sortLabels, tunisianGovernorates } from "@/lib/directory-filters";
 
 const filterKeys = ["specialty", "location", "minExperience", "maxExperience", "minRating", "minPrice", "maxPrice", "availability", "verified"];
-import RecommendationPanel from "./RecommendationPanel";
 
-function StandardProfessionalDirectory() {
+export default function ProfessionalDirectory() {
   const params = useSearchParams();
   const pathname = usePathname();
   const query = params.toString();
@@ -83,6 +83,7 @@ function StandardProfessionalDirectory() {
   return <>
     <div className="client-breadcrumb">Mon espace <span>/</span> <strong>Trouver un professionnel</strong></div>
     <section className="directory-hero"><div className="directory-hero-copy"><span className="eyebrow"><span className="eyebrow-dot"/> VOTRE MAISON, ENTRE DE BONNES MAINS</span><h1>Le bon professionnel.<br/><em>Tout près de chez vous.</em></h1><p>Un dépannage, une installation, un nouveau projet ?<br/>Trouvez le savoir-faire qu’il vous faut, partout en Tunisie.</p></div><div className="directory-hero-art" aria-hidden="true"><span className="hero-art-house"><Icon name="home" size={68}/></span><span className="hero-art-tool"><Icon name="wrench" size={26}/></span><span className="hero-art-shield"><Icon name="shield" size={25}/></span><span className="hero-art-label"><i/> Des profils approuvés par HomeFix</span></div></section>
+    <RecommendationPanel/>
     <section className="directory-search-panel" aria-label="Recherche de professionnels"><form className="directory-search" onSubmit={(e) => { e.preventDefault(); change("q", search.trim()); }}><Icon name="user" size={21}/><label className="sr-only" htmlFor="professional-search">Nom, métier ou spécialité</label><input id="professional-search" type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Un nom, un métier, une spécialité…"/><button type="submit">Rechercher <Icon name="arrow" size={17}/></button></form><div className="directory-quick"><span>Pour vous inspirer</span>{(data?.specialties || []).slice(0, 5).map((s) => <button type="button" key={s} className={params.get("specialty") === s ? "selected" : ""} onClick={() => change("specialty", params.get("specialty") === s ? "" : s)}>{s}</button>)}</div></section>
     <div className="directory-layout"><aside className="directory-sidebar">{filters()}<div className="directory-trust"><Icon name="shield" size={24}/><strong>Choisissez en confiance.</strong><p>Des professionnels approuvés, des informations transparentes et un devis discuté ensemble.</p></div></aside>
       <section className="directory-results" aria-label="Résultats de recherche" aria-busy={busy}>
@@ -95,14 +96,4 @@ function StandardProfessionalDirectory() {
     </div>
     <dialog ref={dialog} className="directory-filter-dialog" onClick={(e) => { if (e.target === e.currentTarget) dialog.current?.close(); }}><div className="directory-dialog-inner"><button className="directory-dialog-close" type="button" onClick={() => dialog.current?.close()} aria-label="Fermer les filtres">×</button>{filters()}<button className="directory-apply" onClick={() => dialog.current?.close()}>Voir les résultats</button></div></dialog>
   </>;
-}
-
-
-export default function ProfessionalDirectory() {
-  return (
-    <>
-      <RecommendationPanel />
-      <StandardProfessionalDirectory />
-    </>
-  );
 }

@@ -183,6 +183,11 @@ export function validateRecommendationResult(
 }
 
 
+export function isLocalRecommendationUrl(url: string | undefined): url is string {
+  const port = url?.match(/^http:\/\/127\.0\.0\.1:([1-9]\d{0,4})$/)?.[1];
+  return port !== undefined && Number(port) <= 65535 && url === `http://127.0.0.1:${port}`;
+}
+
 export async function recommendProfessionals(
   clientId: number,
   input: RecommendationRequest,
@@ -203,7 +208,7 @@ export async function recommendProfessionals(
   );
 
   if (
-    url !== "http://127.0.0.1:8000" ||
+    !isLocalRecommendationUrl(url) ||
     !key ||
     key.length < 32 ||
     !Number.isInteger(timeout) ||

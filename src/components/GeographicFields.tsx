@@ -16,6 +16,7 @@ type Props = {
   professional?: boolean;
   required?: boolean;
   disabled?: boolean;
+  showManualCoordinates?: boolean;
 };
 
 export default function GeographicFields({
@@ -24,6 +25,7 @@ export default function GeographicFields({
   professional = false,
   required = false,
   disabled = false,
+  showManualCoordinates = true,
 }: Props) {
 
   const [locating, setLocating] = useState(false);
@@ -101,7 +103,9 @@ export default function GeographicFields({
         setLocating(false);
 
         if (failure.code === 1) {
-          setError("Autorisation GPS refusée. Vous pouvez saisir les coordonnées manuellement.");
+          setError(showManualCoordinates
+            ? "Autorisation GPS refusée. Vous pouvez saisir les coordonnées manuellement."
+            : "Autorisez la géolocalisation dans votre navigateur, puis réessayez.");
         } else if (failure.code === 3) {
           setError("La localisation a pris trop de temps. Réessayez.");
         } else {
@@ -157,48 +161,51 @@ export default function GeographicFields({
           : "Utiliser ma position actuelle"}
       </button>
 
-      <div className={styles.coordinates}>
-      <label className={styles.field}>
-        <span>Latitude</span>
-        <input
-          type="number"
-          min="-90"
-          max="90"
-          step="any"
-          value={value.latitude}
-          disabled={disabled}
-          required={required || hasValues}
-          placeholder="Ex. 36.8065"
-          onChange={(event) =>
-            update({
-              ...value,
-              latitude: event.target.value,
-            })
-          }
-        />
-      </label>
+      {showManualCoordinates ? (
+        <div className={styles.coordinates}>
+          <label className={styles.field}>
+            <span>Latitude</span>
+            <input
+              type="number"
+              min="-90"
+              max="90"
+              step="any"
+              value={value.latitude}
+              disabled={disabled}
+              required={required || hasValues}
+              placeholder="Ex. 36.8065"
+              onChange={(event) =>
+                update({
+                  ...value,
+                  latitude: event.target.value,
+                })
+              }
+            />
+          </label>
 
-      <label className={styles.field}>
-        <span>Longitude</span>
-        <input
-          type="number"
-          min="-180"
-          max="180"
-          step="any"
-          value={value.longitude}
-          disabled={disabled}
-          required={required || hasValues}
-          placeholder="Ex. 10.1815"
-          onChange={(event) =>
-            update({
-              ...value,
-              longitude: event.target.value,
-            })
-          }
-        />
-      </label>
-
-      </div>
+          <label className={styles.field}>
+            <span>Longitude</span>
+            <input
+              type="number"
+              min="-180"
+              max="180"
+              step="any"
+              value={value.longitude}
+              disabled={disabled}
+              required={required || hasValues}
+              placeholder="Ex. 10.1815"
+              onChange={(event) =>
+                update({
+                  ...value,
+                  longitude: event.target.value,
+                })
+              }
+            />
+          </label>
+        </div>
+      ) : (
+        <small role="status">{value.latitude && value.longitude ? "Position actuelle détectée." : ""}</small>
+      )}
 
       {professional && (
         <label className={styles.field}>

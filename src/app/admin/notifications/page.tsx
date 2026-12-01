@@ -6,6 +6,7 @@ import { REVIEW_REPORT_NOTIFICATION_TITLE } from "@/app/lib/review-report-notifi
 import { AdminSection, AdminPagination } from "@/components/admin/AdminWorkspace";
 import AdminAction from "@/components/admin/AdminAction";
 import { adminPage } from "@/lib/admin-validation";
+import { NOTIFICATIONS_PAGE_SIZE } from "@/lib/notification-types";
 import "./notifications.css";
 
 const dayLabel = new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeZone: "Africa/Tunis" });
@@ -25,8 +26,8 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
     prisma.reviewReport.count({ where: { status: "OPEN" } }),
     prisma.complaint.count({ where: { reportReason: null, status: { in: ["OPEN", "IN_PROGRESS"] }, createdAt: { lt: overdueBefore } } }),
   ]);
-  const page = Math.min(adminPage((await searchParams).page), Math.max(1, Math.ceil(total / 20)));
-  const rows = await prisma.clientNotification.findMany({ where: { userId: admin.id }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: (page - 1) * 20, take: 20 });
+  const page = Math.min(adminPage((await searchParams).page), Math.max(1, Math.ceil(total / NOTIFICATIONS_PAGE_SIZE)));
+  const rows = await prisma.clientNotification.findMany({ where: { userId: admin.id }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: (page - 1) * NOTIFICATIONS_PAGE_SIZE, take: NOTIFICATIONS_PAGE_SIZE });
   const metrics = [
     { label: "Notifications non lues", value: unread, detail: "Votre activité à consulter", icon: Bell, tone: "green" },
     { label: "Professionnels à valider", value: pending, detail: "Inscriptions en attente", icon: UserRoundCheck, tone: "sage" },
@@ -42,7 +43,7 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
         const kind = href.startsWith("/admin/signalements") ? { icon: Flag, label: "Signalement", tone: "orange" } : href.includes("reclamations") ? { icon: MessageSquareWarning, label: "Réclamation", tone: "orange" } : href.includes("sanctions") ? { icon: ShieldAlert, label: "Sanction", tone: "red" } : href.includes("professionnels") || href.includes("utilisateurs") ? { icon: UserRoundCheck, label: "Professionnel", tone: "green" } : href.includes("avis") ? { icon: MessageSquareText, label: "Modération", tone: "orange" } : { icon: Bell, label: "Information", tone: "green" };
         return <article key={notification.id} className={`an-notification${notification.readAt ? "" : " is-unread"}`}><span className={`an-notification-icon ${kind.tone}`}><kind.icon size={20} strokeWidth={1.7} aria-hidden="true"/></span><div className="an-notification-body"><div className="an-notification-meta"><span>{kind.label}</span><span className={notification.readAt ? "an-read" : "an-unread"}><i/>{notification.readAt ? "Lue" : "Non lue"}</span></div><h3><Link href={href}>{title}</Link></h3><Link className="an-open" href={href}>Consulter le dossier<ArrowUpRight size={13}/></Link></div><time className="an-time" dateTime={notification.createdAt.toISOString()}>{dayLabel.format(notification.createdAt)}<small>{timeLabel.format(notification.createdAt)}</small></time></article>;
       })}</div> : <div className="an-empty"><span><BellOff size={29} strokeWidth={1.5}/></span><h3>Aucune notification pour le moment</h3><p>Les nouvelles activités et les dossiers à examiner apparaîtront ici.</p></div>}
-      {total > 0 && <div className="an-pagination"><AdminPagination page={page} total={total} query={{}}/></div>}
+      {total > NOTIFICATIONS_PAGE_SIZE && <div className="an-pagination"><AdminPagination page={page} total={total} query={{}} pageSize={NOTIFICATIONS_PAGE_SIZE}/></div>}
     </section>
   </AdminSection></div>;
 }

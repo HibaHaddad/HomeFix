@@ -1,0 +1,3 @@
+# The API checks SHA-256 hashes of these artifacts at startup.
+*.csv text eol=lf
+*.json text eol=lf
