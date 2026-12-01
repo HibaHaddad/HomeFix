@@ -22,8 +22,6 @@
   },
   "dependencies": {
     "@pdf-lib/fontkit": "^1.1.1",
-    "@react-three/drei": "^10.7.9",
-    "@react-three/fiber": "^9.8.2",
     "@stripe/stripe-js": "^10.2.0",
     "gsap": "^3.15.0",
     "jose": "^6.2.12",
@@ -35,7 +33,6 @@
     "socket.io": "^4.8.4",
     "socket.io-client": "^4.8.4",
     "stripe": "^23.1.0",
-    "three": "^0.186.1",
     "tsx": "^4.23.15"
   },
   "devDependencies": {
@@ -47,7 +44,6 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "@types/three": "^0.186.0",
     "babel-plugin-react-compiler": "1.0.0",
     "bcrypt": "^6.0.0",
     "dotenv": "^16.6.1",
