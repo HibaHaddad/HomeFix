@@ -18,6 +18,9 @@ test("PostgreSQL returns only approved, public, consented professionals and safe
     assert.equal("password" in professional, false);
     assert.equal("email" in professional, false);
     assert.equal("certificationPdf" in professional, false);
+    assert.equal("serviceLatitude" in professional, false);
+    assert.equal("serviceLongitude" in professional, false);
+    assert.equal("serviceRadiusKm" in professional, false);
     const user = await prisma.user.findFirst({ where: { ...visibleProfessional, id: professional.id }, select: { id: true } });
     assert.ok(user);
     const reviews = await prisma.professionalReview.aggregate({ where: { professionalId: professional.id, published: true }, _avg: { rating: true }, _count: true });
@@ -55,6 +58,11 @@ test("HTTP endpoints enforce authentication and validate client requests", async
   const response = await fetch(`${base}/api/client/professionnels`, { headers });
   assert.equal(response.status, 200);
   const body = await response.json();
+    for (const professional of body.professionals) {
+      assert.equal("serviceLatitude" in professional, false);
+      assert.equal("serviceLongitude" in professional, false);
+      assert.equal("serviceRadiusKm" in professional, false);
+    }
   assert.equal(body.total, await prisma.user.count({ where: visibleProfessional }));
   assert.equal((await fetch(`${base}/api/client/professionnels?minPrice=-1`, { headers })).status, 400);
   assert.equal((await fetch(`${base}/api/client/professionnels/0/photo`, { headers })).status, 404);
@@ -67,7 +75,7 @@ test("HTTP endpoints enforce authentication and validate client requests", async
   if (body.professionals[0]) {
     const profile = await fetch(`${base}/dashboard/professionnels/${body.professionals[0].id}?action=devis`, { headers });
     assert.equal(profile.status, 200);
-    assert.match(await profile.text(), /Envoyer la demande de réservation/);
+    assert.match(await profile.text(), /Envoyer la demande d’intervention/);
   }
   const hidden = await prisma.user.findFirst({ where: { role: "PROFESSIONAL", OR: [{ status: { not: "APPROVED" } }, { isPublic: false }, { termsAccepted: false }] }, select: { id: true } });
   if (hidden) {

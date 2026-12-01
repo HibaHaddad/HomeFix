@@ -7,7 +7,7 @@ const globalForPrisma = globalThis as unknown as {
 
 // Bump this when the generated Prisma model changes. During next dev, the
 // global singleton can otherwise keep a client created from the old schema.
-const prismaSchemaVersion = "20261123-review-toxicity-v4";
+const prismaSchemaVersion = "20261130-integrated-homefix-v4";
 const shouldReuseClient =
   process.env.NODE_ENV !== "development" ||
   globalForPrisma.prismaSchemaVersion === prismaSchemaVersion;

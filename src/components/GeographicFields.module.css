@@ -1,0 +1,82 @@
+.container {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid #d7e2dc;
+  border-radius: 14px;
+  background: #fff;
+  min-width: 0;
+}
+
+.container > strong {
+  color: #174b40;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.container > small {
+  color: #64766e;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.container > button {
+  justify-self: start;
+  max-width: 100%;
+}
+
+.coordinates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.field > span {
+  color: #29483e;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.field > input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #d2dfd8;
+  border-radius: 9px;
+  background: #fff;
+  color: #203e35;
+  font: inherit;
+  outline: none;
+  transition: border-color 150ms, box-shadow 150ms;
+}
+
+.field > input:focus {
+  border-color: #167b68;
+  box-shadow: 0 0 0 3px rgba(22, 123, 104, 0.12);
+}
+
+.field > input:disabled {
+  background: #f3f6f4;
+  cursor: not-allowed;
+  opacity: 0.75;
+}
+
+@media (max-width: 600px) {
+  .coordinates {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .container {
+    padding: 14px;
+  }
+}

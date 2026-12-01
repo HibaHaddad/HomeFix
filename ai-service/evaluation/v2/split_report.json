@@ -1,0 +1,17 @@
+{
+    "dataset_version": "v2",
+    "split_method": "global_temporal",
+    "cutoff_date": "2026-11-12",
+    "total_interactions": 200,
+    "positive_interactions": 198,
+    "train_interactions": 155,
+    "test_interactions": 43,
+    "train_ratio": 0.7828282828282829,
+    "test_ratio": 0.21717171717171718,
+    "train_pairs": 86,
+    "test_pairs": 35,
+    "repeated_test_pairs": 25,
+    "novel_test_pairs": 10,
+    "cold_clients": [],
+    "cold_professionals": []
+}

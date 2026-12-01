@@ -40,11 +40,43 @@ test("required booking slot, multiple daily availability ranges, delivery and ph
     await action(pro, "availability.add", { day: "2030-05-20", start: "20:30", end: "21:30" }, 409);
     await action(pro, "availability.add", { day: "2030-05-20", start: "20:45", end: "21:45" }, 409);
     assert.equal(await prisma.availabilitySlot.count({ where: { professionalId: pro.id, active: true } }), 2);
-    const created = await action(client, "request.create", { ...input, slotId: morning.id });
+    // Stage 16: invalid geographic requests must not
+    // create interventions or consume availability.
+    const invalidCoordinates = [
+      { latitude: 91, longitude: 10.1815 },
+      { latitude: 36.8065, longitude: 181 },
+      { latitude: "36.8065", longitude: 10.1815 },
+      { latitude: 36.8065 },
+      { longitude: 10.1815 },
+      { latitude: null, longitude: 10.1815 },
+    ];
+
+    const beforeInvalid = await prisma.serviceRequest.count({
+      where: { clientId: client.id },
+    });
+
+    for (const coordinates of invalidCoordinates) {
+      await action(client, "request.create", {
+        ...input,
+        slotId: morning.id,
+        ...coordinates,
+      }, 400);
+
+      assert.equal(
+        await prisma.serviceRequest.count({
+          where: { clientId: client.id },
+        }),
+        beforeInvalid
+      );
+    }
+    const created = await action(client, "request.create", { ...input, slotId: morning.id, latitude: 36.4513, longitude: 10.7357 });
     const request = await prisma.serviceRequest.findUniqueOrThrow({ where: { id: created.id }, include: { booking: true } });
     assert.equal(request.kind, "INTERVENTION"); assert.equal(request.status, "SENT"); assert.equal(request.booking.slotId, morning.id); assert.equal(request.booking.status, "PROPOSED");
     assert.equal(request.professionalId, pro.id); assert.equal(request.categoryId, category.id); assert.equal(request.address, input.address);
     assert.equal(request.conversationId, created.conversationId);
+    assert.equal(request.latitude, 36.4513);
+    assert.equal(request.longitude, 10.7357);
+    assert.equal(request.clientId, client.id);
     assert.equal(await prisma.clientNotification.count({ where: { userId: pro.id, type: "REQUEST_SENT" } }), 1);
     const received = await fetch(`${base}/api/interactions`, { headers: pro.headers });
     assert.equal(received.status, 200);
@@ -74,6 +106,13 @@ test("required booking slot, multiple daily availability ranges, delivery and ph
     const anotherSlot = await prisma.availabilitySlot.create({ data: { professionalId: pro.id, startsAt: new Date("2030-05-21T09:00:00Z"), endsAt: new Date("2030-05-21T10:00:00Z") } });
     const scheduled = await action(client, "request.create", { ...input, slotId: anotherSlot.id });
     assert.equal((await prisma.booking.findUniqueOrThrow({ where: { requestId: scheduled.id } })).status, "PROPOSED");
+    // A request without GPS remains valid.
+    const legacyRequest = await prisma.serviceRequest.findUniqueOrThrow({
+      where: { id: scheduled.id },
+    });
+
+    assert.equal(legacyRequest.latitude, null);
+    assert.equal(legacyRequest.longitude, null);
     // The published hour keeps its original bounds; only its remaining time is
     // bookable. Creating it fifteen minutes ago must not hide or expire it.
     const clock = Date.now();

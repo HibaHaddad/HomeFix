@@ -1,0 +1,8 @@
+{
+  "ml_weight": 0.1,
+  "geo_weight": 0.8,
+  "quality_weight": 0.1,
+  "geo_tau_km": 10.0,
+  "cold_geo_weight": 0.8,
+  "cold_tau_km": 15.0
+}

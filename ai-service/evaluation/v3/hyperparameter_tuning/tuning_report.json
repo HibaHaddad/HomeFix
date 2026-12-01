@@ -1,0 +1,54 @@
+{
+  "version": "V3",
+  "stage": "12.4.3",
+  "phase": "development",
+  "synthetic_data": true,
+  "selection_metric": "general_all_events_ndcg_at_5",
+  "configurations_tested": 36,
+  "training_split": "train",
+  "selection_split": "validation",
+  "test_evaluated": false,
+  "validation_used_for_training": false,
+  "test_used_for_training": false,
+  "baseline_reproduced": true,
+  "geographic_violations": 0,
+  "search_radius_km": 15.0,
+  "best_config": {
+    "experiment_id": "EXP020",
+    "no_components": 20,
+    "learning_rate": 0.05,
+    "epochs": 15,
+    "user_alpha": 0.0001,
+    "item_alpha": 0.0001,
+    "loss": "warp",
+    "learning_schedule": "adagrad",
+    "max_sampled": 10,
+    "random_state": 42,
+    "num_threads": 1,
+    "source_split": "train"
+  },
+  "baseline_ndcg_at_5": 0.6032695228640252,
+  "nearest_ndcg_at_5": 0.6345650180579077,
+  "best_ndcg_at_5": 0.6047836820197984,
+  "best_recall_at_5": 0.8101129639591178,
+  "absolute_ndcg_improvement": 0.0015141591557731315,
+  "relative_ndcg_improvement_pct": 0.2509921516645915,
+  "outperforms_nearest": false,
+  "saved_model_verified": true,
+  "duration_seconds": 23.988467142000445,
+  "source_sha256": {
+    "train_interactions.npz": "df43236b42a9da97e55da8ee969cde0000265e58e2f7ede9f6b023bab17133bd",
+    "train_weights.npz": "ea1006427f84acf85a9b4de00553056bbdc3a9a1309cced8cd650e94150cb364",
+    "mappings.json": "a7db598cdb4e94d407ac092caa3cd971a4207a00024f4879b1486b006119f3ed",
+    "validation_interactions.csv": "6739d6f63ca055b5a101c9d2dc31f7f3120515ad044c51215a69079271ef8dba"
+  },
+  "artifact_sha256": {
+    "lightfm_model_v3.pkl": "06d1910e7631fbb832cf19029f58d5c94510054e39840a22a8097a88c2fbaf50",
+    "model_config.json": "abf9639021aaf3dc18a85d6f0c79991b1429d9e7353ff65f1191d67eac83a7e6"
+  },
+  "output_sha256": {
+    "tuning_leaderboard.csv": "41c9d1bf4ef094aedfc42de8d3e61d78a8c3996e42fbe6e85e0287d1abbbaa5c",
+    "tuning_metrics.csv": "43c766da8b76f33a4779fb57c202a216a85c394bb330d9c40f64211061883340",
+    "best_model_validation_summary.csv": "4e12c5ff58a8eac3b170c300d2baf042966d5e263a5313e360a41ca7e4e71f19"
+  }
+}

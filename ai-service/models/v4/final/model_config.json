@@ -1,0 +1,14 @@
+{
+  "no_components": 20,
+  "learning_rate": 0.05,
+  "loss": "warp",
+  "learning_schedule": "adagrad",
+  "user_alpha": 0.0001,
+  "item_alpha": 0.0001,
+  "max_sampled": 10,
+  "random_state": 42,
+  "epochs": 15,
+  "num_threads": 1,
+  "source_experiment": "V3_EXP020",
+  "training_split": "train_plus_validation"
+}

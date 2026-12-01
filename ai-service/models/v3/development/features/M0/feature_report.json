@@ -1,0 +1,30 @@
+{
+  "variant": "M0",
+  "use_user_features": false,
+  "use_item_features": false,
+  "interaction_shape": [
+    475,
+    138
+  ],
+  "interaction_nnz": 3648,
+  "user_feature_shape": [
+    475,
+    475
+  ],
+  "item_feature_shape": [
+    138,
+    138
+  ],
+  "source_split": "train",
+  "feature_vocabulary_source": "train",
+  "test_used_for_training": false,
+  "validation_used_for_training": false,
+  "artifact_sha256": {
+    "dataset.pkl": "403ce7c8c905f9b4c69a393a17ea30d7769fc27972199452dd85ed2e846eb84a",
+    "interactions.npz": "10a93e00c77a61b28873a770d634c5f78b4503911b00a1f8690a7c782183ae80",
+    "item_features.npz": "8dd299e667f4f43f8988895f12a8a1eab21057758d0b454925cf3914edd94b88",
+    "mappings.json": "861fd124924c5d31541d87efe599998fe52d93a178c345fd672e1ad3aa4d4164",
+    "user_features.npz": "3bcf3fe7e4c12fab16c9f3fc7bad5505f7595478961d1671e8a72b1bdbb19196",
+    "weights.npz": "ea1006427f84acf85a9b4de00553056bbdc3a9a1309cced8cd650e94150cb364"
+  }
+}

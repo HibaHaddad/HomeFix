@@ -1,0 +1,130 @@
+{
+  "project": "HomeFix",
+  "stage": 18,
+  "stage_name": "FastAPI and Next.js integration",
+  "generated_at": "2026-11-30T16:30:02.400077+00:00",
+  "status": "technical_integration_validated",
+  "model_version": "V4",
+  "algorithm": "LightFM",
+  "architecture": "hybrid_recommendation",
+  "training_source": "PostgreSQL",
+  "synthetic_data": true,
+  "deployment": "localhost",
+  "architecture_components": {
+    "frontend": "Next.js / React",
+    "backend": "Next.js / Node.js",
+    "database": "PostgreSQL / Prisma",
+    "recommendation_api": "FastAPI",
+    "ml_framework": "LightFM",
+    "ml_environment": "WSL2"
+  },
+  "model": {
+    "training_events": 7103,
+    "known_clients": 475,
+    "known_professionals": 138,
+    "ml_weight": 0.1,
+    "geo_weight": 0.8,
+    "quality_weight": 0.1,
+    "geo_tau_km": 10,
+    "cold_geo_weight": 0.8,
+    "cold_quality_weight": 0.2,
+    "cold_tau_km": 15
+  },
+  "recommendation_rules": {
+    "default_search_radius_km": 15,
+    "minimum_search_radius_km": 1,
+    "maximum_search_radius_km": 30,
+    "default_top_k": 5,
+    "maximum_top_k": 20,
+    "automatic_radius_expansion": false,
+    "distance_method": "Haversine",
+    "exact_internal_distance": true,
+    "public_distance_step_km": 0.5
+  },
+  "security": {
+    "authenticated_client_required": true,
+    "server_derived_client_identity": true,
+    "origin_validation": true,
+    "strict_request_validation": true,
+    "fastapi_api_key": true,
+    "fastapi_timeout_ms": 5000,
+    "private_no_store_response": true,
+    "private_fields_excluded_in_test": true,
+    "rate_limit": {
+      "requests": 20,
+      "window_seconds": 60,
+      "strategy": "sliding_window",
+      "storage": "process_memory",
+      "scope": "authenticated_client"
+    }
+  },
+  "recorded_test_results": {
+    "source": "previous_user_provided_test_logs",
+    "executed_by_this_script": false,
+    "successful_checks_by_suite": {
+      "python_and_fastapi": 241,
+      "typescript_and_node": 112,
+      "authenticated_http": 15,
+      "access_control": 3,
+      "cold_start_end_to_end": 1,
+      "fastapi_failure_handling": 1,
+      "http_hardening_assertions": 16
+    },
+    "total_successful_checks": 389,
+    "typescript_compilation_passed": true,
+    "typescript_suite_failed": 0,
+    "typescript_suite_duration_ms": 913.2351
+  },
+  "http_hardening": {
+    "assertions_passed": 16,
+    "assertions_total": 16,
+    "accepted_requests": 20,
+    "blocked_request_number": 21,
+    "blocked_http_status": 429,
+    "error_code": "RECOMMENDATION_RATE_LIMITED",
+    "retry_after_seconds": 58,
+    "recovery_wait_seconds": 60,
+    "recovery_http_status": 200,
+    "private_keys_exposed": [],
+    "distance_rounding_validated": true,
+    "model_operational_after_recovery": true
+  },
+  "resilience": {
+    "fastapi_unavailable_http_status": 503,
+    "error_code": "RECOMMENDATION_UNAVAILABLE",
+    "observed_failure_response_ms": 206,
+    "fastapi_restart_ready": true,
+    "model_loaded_after_restart": true
+  },
+  "artifact_integrity": {
+    "evaluation/v4/training_checksums.sha256": true,
+    "evaluation/v4/stage17_checksums.sha256": true,
+    "evaluation/v4/final_model_lock.sha256": true
+  },
+  "integration_source_sha256": {
+    "src/app/api/client/recommendations/route.ts": "94ba803416e75c5bbfc2e7d4635931da21bec1f2061add5d64ee18a7fa8cc021",
+    "src/app/lib/recommendation-service.ts": "6556fbd5c9ca9e51ffcc89bb2bcc07a9ea093bdd09cb6e11ec5dee8c9ecba0c1",
+    "src/app/lib/recommendation-rate-limit.ts": "b8cc2ca7f689fe695eb29b5293e339488a0cf13808fbd965b28fecb04db54506",
+    "src/app/lib/recommendation-privacy.ts": "fbc508f3d73b1c5918e8516f8518b2ed019c9784aaed4fa580cc99aa43166ea8",
+    "src/lib/recommendation-contract.ts": "8623dbcc9f64c2d7f28d4dcacb12af601bafef1518d6309ac467886e40f8d9aa",
+    "src/components/GeographicFields.tsx": "c446f54fffa9fcb9aaf224b82f3c9209ea7c2e65824b09dd1eeed0a4770898ca",
+    "src/components/GeographicFields.module.css": "8856c9c47856a5c92504d135a2b3c929b1aa8d2bb77e76524e488b9d93ef79de",
+    "src/components/client/RecommendationPanel.tsx": "a5afb35533bf724d6efda325dc3bec8a676f12e81e0c5d50c60baf9f2b70e9bb",
+    "src/components/client/RecommendationPanel.module.css": "4e05b7dd4850f2d2cd364695db10a74bab6d7c82d2ef5f7bb98d281231019a72",
+    "tests/recommendation-service.test.mjs": "d79c0ec6dca91abc681f5131a7c8124833ebf39606285f436811bfc77884e5af",
+    "tests/recommendation-hardening.test.mjs": "37399193d94fee50c41cb023aaa6ba4cf3ecb04a252017b527bd16b77726cc77",
+    "tests/geographic-validation.test.mjs": "b2275aa005081fade01dd62bde40e7208864280018357b52c091b5c0299b19d5"
+  },
+  "limitations": [
+    "Training and evaluation use synthetic data.",
+    "Deployment is restricted to localhost.",
+    "Rate limiting is local to one Node.js process.",
+    "Rate limiting resets on server restart.",
+    "Distance rounding does not guarantee anonymity.",
+    "No exhaustive production security audit.",
+    "HTTP timings are not load-test benchmarks.",
+    "Final visual inspection remains to be confirmed.",
+    "Directory availability during FastAPI outage remains to be confirmed."
+  ],
+  "ready_for_stage19": true
+}

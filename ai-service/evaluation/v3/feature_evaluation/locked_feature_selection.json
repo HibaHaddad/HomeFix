@@ -1,0 +1,12 @@
+{
+  "selected_method": "Stage13",
+  "selection_split": "validation",
+  "selection_rule": "M3 must improve general and simulated cold start NDCG@5",
+  "general_stage13_ndcg": 0.6350148777005898,
+  "general_m3_ndcg": 0.6310572675126024,
+  "general_difference": -0.003957610187987459,
+  "cold_stage13_ndcg": 0.6350899769341085,
+  "cold_m3_ndcg": 0.6290287733735586,
+  "cold_difference": -0.006061203560549955,
+  "test_evaluated": false
+}

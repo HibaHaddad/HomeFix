@@ -9,7 +9,9 @@ import type { DirectoryResponse } from "@/app/lib/professional-directory";
 import { availabilityLabels, sortLabels, tunisianGovernorates } from "@/lib/directory-filters";
 
 const filterKeys = ["specialty", "location", "minExperience", "maxExperience", "minRating", "minPrice", "maxPrice", "availability", "verified"];
-export default function ProfessionalDirectory() {
+import RecommendationPanel from "./RecommendationPanel";
+
+function StandardProfessionalDirectory() {
   const params = useSearchParams();
   const pathname = usePathname();
   const query = params.toString();
@@ -93,4 +95,14 @@ export default function ProfessionalDirectory() {
     </div>
     <dialog ref={dialog} className="directory-filter-dialog" onClick={(e) => { if (e.target === e.currentTarget) dialog.current?.close(); }}><div className="directory-dialog-inner"><button className="directory-dialog-close" type="button" onClick={() => dialog.current?.close()} aria-label="Fermer les filtres">×</button>{filters()}<button className="directory-apply" onClick={() => dialog.current?.close()}>Voir les résultats</button></div></dialog>
   </>;
+}
+
+
+export default function ProfessionalDirectory() {
+  return (
+    <>
+      <RecommendationPanel />
+      <StandardProfessionalDirectory />
+    </>
+  );
 }

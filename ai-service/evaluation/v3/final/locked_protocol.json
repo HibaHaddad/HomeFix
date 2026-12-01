@@ -1,0 +1,92 @@
+{
+  "stage": "15",
+  "version": "V3",
+  "selected_method": "Stage13",
+  "training_split": "train_plus_validation",
+  "evaluation_split": "test",
+  "primary_metric": "general_ndcg_at_5",
+  "search_radius_km": 15.0,
+  "k_values": [
+    3,
+    5
+  ],
+  "random_repetitions": 10,
+  "random_seed": 42,
+  "bootstrap_repetitions": 2000,
+  "bootstrap_unit": "client",
+  "confidence_level": 0.95,
+  "methods": [
+    "Random",
+    "Popularity",
+    "Nearest",
+    "LightFM_EXP020",
+    "HYB283",
+    "Stage13",
+    "M1_Hybrid",
+    "M2_Hybrid",
+    "M3_Hybrid"
+  ],
+  "configurations": {
+    "lightfm": {
+      "experiment_id": "EXP020",
+      "no_components": 20,
+      "learning_rate": 0.05,
+      "epochs": 15,
+      "user_alpha": 0.0001,
+      "item_alpha": 0.0001,
+      "loss": "warp",
+      "learning_schedule": "adagrad",
+      "max_sampled": 10,
+      "random_state": 42,
+      "num_threads": 1,
+      "source_split": "train"
+    },
+    "hybrid": {
+      "version": "V3",
+      "experiment_id": "HYB283",
+      "lightfm_experiment": "EXP020",
+      "ml_weight": 0.1,
+      "geo_weight": 0.7,
+      "quality_weight": 0.2,
+      "geo_tau_km": 20.0,
+      "default_search_radius_km": 15.0,
+      "default_top_k": 5,
+      "cold_geo_weight": 0.6,
+      "cold_quality_weight": 0.4,
+      "selection_split": "validation",
+      "test_evaluated": false
+    },
+    "cold": {
+      "cold_geo_weight": 0.8,
+      "cold_tau_km": 15.0,
+      "unknown_ml_score": 0.5,
+      "mixed_strategy": "fallback_all",
+      "version": "V3",
+      "stage": "13",
+      "selection_split": "validation",
+      "test_evaluated": false,
+      "selection_metric": "ndcg_at_5",
+      "reference_hybrid": "HYB283"
+    },
+    "selection": {
+      "selected_method": "Stage13",
+      "selection_split": "validation",
+      "selection_rule": "M3 must improve general and simulated cold start NDCG@5",
+      "general_stage13_ndcg": 0.6350148777005898,
+      "general_m3_ndcg": 0.6310572675126024,
+      "general_difference": -0.003957610187987459,
+      "cold_stage13_ndcg": 0.6350899769341085,
+      "cold_m3_ndcg": 0.6290287733735586,
+      "cold_difference": -0.006061203560549955,
+      "test_evaluated": false
+    }
+  },
+  "configuration_sha256": {
+    "lightfm": "abf9639021aaf3dc18a85d6f0c79991b1429d9e7353ff65f1191d67eac83a7e6",
+    "hybrid": "3ffbdea1c555fb1b1ece2d2c6332cd301d73a138d7a363248fd403bf195452ed",
+    "cold": "1fc46680c77be59161e8a05937dcf834512fa79d7a594cb4997546cebd76373f",
+    "selection": "a54bf6b7cc99eabf7fa2d0c47dcffe6b6b92c5a0710eabe17a9aedcaf571cf89"
+  },
+  "test_used_for_training": false,
+  "test_used_for_selection": false
+}

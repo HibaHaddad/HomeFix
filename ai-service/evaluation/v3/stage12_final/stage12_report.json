@@ -1,0 +1,98 @@
+{
+    "version": "V3",
+    "stage": "12",
+    "status": "validated",
+    "validated_at_utc": "2026-11-29T16:32:39.542792+00:00",
+    "synthetic_data": true,
+    "validation_events": 1859,
+    "tests": {
+        "executed": 148,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+    },
+    "selected_lightfm_experiment": "EXP020",
+    "selected_hybrid_config": {
+        "version": "V3",
+        "experiment_id": "HYB283",
+        "lightfm_experiment": "EXP020",
+        "ml_weight": 0.1,
+        "geo_weight": 0.7,
+        "quality_weight": 0.2,
+        "geo_tau_km": 20.0,
+        "default_search_radius_km": 15.0,
+        "default_top_k": 5,
+        "cold_geo_weight": 0.6,
+        "cold_quality_weight": 0.4,
+        "selection_split": "validation",
+        "test_evaluated": false
+    },
+    "validation_metrics": {
+        "precision_at_5": 0.16535771920387304,
+        "recall_at_5": 0.8267885960193653,
+        "ndcg_at_5": 0.63501487770059,
+        "mrr_at_5": 0.5712659135736059,
+        "mean_top5_distance_km": 4.3998747443193915
+    },
+    "reference_metrics": {
+        "Nearest": {
+            "precision_at_5": 0.16675632060247444,
+            "recall_at_5": 0.8337816030123723,
+            "ndcg_at_5": 0.6345650180579073,
+            "mrr_at_5": 0.5682087143625627,
+            "mean_top5_distance_km": 4.335917589961767
+        },
+        "LightFM_EXP020": {
+            "precision_at_5": 0.16202259279182357,
+            "recall_at_5": 0.8101129639591178,
+            "ndcg_at_5": 0.6047836820197978,
+            "mrr_at_5": 0.5368119060426781,
+            "mean_top5_distance_km": 5.285718406399507
+        },
+        "Hybrid_initial": {
+            "precision_at_5": 0.1629908552985476,
+            "recall_at_5": 0.814954276492738,
+            "ndcg_at_5": 0.6086811086600312,
+            "mrr_at_5": 0.5404070288685704,
+            "mean_top5_distance_km": 5.066942947445875
+        }
+    },
+    "best_overall_configuration": {
+        "experiment_id": "HYB207",
+        "ml_weight": 0.0,
+        "geo_weight": 0.8,
+        "quality_weight": 0.2,
+        "geo_tau_km": 15.0,
+        "precision_at_5": 0.16697149004841313,
+        "recall_at_5": 0.8348574502420656,
+        "ndcg_at_5": 0.6362647244696317,
+        "mrr_at_5": 0.5703155818540456,
+        "mean_top5_distance_km": 4.344453413891061
+    },
+    "hybrid_beats_nearest": true,
+    "candidate_coverage_pct": 100.0,
+    "geographical_violations": 0,
+    "latency_ms": {
+        "mean": 6.657946345887512,
+        "median": 6.184760999531136,
+        "p95": 8.849171400652265
+    },
+    "selected_results_reproduced": true,
+    "automatic_radius_expansion": false,
+    "model_retrained": false,
+    "test_evaluated": false,
+    "cold_start_policy": "provisional",
+    "ready_for_stage13": true,
+    "limitations": [
+        "Synthetic data only",
+        "Validation used for model and weight selection",
+        "No independent final test yet",
+        "Cold-start policy not fully evaluated",
+        "No real database or API integration",
+        "Straight-line distance"
+    ],
+    "artifact_sha256": {
+        "hybrid_validation_details.csv": "f60ac060519b323be4414c0f44e1554f2e58774e9f73fe34b055d1638f5c3a8f",
+        "locked_hybrid_config.json": "3ffbdea1c555fb1b1ece2d2c6332cd301d73a138d7a363248fd403bf195452ed"
+    }
+}

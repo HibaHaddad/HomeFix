@@ -1,0 +1,41 @@
+{
+  "version": "V3",
+  "stage": "10.4",
+  "status": "validated",
+  "synthetic_data": true,
+  "evaluation_scenarios": 320,
+  "geo_violations": 0,
+  "configuration": {
+    "default_search_radius_km": 15.0,
+    "min_search_radius_km": 1.0,
+    "max_search_radius_km": 30.0,
+    "default_top_k": 5,
+    "distance_method": "Haversine",
+    "automatic_radius_expansion": false
+  },
+  "default_radius_metrics": {
+    "mean_candidates": 5.625,
+    "coverage_pct": 100.0,
+    "top5_coverage_pct": 51.5625,
+    "mean_top5_distance_km": 3.624418105715657,
+    "geo_violations": 0
+  },
+  "hard_constraints": [
+    "approved_professional",
+    "matching_category",
+    "valid_coordinates",
+    "registered_before_or_on_search_date",
+    "within_client_search_radius",
+    "within_professional_service_radius"
+  ],
+  "insufficient_candidates_policy": "return_available_candidates",
+  "empty_results_policy": "suggest_radius_expansion",
+  "model_trained": false,
+  "limitations": [
+    "Synthetic dataset",
+    "City center evaluation only",
+    "Straight-line distances",
+    "Unequal geographical candidate density",
+    "Default radius not optimized on real data"
+  ]
+}

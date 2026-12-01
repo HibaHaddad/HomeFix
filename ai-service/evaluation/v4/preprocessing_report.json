@@ -1,0 +1,55 @@
+{
+  "stage": "17.3",
+  "version": "V4",
+  "status": "preprocessing_validated",
+  "synthetic": true,
+  "source": "PostgreSQL",
+  "database_ids_used": true,
+  "total_events": 9481,
+  "positive_events": 9271,
+  "zero_weight_events": 210,
+  "train": {
+    "events": 5361,
+    "clients": 475,
+    "professionals": 138,
+    "unique_pairs": 3648,
+    "total_weight": 11835.0,
+    "geolocated_events": 4097,
+    "first_date": "2026-07-01T08:00:00+00:00",
+    "last_date": "2026-09-30T18:00:00+00:00"
+  },
+  "validation": {
+    "events": 1742,
+    "clients": 467,
+    "professionals": 138,
+    "unique_pairs": 1494,
+    "total_weight": 3960.0,
+    "geolocated_events": 1399,
+    "first_date": "2026-10-01T08:00:00+00:00",
+    "last_date": "2026-10-31T18:00:00+00:00"
+  },
+  "test": {
+    "events": 2168,
+    "clients": 500,
+    "professionals": 148,
+    "unique_pairs": 1811,
+    "total_weight": 4929.0,
+    "geolocated_events": 1752,
+    "first_date": "2026-11-01T08:00:00+00:00",
+    "last_date": "2026-11-22T18:00:00+00:00"
+  },
+  "train_aggregated_pairs": 3648,
+  "train_density": 0.05565217391304348,
+  "temporal_leakage_detected": false,
+  "test_used_for_training": false,
+  "output_sha256": {
+    "data/v4/clients_v4.csv": "ad9ccc95d9dfcde6e162219b1767c91a71a30b57cb560d66bc60a78240dc937d",
+    "data/v4/professionals_v4.csv": "1f5c0bd3f82af69b02c4a55845d9f567109c3a4ccd86633dd2a9de9b3d116a84",
+    "data/v4/categories_v4.csv": "a9817158db6970cbc57559cfd9a523c6b507dc9c5cfa4ee348dd6d46d84e8c06",
+    "data/v4/interactions_v4.csv": "eab58c71d89459eca4919723fba50a89fd78881d6b9b86a0d5e4ec861a727f35",
+    "evaluation/v4/train_interactions.csv": "9f5a4dad8d787c15aadd6840c59f0eaac6a06e701c2c703992458064e9a7e018",
+    "evaluation/v4/validation_interactions.csv": "3f984526c702d956cd23afd9640e1572b175fb7e75559ecbbd5c3bc83333899c",
+    "evaluation/v4/test_interactions.csv": "503670b011bce5e0957aa867525ca724970e91ce3bf2b13a578ff34e1be1f3d2",
+    "evaluation/v4/train_processed.csv": "ccd55534de376e80d5ec30c75e108c0a5514dd2dbabf4d26a50930318b9cdf1c"
+  }
+}

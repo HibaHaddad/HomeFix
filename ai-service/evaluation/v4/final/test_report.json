@@ -1,0 +1,33 @@
+{
+  "stage": "17.5",
+  "version": "V4",
+  "status": "test_evaluation_completed",
+  "synthetic": true,
+  "source": "PostgreSQL",
+  "test_positive_events": 2168,
+  "test_geolocated_events": 1752,
+  "test_events_without_coordinates": 416,
+  "methods": 6,
+  "test_used_for_training": false,
+  "test_used_for_selection": false,
+  "historical_ratings_only": true,
+  "model_policy_locked": true,
+  "policy": {
+    "ml_weight": 0.1,
+    "geo_weight": 0.8,
+    "quality_weight": 0.1,
+    "geo_tau_km": 10.0,
+    "cold_geo_weight": 0.8,
+    "cold_tau_km": 15.0
+  },
+  "bootstrap_unit": "client",
+  "multiple_comparison_correction": false,
+  "independent_external_dataset": false,
+  "artifact_sha256": {
+    "test_details.csv": "bf739c4f37a417de80fbb7865484ad1d782a5fca37c4df30fa0f0b3b60bd34c0",
+    "test_summary.csv": "a50159aeb9105f261f995e10091b82d066c17ea1e5f8456a0b73400a89500920",
+    "test_segments.csv": "094839709ebfcd1361e8280b815e069abdedf7a8c9ccd65fff5ca4e9e1451a59",
+    "test_bootstrap.csv": "c8dad093985be9b0a8f102f2c43f8e8c3df64ec8bf389a5be3e87eae7a3e0e93",
+    "test_coverage.csv": "9027e62f496ad29df19db9ca4b9a254a9eb2eff6701d92de8f48c33f43f15af0"
+  }
+}

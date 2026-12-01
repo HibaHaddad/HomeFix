@@ -1,0 +1,57 @@
+{
+  "stage": "17.2",
+  "version": "V4",
+  "status": "database_seed_validated",
+  "seed_version": "homefix-v4-seed-001",
+  "synthetic": true,
+  "database": "homefix",
+  "before": {
+    "users": 3,
+    "categories": 13,
+    "favorites": 0,
+    "requests": 0,
+    "events": 0,
+    "reviews": 0,
+    "availability_slots": 0,
+    "bookings": 0
+  },
+  "after": {
+    "users": 653,
+    "categories": 14,
+    "favorites": 2023,
+    "requests": 7458,
+    "events": 12446,
+    "reviews": 2529,
+    "availability_slots": 6216,
+    "bookings": 0
+  },
+  "inserted": {
+    "clients": 500,
+    "professionals": 150,
+    "favorites": 2023,
+    "requests": 7458,
+    "request_events": 12446,
+    "reviews": 2529,
+    "availability_slots": 6216,
+    "bookings": 0
+  },
+  "source_events": 10000,
+  "retained_source_events": 9481,
+  "excluded_duplicate_favorites": 519,
+  "source_event_mapping_complete": true,
+  "original_user_ids_and_emails_preserved": true,
+  "geolocated_seed_professionals": 150,
+  "synthetic_average_rating_copied": false,
+  "payment_calls_performed": false,
+  "training_performed": false,
+  "payload_sha256": "6dd5812f286228458510aec7cc7e2e07339646c934fdbabddae725bfe558d751",
+  "limitations": [
+    "Historical interventions are simplified simulation records.",
+    "Historical bookings, quotes and invoices are not generated.",
+    "Lifecycle support events are not independent ML observations.",
+    "Availability slots are generated relative to the seed execution date."
+  ],
+  "mapping_sha256": "9956b40362d7b14a41cc08805736acff09d2769a2be344c35591123fe292a995",
+  "duration_seconds": 2.975,
+  "committed_at_utc": "2026-11-30T14:17:41.879Z"
+}

@@ -3,6 +3,8 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import ServiceCategorySelect from "@/components/ServiceCategorySelect";
+import GeographicFields, { type GeographicFormValue } from "@/components/GeographicFields";
+import { validateProfessionalServiceArea } from "@/lib/geographic-validation";
 
 export type EditableProfessionalProfile = {
   name: string;
@@ -20,6 +22,9 @@ export type EditableProfessionalProfile = {
   priceMin?: number | null;
   priceMax?: number | null;
   availability?: string | null;
+  serviceLatitude?: number | null;
+  serviceLongitude?: number | null;
+  serviceRadiusKm?: number | null;
 };
 
 type FormValues = Omit<EditableProfessionalProfile, "phone" | "businessName" | "specialty" | "experience" | "serviceCity" | "coveredAreas" | "priceRange" | "description"> & {
@@ -45,6 +50,14 @@ export default function ProfessionalProfileEditor({ profile }: { profile: Editab
     priceMax: profile.priceMax?.toString() ?? "",
     availability: profile.availability ?? "",
   });
+  const [geographic, setGeographic] = useState<GeographicFormValue>({
+    latitude: profile.serviceLatitude?.toString() ?? "",
+    longitude: profile.serviceLongitude?.toString() ?? "",
+    radius: profile.serviceRadiusKm?.toString() ?? "",
+  });
+
+  const [geographicChanged, setGeographicChanged] = useState(false);
+
   const emailChanged = values.email.trim().toLowerCase() !== profile.email.toLowerCase();
 
   function update(field: keyof FormValues, value: string) {
@@ -53,11 +66,34 @@ export default function ProfessionalProfileEditor({ profile }: { profile: Editab
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setBusy(true); setError(""); setSuccess("");
+    event.preventDefault();
+    if (busy) return;
+
+    setError("");
+    setSuccess("");
+
+    let serviceArea: ReturnType<typeof validateProfessionalServiceArea>;
+
     try {
-      const response = await fetch("/api/professionnel/profil", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...values, ...directory, experienceYears: directory.experienceYears === "" ? null : Number(directory.experienceYears), priceMin: directory.priceMin === "" ? null : Number(directory.priceMin), priceMax: directory.priceMax === "" ? null : Number(directory.priceMax), availability: directory.availability || null, currentPassword: emailChanged ? currentPassword : undefined }) });
+      serviceArea = geographicChanged
+        ? validateProfessionalServiceArea(
+            geographic.latitude === "" ? null : Number(geographic.latitude),
+            geographic.longitude === "" ? null : Number(geographic.longitude),
+            geographic.radius === "" ? null : Number(geographic.radius)
+          )
+        : undefined;
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Zone d’intervention invalide.");
+      return;
+    }
+
+    setBusy(true);
+
+    try {
+      const response = await fetch("/api/professionnel/profil", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...values, ...directory, ...serviceArea, experienceYears: directory.experienceYears === "" ? null : Number(directory.experienceYears), priceMin: directory.priceMin === "" ? null : Number(directory.priceMin), priceMax: directory.priceMax === "" ? null : Number(directory.priceMax), availability: directory.availability || null, currentPassword: emailChanged ? currentPassword : undefined }) });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) { setError(result.error || "Le profil n’a pas pu être enregistré."); return; }
+      setGeographicChanged(false);
       setCurrentPassword(""); setSuccess(result.message || "Votre profil a été mis à jour.");
       router.refresh();
     } catch { setError("Impossible de joindre le serveur. Réessayez."); }
@@ -86,6 +122,19 @@ export default function ProfessionalProfileEditor({ profile }: { profile: Editab
       <label><span>Tarif minimum indicatif (TND)</span><input type="number" min="0" max="100000" placeholder="Sur devis" value={directory.priceMin} onChange={(e) => setDirectory({ ...directory, priceMin: e.target.value })}/></label>
       <label><span>Tarif maximum indicatif (TND)</span><input type="number" min={directory.priceMin || "0"} max="100000" placeholder="Non renseigné" value={directory.priceMax} onChange={(e) => setDirectory({ ...directory, priceMax: e.target.value })}/></label>
       <label className="pro-field-wide"><span>Visibilité dans la recherche client</span><select value={directory.isPublic ? "public" : "private"} onChange={(e) => setDirectory({ ...directory, isPublic: e.target.value === "public" })}><option value="public">Afficher mon profil approuvé</option><option value="private">Masquer mon profil</option></select><small>Ces informations permettent aux clients de filtrer leurs recherches. Seuls les profils approuvés peuvent apparaître.</small></label>
+    </div>
+    <div className="pro-profile-fields" style={{ marginTop: 24 }}>
+      <GeographicFields
+        professional
+        value={geographic}
+        disabled={busy}
+        onChange={(next) => {
+          setGeographic(next);
+          setGeographicChanged(true);
+          setError("");
+          setSuccess("");
+        }}
+      />
     </div>
     {error && <p className="pro-editor-feedback is-error" role="alert">{error}</p>}{success && <p className="pro-editor-feedback is-success" role="status">{success}</p>}
     <div className="pro-editor-footer"><button type="submit" disabled={busy}>{busy ? "Enregistrement…" : "Enregistrer les modifications"}</button></div>

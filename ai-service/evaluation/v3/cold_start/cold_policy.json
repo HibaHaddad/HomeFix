@@ -1,0 +1,12 @@
+{
+    "cold_geo_weight": 0.8,
+    "cold_tau_km": 15.0,
+    "unknown_ml_score": 0.5,
+    "mixed_strategy": "fallback_all",
+    "version": "V3",
+    "stage": "13",
+    "selection_split": "validation",
+    "test_evaluated": false,
+    "selection_metric": "ndcg_at_5",
+    "reference_hybrid": "HYB283"
+}

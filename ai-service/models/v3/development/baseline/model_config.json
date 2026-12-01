@@ -1,0 +1,22 @@
+{
+  "version": "V3",
+  "phase": "development",
+  "experiment": "baseline",
+  "algorithm": "LightFM",
+  "hyperparameters": {
+    "no_components": 20,
+    "learning_rate": 0.05,
+    "loss": "warp",
+    "learning_schedule": "adagrad",
+    "user_alpha": 0.0,
+    "item_alpha": 0.0,
+    "max_sampled": 10,
+    "random_state": 42
+  },
+  "epochs": 30,
+  "num_threads": 1,
+  "sample_weight": true,
+  "weight_transformation": "none",
+  "source_split": "train",
+  "side_features_used": false
+}
