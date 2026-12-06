@@ -1,6 +1,6 @@
 import { getSession } from "@/app/lib/session";
 import { prisma } from "@/app/lib/prisma";
-import { chatServer, userRoom } from "@/app/lib/chat-events";
+import { emitChatEvent } from "@/app/lib/chat-events";
 import { hasAllowedRequestOrigin } from "@/lib/request-origin";
 import { id } from "@/lib/client-domain";
 import { NOTIFICATIONS_PAGE_SIZE } from "@/lib/notification-types";
@@ -65,6 +65,6 @@ export async function POST(request: Request) {
     await tx.clientNotification.updateMany({ where: { userId: user.id, readAt: null, ...(notificationId ? { id: notificationId } : {}) }, data: { readAt: new Date() } });
     return { unreadCount: await tx.clientNotification.count({ where: { userId: user.id, readAt: null } }), all, ids: notificationId ? [notificationId] : [] };
   });
-  chatServer()?.to(userRoom(user.id)).emit("notifications:read", result);
+  await emitChatEvent(user.id, "notifications:read", result);
   return Response.json(result, { headers });
 }

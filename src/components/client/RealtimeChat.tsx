@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Check, CheckCheck, MapPin, Paperclip, Send, MessageSquare, X } from "lucide-react";
 import type { WorkspaceData } from "@/app/lib/client-workspace";
 import type { ChatMessage } from "@/lib/chat-types";
-import { chatCommand, getChatSocket } from "@/lib/chat-socket";
+import { chatCommand, getChatSocket, uploadChatAttachment } from "@/lib/chat-socket";
 import { dateLabel } from "@/lib/client-domain";
 import { formatBookingChatText } from "@/lib/booking-message";
 import { formatInterventionStatusMessage } from "@/lib/intervention-status-message";
@@ -101,7 +101,7 @@ export default function RealtimeChat({ requests, selected, professional = false,
       if (pending.current?.signature !== signature) pending.current = { signature, nonce: crypto.randomUUID() };
       if (file && !gps) {
         const form = new FormData(); form.set("requestId", String(requestId)); form.set("file", file); form.set("chat", "true"); form.set("nonce", pending.current.nonce); form.set("text", value);
-        const response = await fetch("/api/client/fichiers", { method: "POST", body: form }); const result = await response.json(); if (!response.ok) throw new Error(result.error);
+        const response = await uploadChatAttachment(form); const result = await response.json(); if (!response.ok) throw new Error(result.error);
         if (activeRef.current === requestId) { setFile(null); setText(""); }
       } else {
         const message = await chatCommand<ChatMessage>("chat:send", { requestId, nonce: pending.current.nonce, text: value, ...gps });

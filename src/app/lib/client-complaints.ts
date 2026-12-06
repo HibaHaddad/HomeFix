@@ -1,7 +1,7 @@
 import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "./prisma";
-import { chatServer, userRoom } from "./chat-events";
+import { emitChatEvent } from "./chat-events";
 import { validateSupportComplaint, validateProfessionalReport, SupportComplaintError, SUPPORT_FILE_LIMIT, SUPPORT_TOTAL_LIMIT } from "@/lib/support-complaints";
 import { detectSanctions } from "./sanctions";
 import { visibleProfessional } from "./professional-directory";
@@ -49,7 +49,7 @@ export async function storeClientComplaint(tx: Prisma.TransactionClient, clientI
 
 export async function createClientComplaint(clientId: number, input: unknown, files: SupportFile[]) {
   const result = await prisma.$transaction(tx => storeClientComplaint(tx, clientId, input, files), { isolationLevel: "Serializable" });
-  for (const notification of result.notifications) chatServer()?.to(userRoom(notification.userId)).emit("notification:new", { ...notification, createdAt: notification.createdAt.toISOString() });
+  for (const notification of result.notifications) await emitChatEvent(notification.userId, "notification:new", { ...notification, createdAt: notification.createdAt.toISOString() });
   if (result.complaint.requestId) { try { await detectSanctions(result.complaint.requestId); } catch (error) { console.error("Sanction detection deferred", error instanceof Error ? error.name : "Unknown"); } }
   return { id: result.complaint.id };
 }
@@ -64,7 +64,7 @@ export async function createProfessionalReport(clientId: number, value: Record<s
   for (let attempt = 0; ; attempt++) {
     try {
       const result = await prisma.$transaction(tx => storeClientComplaint(tx, clientId, null, files, report), { isolationLevel: "Serializable" });
-      for (const notification of result.notifications) chatServer()?.to(userRoom(notification.userId)).emit("notification:new", { ...notification, createdAt: notification.createdAt.toISOString() });
+      for (const notification of result.notifications) await emitChatEvent(notification.userId, "notification:new", { ...notification, createdAt: notification.createdAt.toISOString() });
       return result.complaint;
     } catch (error) {
       if (typeof error !== "object" || error === null || !("code" in error) || error.code !== "P2034") throw error;

@@ -40,7 +40,7 @@ export async function analyzePendingReview(reviewId: number, token: string) {
     if (notification) notifications.push(notification);
     return { status, notifications };
   });
-  emitReviewNotifications(result.notifications);
+  await emitReviewNotifications(result.notifications);
   return result.status;
 }
 

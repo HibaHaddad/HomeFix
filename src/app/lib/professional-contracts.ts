@@ -4,7 +4,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { prisma } from "./prisma";
 import { approvedProfessional, requiredContract } from "./contract-access";
 import { audit } from "./admin-audit";
-import { chatServer, userRoom } from "./chat-events";
+import { publishChatEvents, type ChatEvent } from "./chat-events";
 import { createContractPdf } from "./contract-pdf";
 import { contractChangeNotice, contractConsent, contractGatePath, validateContractDrawing } from "@/lib/professional-contracts";
 import { AdminActionError, adminObject, adminText } from "@/lib/admin-validation";
@@ -72,12 +72,13 @@ export async function publishContract(actor: { id: number; name: string }, input
     }) : [];
     return { version, notifications };
   }, { isolationLevel: "Serializable", timeout: 15000 });
-  const server = chatServer();
-  for (const notification of notifications) {
-    const room = userRoom(notification.userId);
-    server?.to(room).emit("notification:new", { ...notification, createdAt: notification.createdAt.toISOString() });
-    if (version.effectiveAt <= new Date()) server?.in(room).disconnectSockets(true);
+  const effective = version.effectiveAt <= new Date();
+  const events: ChatEvent[] = [];
+  for (const { userId, createdAt, ...notification } of notifications) {
+    events.push({ userIds: [userId], event: "notification:new", payload: { ...notification, userId, createdAt: createdAt.toISOString() } });
+    if (effective) events.push({ userIds: [userId], event: "disconnect" });
   }
+  await publishChatEvents(events);
   return version;
 }
 

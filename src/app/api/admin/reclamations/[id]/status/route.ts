@@ -47,7 +47,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       }
       return null;
     }, { isolationLevel: "Serializable" });
-    emitComplaintNotification(notification);
+    await emitComplaintNotification(notification);
     return Response.json({ ok: true });
   });
 }

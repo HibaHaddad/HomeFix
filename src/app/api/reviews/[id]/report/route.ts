@@ -22,7 +22,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       await tx.reviewReport.create({ data: { reviewId: id, reporterId: user.id, reason } });
       return createReviewReportNotifications(tx, id);
     });
-    emitReviewNotifications(notifications);
+    await emitReviewNotifications(notifications);
     return Response.json({ ok: true }, { status: 201 });
   } catch (e) {
     if (e instanceof AdminActionError) return Response.json({ error: e.message }, { status: e.status });

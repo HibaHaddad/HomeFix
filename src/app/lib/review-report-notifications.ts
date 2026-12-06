@@ -1,6 +1,6 @@
 import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
-import { chatServer, userRoom } from "./chat-events";
+import { publishChatEvents } from "./chat-events";
 
 export const REVIEW_REPORT_NOTIFICATION_TITLE = "Un avis a été signalé et doit être vérifié";
 
@@ -22,7 +22,7 @@ export async function createReviewReportNotifications(tx: Prisma.TransactionClie
 }
 
 export function emitReviewNotifications(notifications: Awaited<ReturnType<typeof createReviewReportNotifications>>) {
-  for (const { userId, createdAt, ...notification } of notifications) {
-    chatServer()?.to(userRoom(userId)).emit("notification:new", { ...notification, createdAt: createdAt.toISOString() });
-  }
+  return publishChatEvents(notifications.map(({ userId, createdAt, ...notification }) => ({
+    userIds: [userId], event: "notification:new", payload: { ...notification, createdAt: createdAt.toISOString() },
+  })));
 }

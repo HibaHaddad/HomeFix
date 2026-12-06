@@ -2,7 +2,7 @@ import "server-only";
 import { requireAdmin } from "@/app/lib/admin-access";
 import { prisma } from "@/app/lib/prisma";
 import { Prisma } from "@/generated/prisma/client";
-import { chatServer, userRoom } from "@/app/lib/chat-events";
+import { emitChatEvent } from "@/app/lib/chat-events";
 import { audit } from "./admin-audit";
 import { complaintStatuses, complaintDateRange, type AdminComplaintFilters } from "@/lib/admin-complaint-filters";
 import { reportCanReceiveInformation, reportHref, reportStatuses } from "@/lib/support-complaints";
@@ -144,8 +144,8 @@ export function validateAdminComplaintResponse(value: unknown) {
   return response;
 }
 
-export function emitComplaintNotification(notification: { id: number; userId: number; title: string; href: string | null; type: string; createdAt: Date } | null) {
-  if (notification) chatServer()?.to(userRoom(notification.userId)).emit("notification:new", { ...notification, createdAt: notification.createdAt.toISOString() });
+export async function emitComplaintNotification(notification: { id: number; userId: number; title: string; href: string | null; type: string; createdAt: Date } | null) {
+  if (notification) await emitChatEvent(notification.userId, "notification:new", { ...notification, createdAt: notification.createdAt.toISOString() });
 }
 
 export function notifyReportClient(tx: Prisma.TransactionClient, clientId: number, id: number, title: string) {
@@ -207,7 +207,7 @@ export async function sendAdminComplaintResponse(id: number, rawResponse: unknow
     return { complaintId: complaint.id, notification };
   }, information ? { isolationLevel: "Serializable" } : undefined);
 
-  emitComplaintNotification(result.notification);
+  await emitComplaintNotification(result.notification);
 
   return { ok: true, complaintId: result.complaintId } as const;
 }

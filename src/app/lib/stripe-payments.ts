@@ -1,7 +1,7 @@
 import "server-only";
 import Stripe from "stripe";
 import { prisma } from "./prisma";
-import { chatServer, userRoom } from "./chat-events";
+import { emitChatEvent } from "./chat-events";
 import { paymentMatches, testCurrencyPlan } from "@/lib/payment-rules";
 import type { CheckoutPayment } from "@/generated/prisma/client";
 import { allocatePayment } from "./payment-accounting";
@@ -166,7 +166,7 @@ export async function handleStripeEvent(event: Stripe.Event, stripe = stripeClie
     return { r, notifications };
   }, { timeout: 15000 });
   if (result) {
-    chatServer()?.to([userRoom(result.r.clientId), userRoom(result.r.professionalId)]).emit("intervention:updated", { requestId: result.r.id, status: "COMPLETED" });
-    for (const n of result.notifications) chatServer()?.to(userRoom(n.userId)).emit("notification:new", { ...n, createdAt: n.createdAt.toISOString() });
+    await emitChatEvent([result.r.clientId, result.r.professionalId], "intervention:updated", { requestId: result.r.id, status: "COMPLETED" });
+    for (const n of result.notifications) await emitChatEvent(n.userId, "notification:new", { ...n, createdAt: n.createdAt.toISOString() });
   }
 }

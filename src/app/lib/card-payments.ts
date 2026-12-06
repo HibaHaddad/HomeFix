@@ -3,7 +3,7 @@ import type Stripe from "stripe";
 import type { CheckoutPayment } from "@/generated/prisma/client";
 import { prisma } from "./prisma";
 import { allocatePayment } from "./payment-accounting";
-import { chatServer, userRoom } from "./chat-events";
+import { emitChatEvent } from "./chat-events";
 import { checkoutParameters, checkoutPlan, ownedPaymentRequest, PaymentError, stripeClient, stripeEligibility } from "./stripe-payments";
 import { paymentMatches } from "@/lib/payment-rules";
 
@@ -117,7 +117,7 @@ export async function handleCardPaymentEvent(event: Stripe.Event, stripe = strip
     return { r, notifications };
   }, { timeout: 15000 });
   if (settled) {
-    chatServer()?.to([userRoom(settled.r.clientId), userRoom(settled.r.professionalId)]).emit("intervention:updated", { requestId: settled.r.id, status: "COMPLETED" });
-    for (const n of settled.notifications) chatServer()?.to(userRoom(n.userId)).emit("notification:new", { ...n, createdAt: n.createdAt.toISOString() });
+    await emitChatEvent([settled.r.clientId, settled.r.professionalId], "intervention:updated", { requestId: settled.r.id, status: "COMPLETED" });
+    for (const n of settled.notifications) await emitChatEvent(n.userId, "notification:new", { ...n, createdAt: n.createdAt.toISOString() });
   }
 }

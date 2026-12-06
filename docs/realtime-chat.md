@@ -11,13 +11,43 @@ npx prisma migrate deploy
 npm run dev
 ```
 
-Pour la production : `npm run build`, puis `npm start`. Les scripts démarrent `server.ts`, le serveur HTTP commun à Next.js et Socket.IO. `next dev` et `next start` seuls ne démarrent pas Socket.IO. Les modifications de `server.ts` et des services qu’il importe nécessitent un redémarrage du serveur de développement.
+`npm run dev` démarre Next.js et Socket.IO sur le même port. `npm run build` puis `npm start` permet aussi ce mode avec un serveur Node persistant. Les modifications de `server.ts` et des services qu’il importe nécessitent un redémarrage du serveur de développement.
 
 Les sorties de développement sont isolées dans `.next-dev` et celles de production dans `.next`. Un build peut ainsi être vérifié sans supprimer les fichiers que le serveur de développement utilise pour rendre ses pages.
 
 Variables : `DATABASE_URL`, `JWT_SECRET`, éventuellement `PORT`, `HOSTNAME` et `APP_ORIGIN` (origine publique exacte, par exemple `https://homefix.example`). Derrière un proxy, configurer `APP_ORIGIN`, le transfert des cookies et la montée de connexion WebSocket sur `/socket.io/`. Utiliser HTTPS pour le GPS et les cookies sécurisés.
 
-Le déploiement actuel attend **un processus Node persistant**. Une plateforme de fonctions serverless seule ne convient pas. Pour plusieurs instances, ajouter un adaptateur Socket.IO partagé, une distribution des événements des routes HTTP et l’affinité des sessions pour le transport polling. La présence actuelle est locale au processus.
+## Déploiement Vercel et Render
+
+Déployer le service Socket.IO Render et l’application Next.js Vercel depuis la racine du même dépôt. Render exécute une instance Node avec le transport WebSocket et le polling. Vercel exécute le build Next.js standard.
+
+| Champ | Render | Vercel |
+| --- | --- | --- |
+| Type | Web Service, Node, Free, une instance | Projet Next.js, Node 24.x |
+| Répertoire racine | Racine du dépôt | Racine du dépôt |
+| Installation | Incluse dans le build | `npm ci --legacy-peer-deps --include=dev` |
+| Build | `npm ci --legacy-peer-deps --include=dev && npm run db:generate` | `npm run db:generate && npm run build` |
+| Démarrage | `npm run start:socket` | Commande par défaut du framework |
+| Vérification de santé | `/health` | Vérification Vercel du déploiement |
+
+| Variable | Plateforme | Valeur |
+| --- | --- | --- |
+| `DATABASE_URL` | Render et Vercel | Même URL Neon poolée avec TLS |
+| `JWT_SECRET` | Vercel | Secret de session existant |
+| `APP_ORIGIN` | Vercel | Origine exacte qui sert l’interface, par exemple `https://homefix.vercel.app` |
+| `CHAT_SOCKET_URL` | Vercel | Origine HTTPS du service Render, par exemple `https://homefix-socket.onrender.com` |
+| `NEXT_PUBLIC_CHAT_SOCKET_URL` | Vercel | Même origine Render, intégrée au build du navigateur |
+| `CHAT_ALLOWED_ORIGINS` | Render | Origines Next.js exactes autorisées, séparées par des virgules |
+| `CHAT_TOKEN_SECRET` | Render et Vercel | Secret de signature commun, aléatoire, au moins 32 caractères |
+| `CHAT_RELAY_SECRET` | Render et Vercel | Autre secret commun et aléatoire, au moins 32 caractères |
+| `NODE_VERSION` | Render | `24.13.0` |
+| `NODE_ENV` | Render | `production` |
+
+Les trois secrets sont distincts. Render fournit `PORT`. Les commandes de build génèrent le client Prisma à partir du schéma existant. Ajouter une origine de prévisualisation seulement si elle doit pouvoir accéder au chat. Les deux processus doivent cibler la même base pour un environnement donné.
+
+Le navigateur échange son cookie de session avec Next.js contre un JWT d’une minute destiné à Socket.IO. Le JWT est transmis dans la négociation Socket.IO. Les photos du chat sont envoyées directement à Render avec un JWT distinct et sont relues en flux depuis l’API privée Next.js. Les routes Next.js relaient leurs événements vers Render par HTTPS authentifié après validation de leurs écritures. Les messages et notifications persistés peuvent être relus après reconnexion si un événement temps réel a été manqué. La présence est conservée en mémoire sur l’unique instance Render.
+
+Pour simuler les deux services localement, utiliser une base de test et deux terminaux. Définir les deux secrets communs, `APP_ORIGIN=http://127.0.0.1:3000`, `CHAT_ALLOWED_ORIGINS=http://127.0.0.1:3000`, `CHAT_SOCKET_URL=http://127.0.0.1:4000` et `NEXT_PUBLIC_CHAT_SOCKET_URL=http://127.0.0.1:4000`. Lancer `npm run dev:web` puis `npm run start:socket`. Renseigner `DIRECTORY_TEST_URL` et `SOCKET_TEST_URL` avec ces deux origines avant `npm run test:chat`.
 
 ## Comportement et confidentialité
 
@@ -32,10 +62,10 @@ Le déploiement actuel attend **un processus Node persistant**. Une plateforme d
 
 ## Validation
 
-Avec le serveur lancé et `.env` configuré :
+Avec le serveur lancé, définir `DATABASE_URL` et `DATABASE_URL_UNPOOLED` vers PostgreSQL de test ainsi que `JWT_SECRET` pour cet environnement :
 
 ```sh
-node --import dotenv/config --import ./tests/helpers/register-ts.mjs --test tests/realtime-chat.integration.test.mjs
+npm run test:chat
 node --import dotenv/config --import ./tests/helpers/register-ts.mjs --test tests/client-workspace.integration.test.mjs tests/directory.integration.test.mjs
 ```
 

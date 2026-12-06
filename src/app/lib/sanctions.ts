@@ -4,7 +4,7 @@ import { prisma } from "./prisma";
 import { audit } from "./admin-audit";
 import { AdminActionError } from "@/lib/admin-validation";
 import { sanctionLabels, sanctionPenalty, validateSanctionRules } from "@/lib/sanctions";
-import { chatServer, userRoom } from "./chat-events";
+import { emitChatEvent } from "./chat-events";
 
 export async function detectSanctions(requestId?: number) {
   const rules = await prisma.sanctionRule.findMany({ where: { enabled: true } });
@@ -70,7 +70,7 @@ export async function decideSanction(id: string, action: string, reason: string,
     const title = `${action === "APPLY" ? "Sanction appliquée" : action === "UPHOLD_APPEAL" ? "Sanction maintenue après contestation" : "Sanction annulée"} · ${sanctionLabels[row.ruleId]} · ${sanctionPenalty(row)} · ${row.request.title} · ${new Intl.DateTimeFormat("fr-TN", { dateStyle: "short", timeZone: "Africa/Tunis" }).format(new Date())} · ${reason}`;
     return tx.clientNotification.create({ data: { userId: row.professionalId, title, type: "SANCTION", href: `/professionnel/${row.amountMillimes ? "revenus" : "avis"}?sanction=${id}` } });
   });
-  if (notification) chatServer()?.to(userRoom(notification.userId)).emit("notification:new", { ...notification, createdAt: notification.createdAt.toISOString() });
+  if (notification) await emitChatEvent(notification.userId, "notification:new", { ...notification, createdAt: notification.createdAt.toISOString() });
   return { ok: true };
 }
 
@@ -86,7 +86,7 @@ export async function appealSanction(id: string, professionalId: number, reason:
     const admins = await tx.user.findMany({ where: { role: "ADMIN", isSuspended: false, notificationEnabled: true }, select: { id: true } });
     return admins.length ? tx.clientNotification.createManyAndReturn({ data: admins.map(admin => ({ userId: admin.id, title: `Contestation de sanction · ${actor.name}`, type: "SANCTION", href: "/admin/sanctions?tab=appeals" })) }) : [];
   });
-  for (const n of result) chatServer()?.to(userRoom(n.userId)).emit("notification:new", { ...n, createdAt: n.createdAt.toISOString() });
+  for (const n of result) await emitChatEvent(n.userId, "notification:new", { ...n, createdAt: n.createdAt.toISOString() });
   return { ok: true };
 }
 

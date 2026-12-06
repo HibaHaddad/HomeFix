@@ -1,5 +1,5 @@
 import { prisma } from "./prisma";
-import { chatServer, userRoom } from "./chat-events";
+import { emitChatEvent } from "./chat-events";
 
 export const messageSelect = { id: true, requestId: true, senderId: true, clientNonce: true, text: true, latitude: true, longitude: true, deliveredAt: true, readAt: true, createdAt: true, attachments: { select: { id: true, name: true, mime: true, size: true } }, quote: { select: { id: true, requestId: true, amountMillimes: true, status: true, validUntil: true, request: { select: { status: true, booking: { select: { status: true, startsAt: true, endsAt: true } } } } } } } as const;
 export async function chatParticipant(userId: number, requestId: number) {
@@ -10,10 +10,10 @@ export async function chatParticipant(userId: number, requestId: number) {
   if (!record || record.conversationId) throw new Error("Conversation introuvable.");
   return { actor, record, peerId: record.clientId === userId ? record.professionalId : record.clientId };
 }
-async function broadcastMessage(messageId: number, event: string) {
+async function broadcastMessage(messageId: number, event: "chat:message" | "chat:message-updated") {
   const message = await prisma.chatMessage.findUniqueOrThrow({ where: { id: messageId }, select: messageSelect });
   const thread = await prisma.serviceRequest.findUniqueOrThrow({ where: { id: message.requestId }, select: { clientId: true, professionalId: true } });
-  chatServer()?.to([userRoom(thread.clientId), userRoom(thread.professionalId)]).emit(event, JSON.parse(JSON.stringify(message)));
+  await emitChatEvent([thread.clientId, thread.professionalId], event, message);
   return message;
 }
 export const publishMessage = (messageId: number) => broadcastMessage(messageId, "chat:message");
@@ -49,5 +49,5 @@ export async function receipt(userId: number, requestId: number, ids: number[], 
   await prisma.chatMessage.updateMany({ where: { ...where, deliveredAt: null }, data: { deliveredAt: now } });
   if (read) await prisma.chatMessage.updateMany({ where: { ...where, readAt: null }, data: { readAt: now } });
   const updated = await prisma.chatMessage.findMany({ where, select: { id: true, deliveredAt: true, readAt: true } });
-  chatServer()?.to([userRoom(record.clientId), userRoom(record.professionalId)]).emit("chat:receipts", { requestId, messages: updated });
+  await emitChatEvent([record.clientId, record.professionalId], "chat:receipts", { requestId, messages: updated });
 }

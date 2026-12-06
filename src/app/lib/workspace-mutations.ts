@@ -10,7 +10,7 @@ import { availableSlot, occupiedBookingStatuses } from "./booking-flow";
 import { publishMessage, publishMessageUpdate } from "./chat-service";
 import { availabilityHours, HOUR_MS, splitHours } from "@/lib/availability";
 import { bookingRangeLabel } from "@/lib/booking-message";
-import { chatServer, userRoom } from "./chat-events";
+import { publishChatEvents } from "./chat-events";
 import { interventionStatusMessages } from "@/lib/intervention-status-message";
 import { storeClientComplaint } from "./client-complaints";
 import { SupportComplaintError } from "@/lib/support-complaints";
@@ -379,8 +379,14 @@ async function mutateOnce(actor: Actor, body: Record<string, unknown>) {
   }
   await Promise.all(messagesToPublish.map(publishMessage));
   await Promise.all([...messagesToRefresh].map(publishMessageUpdate));
-  for (const update of interventionUpdates) chatServer()?.to([userRoom(update.clientId), userRoom(update.professionalId)]).emit("intervention:updated", { requestId: update.requestId, status: update.status });
-  for (const notification of notificationsToPublish) chatServer()?.to(userRoom(notification.userId)).emit("notification:new", { id: notification.id, title: notification.title, href: notification.href, type: notification.type, createdAt: notification.createdAt.toISOString() });
+  await publishChatEvents([
+    ...interventionUpdates.map(({ clientId, professionalId, requestId, status }) => ({
+      userIds: [clientId, professionalId], event: "intervention:updated" as const, payload: { requestId, status },
+    })),
+    ...notificationsToPublish.map(({ userId, createdAt, ...notification }) => ({
+      userIds: [userId], event: "notification:new" as const, payload: { ...notification, createdAt: createdAt.toISOString() },
+    })),
+  ]);
   if (["intervention.status", "booking.reject", "booking.cancel", "complaint.create"].includes(action) && body.requestId) {
     try { await detectSanctions(id(body.requestId)); } catch (error) { console.error("Sanction detection deferred", error instanceof Error ? error.name : "Unknown"); }
   }

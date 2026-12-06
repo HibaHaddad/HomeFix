@@ -27,18 +27,23 @@ export async function createSession(userId: number) {
     maxAge: MAX_AGE,
   });
 }
-export async function getSession():
-  Promise<{ userId: number } | null> {
+export async function getSessionClaims() {
   const store = await cookies();
   const token = store.get(COOKIE_NAME)?.value;
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, secret, { algorithms: ["HS256"] });
     if (typeof payload.userId !== "number" || !Number.isSafeInteger(payload.userId) || payload.userId < 1 || payload.userId > 2147483647) return null;
-    return { userId: payload.userId };
+    if (typeof payload.exp !== "number") return null;
+    return { userId: payload.userId, expiresAt: payload.exp };
   } catch {
     return null; // token invalide ou expiré
   }
+}
+
+export async function getSession(): Promise<{ userId: number } | null> {
+  const claims = await getSessionClaims();
+  return claims && { userId: claims.userId };
 }
  
 export async function destroySession() {

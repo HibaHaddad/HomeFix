@@ -1,7 +1,7 @@
 import { requireAdmin } from "@/app/lib/admin-access";
 import { adminUsersErrorResponse } from "@/app/lib/admin-users";
 import { prisma } from "@/app/lib/prisma";
-import { chatServer, userRoom } from "@/app/lib/chat-events";
+import { publishChatEvents } from "@/app/lib/chat-events";
 import { hasAllowedRequestOrigin } from "@/lib/request-origin";
 import { audit } from "@/app/lib/admin-audit";
 
@@ -58,6 +58,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   }
   if (result.count !== 1) return Response.json({ error: "Le compte a changé pendant cette opération. Actualisez la page." }, { status: 409 });
 
-  if (suspending) chatServer()?.in(userRoom(userId)).disconnectSockets(true);
+  if (suspending) await publishChatEvents([{ userIds: [userId], event: "disconnect" }]);
   return Response.json({ id: userId, isSuspended: suspending, suspensionUpdatedAt: new Date().toISOString() });
 }
