@@ -34,7 +34,7 @@ Pour démarrer FastAPI, suivre l’étape 6 ci-dessous.
 | `data/` | Sources publiques mises en cache, partitions, rapport et fichiers d’annotation. Le contenu est ignoré par Git. |
 | `training/` | Scripts de préparation, exemples fictifs et modèle de journal d’annotation. |
 | `preprocessing.py` | Nettoyage réutilisable des commentaires en français, en tunisien écrit en arabe et en Arabizi. |
-| `models/` | Pipeline entraîné et rapport de performances. Le contenu est ignoré par Git. |
+| `models/` | Pipelines et rapports locaux. Le déploiement utilise les deux artefacts V4 versionnés dans Git. |
 | `requirements.txt` | Dépendances Python installées dans l’environnement virtuel. |
 
 ## Étape 2 · Préparer le corpus
@@ -185,6 +185,16 @@ Après avoir enregistré `.env`, démarrer le service :
 | `TOXIC_REVIEWS_MODEL_CONFIG` | Chemin optionnel de `decision.json`. Le défaut est `models/v4/decision.json`. Le chemin du pipeline est résolu depuis ce fichier et son empreinte est vérifiée au démarrage. |
 
 La V4 référence le pipeline Joblib sauvegardé à l’étape précédente. Les dépendances Joblib et scikit-learn sont fixées aux versions utilisées pour cet artefact. Chaque processus charge le pipeline une fois au démarrage, puis passe le texte brut à son `predict_proba`, qui applique le prétraitement du pipeline. Utiliser la configuration et le fichier Joblib locaux de confiance.
+
+### Déployer sur Render
+
+Dans le service Python, régler le répertoire racine sur `ml-service/toxic_reviews` et la variable `PYTHON_VERSION` sur `3.12.10`.
+
+- Build Command `pip install -r requirements.txt`
+- Start Command `uvicorn api.main:app --host 0.0.0.0 --port $PORT --workers 1`
+- Health Check Path `/health`
+
+La branche déployée doit contenir `models/v4/decision.json` et `models/v3/toxicity_pipeline.joblib`. La configuration V4 référence ce pipeline et vérifie son empreinte SHA-256 au démarrage.
 
 ### Tester depuis Swagger
 

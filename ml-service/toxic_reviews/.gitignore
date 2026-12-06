@@ -4,5 +4,11 @@ __pycache__/
 !/data/.gitkeep
 /models/*
 !/models/.gitkeep
+!/models/v3/
+/models/v3/*
+!/models/v3/toxicity_pipeline.joblib
+!/models/v4/
+/models/v4/*
+!/models/v4/decision.json
 !/.env.example
 .env.migration-test
