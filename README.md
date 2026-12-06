@@ -19,6 +19,18 @@ npm run db:migrate
 npm run db:generate
 ```
 
+For Neon, run `neon deploy` from the linked project to pull `DATABASE_URL` and
+`DATABASE_URL_UNPOOLED` into the local environment file. The app uses the pooled
+URL for queries, and Prisma CLI uses the direct URL for migrations. The existing
+local PostgreSQL workflow uses `DATABASE_URL` for both when the direct URL is absent.
+
+```bash
+npx prisma migrate deploy
+npm run db:generate
+npm run build
+npm start
+```
+
 First, run the development server:
 
 ```bash

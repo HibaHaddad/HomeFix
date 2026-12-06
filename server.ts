@@ -1,19 +1,20 @@
-import "dotenv/config";
 import { loadEnvConfig, updateInitialEnv } from "@next/env";
 import { createServer } from "node:http";
 import next from "next";
 import { Server } from "socket.io";
 import { jwtVerify } from "jose";
-import { prisma } from "./src/app/lib/prisma";
 import { setChatServer, userRoom } from "./src/app/lib/chat-events";
-import { chatParticipant, receipt, sendChatMessage } from "./src/app/lib/chat-service";
-import { signedContractVersion } from "./src/app/lib/contract-access";
 
 async function main() {
   const dev = !process.argv.includes("--production");
   Object.assign(process.env, { NODE_ENV: dev ? "development" : "production" });
   loadEnvConfig(process.cwd(), dev);
   if (!process.env.JWT_SECRET) throw new Error("JWT_SECRET is not set");
+  const [{ prisma }, { chatParticipant, receipt, sendChatMessage }, { signedContractVersion }] = await Promise.all([
+    import("./src/app/lib/prisma"),
+    import("./src/app/lib/chat-service"),
+    import("./src/app/lib/contract-access"),
+  ]);
   const secret = new TextEncoder().encode(process.env.JWT_SECRET);
   const hostname = process.env.HOSTNAME || "0.0.0.0";
   const port = Number(process.env.PORT || 3000);

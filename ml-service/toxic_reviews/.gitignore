@@ -5,3 +5,4 @@ __pycache__/
 /models/*
 !/models/.gitkeep
 !/.env.example
+.env.migration-test

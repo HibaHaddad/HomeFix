@@ -52,4 +52,7 @@ next-env.d.ts
 # Database backups
 *.dump
 *.backup
+/.migration-audit/migrate-data.sql
+/.migration-audit/migrate-production.sql
 /prisma/dev.db
+.neon
