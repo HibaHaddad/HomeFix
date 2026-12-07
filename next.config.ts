@@ -5,6 +5,8 @@ export default function nextConfig(phase: string): NextConfig {
   return {
     reactCompiler: true,
     outputFileTracingIncludes: {
+      // Prisma resolves its native engine at runtime from the generated client directory.
+      "/*": ["./src/generated/prisma/*query_engine-*.node"],
       "/api/client/factures/*/pdf": ["./assets/fonts/*.ttf"],
       "/api/professionnel/paiements/*/recu": ["./assets/fonts/*.ttf"],
       "/api/professionnel/contrats/signature": ["./assets/fonts/*.ttf"],

@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "tsx server.ts",
-    "build": "next build",
+    "build": "npm run db:generate && next build",
     "start": "tsx server.ts --production",
     "start:socket": "tsx socket-server.ts",
     "dev:web": "next dev",
