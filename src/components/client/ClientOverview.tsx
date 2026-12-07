@@ -73,7 +73,7 @@ function ActiveIntervention({ item }: { item: NonNullable<OverviewData["interven
 function SpendingChart({ months }: { months: OverviewData["months"] }) {
   const max = Math.max(...months.map(month => month.amount), 0);
   return <figure className={styles.chart}>
-    <figcaption>Montants réglés, après remboursements · Stripe en mode test</figcaption>
+    <figcaption>Montants réglés, après remboursements</figcaption>
     <ol className={styles.chartMonths}>
       {months.map(({ from, amount }, index) => <li key={from.toISOString()}>
         <div className={styles.plot} aria-hidden="true"><i className={index === months.length - 1 ? styles.currentBar : undefined} style={{ height: `${max ? amount / max * 100 : 0}%` }}/></div>
@@ -93,7 +93,7 @@ export default async function ClientOverview({ clientId, name }: { clientId: num
     { title: "Interventions en cours", value: data.activeCount, href: "demandes", icon: Wrench, tone: styles.mint },
     { title: "Prochains rendez-vous", value: data.appointmentCount, href: "reservations", icon: CalendarDays, tone: styles.sand },
     { title: "Devis en attente", value: data.quoteCount, href: "devis", icon: FileText, tone: styles.peach },
-    { title: "Dépenses du mois", value: money(data.months[5].amount), href: "paiements", icon: CreditCard, tone: styles.mint, note: "Stripe en mode test" },
+    { title: "Dépenses du mois", value: money(data.months[5].amount), href: "paiements", icon: CreditCard, tone: styles.mint },
   ];
   const actions = [
     quote && { label: "Devis à examiner", icon: FileText, count: data.quoteCount, detail: `${quote.request.title} · ${money(quote.amountMillimes)}`, href: `${base}/devis?demande=${quote.request.id}#devis-${quote.id}` },
@@ -111,9 +111,9 @@ export default async function ClientOverview({ clientId, name }: { clientId: num
     </header>
 
     <section className={styles.kpis} aria-label="Votre activité en chiffres">
-      {stats.map(({ title, value, href, icon: Icon, tone, note }) => <Link className={`${styles.kpi} ${tone}`} href={`${base}/${href}`} key={href}>
+      {stats.map(({ title, value, href, icon: Icon, tone }) => <Link className={`${styles.kpi} ${tone}`} href={`${base}/${href}`} key={href}>
         <span className={styles.kpiTop}><span className={styles.kpiIcon}><Icon size={19} aria-hidden="true"/></span><ArrowUpRight size={15} aria-hidden="true"/></span>
-        <span className={styles.kpiLabel}>{title}</span><strong>{value}</strong>{note && <small>{note}</small>}
+        <span className={styles.kpiLabel}>{title}</span><strong>{value}</strong>
       </Link>)}
     </section>
 
