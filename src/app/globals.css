@@ -1,5 +1,26 @@
 @import "tailwindcss" source("../");
 
+/* Shared brand colours for the workspaces. Each route keeps its existing status colours. */
+:root {
+  --hf-brand-deep: #081827;
+  --hf-brand-navy: #101f36;
+  --hf-brand-secondary: #203b59;
+  --hf-brand-copper: #c17b56;
+  --hf-brand-copper-light: #e9a374;
+  --hf-brand-accent: #904722;
+  --hf-brand-cream: #f7f4ee;
+  --hf-brand-paper: #fffcf8;
+  --hf-brand-slate: #526174;
+  --hf-brand-line: #e6ded5;
+  --hf-brand-tint: #e8eff6;
+  --hf-brand-soft: #f3f6fa;
+  --hf-brand-warm-soft: #f7ece2;
+  --hf-brand-warm-edge: #eacfbf;
+  --hf-brand-on-navy: #dbe5f0;
+  --hf-brand-on-navy-muted: #bacbde;
+  --hf-brand-muted: #637084;
+}
+
 :root{--ivory:#F8F7F2;--green:#167C68;--forest:#164E42;--sage:#E5F2EB;--peach:#FFB86B;--ink:#1e302a;--muted:#738078;--line:#e8ebe4;--white:#fff}
 @theme inline{--color-background:var(--ivory);--color-foreground:var(--ink);--font-sans:var(--font-geist-sans);--font-mono:var(--font-geist-mono)}
 /* Override page-specific focus outlines, including native select focus. */

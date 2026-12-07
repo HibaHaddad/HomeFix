@@ -1,8 +1,11 @@
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import AuthForm from "@/components/AuthForm";
-import AuthLayout from "@/components/AuthLayout";
+import HomeBrand from "@/components/HomeBrand";
 import { activeServiceCategories } from "@/app/lib/service-categories";
+import { manrope, playfair } from "../homefix-fonts";
+import login from "../login/LoginPage.module.css";
+import styles from "./RegisterPage.module.css";
 
 export const dynamic = "force-dynamic";
 
@@ -10,22 +13,25 @@ export default async function RegisterPage() {
   const categories = await activeServiceCategories();
 
   return (
-    <AuthLayout
-      variant="register"
-      accountLink={<p className="auth-switch">Déjà membre ? <Link href="/login">Se connecter <ArrowUpRight size={15} aria-hidden="true" /></Link></p>}
-      footer={<><span>Fait avec soin en Tunisie</span><span>Vos informations restent protégées</span></>}
-      intro={(
-        <div className="auth-intro">
-          <p className="hf-kicker"><span />Bienvenue chez HomeFix</p>
-          <h1 id="auth-title">Un coup de main <em>commence ici.</em></h1>
-          <p>Créez votre compte et retrouvez les bons services pour votre maison, en toute confiance.</p>
-        </div>
-      )}
-    >
-      <section className="register-card" aria-labelledby="register-heading">
-        <div className="register-card-heading"><h2 id="register-heading">Créer votre compte</h2><p>Quelques étapes simples pour commencer.</p></div>
-        <AuthForm mode="register" categories={categories} />
-      </section>
-    </AuthLayout>
+    <div className={`${login.page} ${styles.root} ${manrope.variable} ${playfair.variable}`}>
+      <header className={`${login.shell} ${login.header} ${styles.header}`}>
+        <HomeBrand />
+        <Link href="/" className={login.back}><ArrowLeft size={16} aria-hidden="true" /> Retour à l’accueil</Link>
+        <p className={styles.member}>Déjà membre&nbsp;? <Link href="/login">Se connecter <ArrowUpRight size={15} aria-hidden="true" /></Link></p>
+      </header>
+      <main className={`${login.shell} ${login.viewport} ${styles.grid}`}>
+        <AuthForm mode="register" categories={categories}>
+          <div className={styles.intro}>
+            <p className={login.kicker}>Bienvenue chez HomeFix</p>
+            <h1 id="auth-title">Un coup de main <em>commence ici.</em></h1>
+            <p className={styles.description}>Créez votre compte pour trouver un professionnel de confiance ou proposer vos services.</p>
+          </div>
+        </AuthForm>
+      </main>
+      <footer className={`${login.shell} ${login.footer} ${styles.footer}`}>
+        <span>© {new Date().getFullYear()} HomeFix TN</span>
+        <span>Fait avec soin en Tunisie</span>
+      </footer>
+    </div>
   );
 }

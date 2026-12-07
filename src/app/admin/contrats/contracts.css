@@ -3,10 +3,10 @@
 .contract-editor .admin-button { justify-self: start; }
 .contract-editor textarea { resize: vertical; }
 .contract-versions { display: flex; flex-wrap: wrap; gap: 8px; }
-.contract-versions a { display: grid; gap: 4px; padding: 9px 13px; border: 1px solid #dce7dd; border-radius: 10px; background: #fafbf5; color: #275b47; font-size: 13px; }
-.contract-versions a[aria-current="page"] { border-color: #2a785c; background: #e6f1e7; }
+.contract-versions a { display: grid; gap: 4px; padding: 9px 13px; border: 1px solid var(--hf-brand-line); border-radius: 10px; background: var(--hf-brand-paper); color: var(--hf-brand-navy); font-size: 13px; }
+.contract-versions a[aria-current="page"] { border-color: var(--hf-brand-secondary); background: var(--hf-brand-warm-soft); }
 .contract-version-details { margin-top: 15px; font-size: 13px; }
-.contract-version-details summary { cursor: pointer; color: #245f4c; font-weight: 650; }
+.contract-version-details summary { cursor: pointer; color: var(--hf-brand-navy); font-weight: 650; }
 .contract-version-details ul { padding-left: 19px; list-style: disc; line-height: 1.6; }
 .admin-contracts .aw-panel { margin-bottom: 12px; }
 .contract-pdf-link { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }

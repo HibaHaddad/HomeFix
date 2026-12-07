@@ -2,20 +2,20 @@
   display: grid;
   gap: 14px;
   padding: 18px;
-  border: 1px solid #d7e2dc;
+  border: 1px solid var(--hf-brand-line);
   border-radius: 14px;
-  background: #fff;
+  background: var(--hf-brand-paper);
   min-width: 0;
 }
 
 .container > strong {
-  color: #174b40;
+  color: var(--hf-brand-navy);
   font-size: 15px;
   font-weight: 650;
 }
 
 .container > small {
-  color: #64766e;
+  color: var(--hf-brand-secondary);
   font-size: 13px;
   line-height: 1.6;
 }
@@ -39,7 +39,7 @@
 }
 
 .field > span {
-  color: #29483e;
+  color: var(--hf-brand-navy);
   font-size: 13px;
   font-weight: 600;
 }
@@ -51,22 +51,22 @@
   min-width: 0;
   min-height: 44px;
   padding: 10px 12px;
-  border: 1px solid #d2dfd8;
+  border: 1px solid var(--hf-brand-warm-edge);
   border-radius: 9px;
-  background: #fff;
-  color: #203e35;
+  background: var(--hf-brand-paper);
+  color: var(--hf-brand-navy);
   font: inherit;
   outline: none;
   transition: border-color 150ms, box-shadow 150ms;
 }
 
 .field > input:focus {
-  border-color: #167b68;
-  box-shadow: 0 0 0 3px rgba(22, 123, 104, 0.12);
+  border-color: var(--hf-brand-accent);
+  box-shadow: 0 0 0 3px rgba(16, 31, 54, 0.12);
 }
 
 .field > input:disabled {
-  background: #f3f6f4;
+  background: var(--hf-brand-paper);
   cursor: not-allowed;
   opacity: 0.75;
 }

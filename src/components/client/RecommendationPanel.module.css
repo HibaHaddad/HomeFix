@@ -2,7 +2,7 @@
   margin: 24px 0;
   border: 1px solid #dbe4ee;
   border-radius: 18px;
-  background: #fff;
+  background: var(--hf-brand-paper);
   overflow: hidden;
 }
 
@@ -84,7 +84,7 @@
   padding: 10px 12px;
   border: 1px solid #cbd5e1;
   border-radius: 10px;
-  background: #fff;
+  background: var(--hf-brand-paper);
   color: #172b4d;
   font: inherit;
 }
@@ -153,25 +153,25 @@
 
 /* HomeFix recommendation integration */
 .headingIcon {
-  background: #e8f3ee;
-  color: #167b68;
+  background: var(--hf-brand-soft);
+  color: var(--hf-brand-secondary);
 }
 
 .headingText strong {
-  color: #174b40;
+  color: var(--hf-brand-navy);
 }
 
 .description {
-  color: #64766e;
+  color: var(--hf-brand-secondary);
   line-height: 1.65;
 }
 
 .resultHeader {
-  background: #edf5f0;
-  color: #174b40;
+  background: var(--hf-brand-soft);
+  color: var(--hf-brand-navy);
 }
 
 .personalized {
-  color: #167b68;
+  color: var(--hf-brand-secondary);
   font-weight: 600;
 }

@@ -1,0 +1,312 @@
+.root {
+  --field: #142a42;
+  --border: #65778d;
+  background: radial-gradient(ellipse at 79% 24%, #244461 0%, #14283f 30%, transparent 64%),
+    radial-gradient(ellipse at 90% 88%, #7a4a3437, transparent 44%), var(--deep);
+}
+
+.root .header { flex-wrap: wrap; column-gap: clamp(12px, 3vw, 41px); }
+.header > a:nth-child(2) { margin-inline-end: auto; }
+.member { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; color: var(--muted); font-size: .79rem; }
+.member a {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 44px;
+  color: var(--light-copper); font-weight: 800; white-space: nowrap;
+  text-underline-offset: 4px;
+}
+.member a:hover { text-decoration: underline; }
+.grid {
+  display: grid; align-items: start;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: clamp(26px, 5vw, 72px);
+  padding-block: var(--grid-padding);
+}
+
+.journey { min-width: 0; }
+.intro { margin-bottom: clamp(17px, 2vw, 26px); }
+.intro h1, .sceneTitle, .card legend, .card :global(.register-pending) h2 {
+  font-family: var(--home-serif), Georgia, serif;
+  font-weight: 520;
+  letter-spacing: -.045em;
+  line-height: 1.07;
+}
+.intro h1 { font-size: clamp(36px, 4.25vw, 64px); }
+.intro h1 em, .sceneTitle em { display: block; color: var(--light-copper); }
+.root .description { margin-top: 10px; max-width: 56ch; color: var(--muted); font-size: .9rem; line-height: 1.6; }
+.card {
+  min-width: 0; padding: clamp(17px, 2.1vw, 28px);
+  border: 1px solid #9b9fab4d; border-radius: 17px;
+  background: linear-gradient(145deg, #182d45, #112438 70%);
+  box-shadow: 0 22px 49px #08182752;
+}
+.card :global(.register-form) { display: grid; gap: 16px; }
+.card :global(.register-progress) {
+  min-width: 0; padding-bottom: 15px; border-bottom: 1px solid #aab8c931;
+}
+.card :global(.register-progress-top) {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline;
+  gap: 2px 12px; margin-bottom: 13px; color: var(--muted); font-size: .74rem;
+}
+.card :global(.register-progress-top) strong { color: var(--white); font-weight: 800; }
+.card :global(.register-progress-top) > span { color: var(--light-copper); text-transform: uppercase; letter-spacing: .1em; font-weight: 840; }
+.card :global(.register-progress-track) {
+  position: relative; isolation: isolate; margin: 0; padding: 0; list-style: none;
+  display: grid; grid-template-columns: repeat(var(--register-steps), minmax(0, 1fr));
+}
+.card :global(.register-progress-track)::before, .card :global(.register-progress-track)::after {
+  content: ""; position: absolute; z-index: -1; top: 16px; height: 2px;
+  inset-inline-start: calc(50% / var(--register-steps));
+}
+.card :global(.register-progress-track)::before { inset-inline-end: calc(50% / var(--register-steps)); background: #8198b25e; }
+.card :global(.register-progress-track)::after {
+  width: calc((100% - 100% / var(--register-steps)) * var(--register-progress));
+  background: linear-gradient(90deg, var(--copper), var(--light-copper));
+  transition: width .35s cubic-bezier(.2,.72,.25,1);
+}
+.card :global(.register-progress-track) li { display: flex; min-width: 0; flex-direction: column; align-items: center; gap: 6px; padding-inline: 2px; text-align: center; }
+.card :global(.register-progress-marker) {
+  display: grid; place-items: center; width: 34px; height: 34px;
+  border-radius: 50%; border: 1px solid #7e91a8; color: #c7d6e4; background: #1c314a;
+  font-size: .75rem; font-weight: 850;
+  transition: border-color .25s, background .25s, box-shadow .25s, color .25s;
+}
+.card [aria-current="step"] :global(.register-progress-marker) {
+  border-color: var(--light-copper); background: var(--light-copper); color: var(--deep); box-shadow: 0 0 0 3px #e9a37436;
+}
+.card :global(.is-done) :global(.register-progress-marker) { border-color: var(--copper); color: var(--light-copper); background: #28344a; }
+.card :global(.register-progress-label), .card :global(.register-progress-label-short) {
+  font-size: clamp(.65rem, .81vw, .75rem); line-height: 1.2; font-weight: 700; overflow-wrap: anywhere; color: var(--muted);
+}
+.card [aria-current="step"] :is(:global(.register-progress-label), :global(.register-progress-label-short)) { color: var(--light-copper); }
+.card :global(.register-progress-label-short) { display: none; }
+
+.card :global(.register-step-panel) { min-width: 0; border: 0; padding: 0; margin: 0; }
+.card :global(.register-step-panel)[hidden] { display: none; }
+.card legend { max-width: 100%; padding: 0; font-size: clamp(23px, 2.5vw, 34px); }
+.card legend > span { scroll-margin-top: 16px; }
+.root .card :global(.register-step-copy) { margin-top: 5px; color: var(--muted); font-size: .86rem; line-height: 1.5; }
+.card :is(:global(.register-role-options), :global(.register-fields-grid), :global(.register-summary-list)) {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; margin: 14px 0 0;
+}
+.card :global(.register-role-option) {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; align-items: center;
+  gap: 9px; min-height: 134px; padding: 14px; text-align: left;
+  border: 1px solid #65798f; border-radius: 12px;
+  background: linear-gradient(135deg, #203b59, #172c44); color: var(--white);
+  transition: background .23s, border-color .23s, transform .23s, box-shadow .23s;
+}
+.card :global(.register-role-option):hover { border-color: var(--light-copper); background: #233d59; transform: translateY(-2px); }
+.card :global(.register-role-option)[aria-pressed="true"] {
+  border-color: var(--light-copper); background: linear-gradient(135deg, #384459, var(--field)); box-shadow: 0 0 0 1px #e9a37462, 0 8px 22px #08182729;
+}
+.card :global(.register-role-icon) {
+  display: grid; grid-column: 1; grid-row: 1; width: 39px; height: 39px; place-items: center;
+  border: 1px solid #c17b5673; border-radius: 10px; color: var(--light-copper); background: #101f36aa;
+}
+.card :global(.register-role-option) > span:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+.card :global(.register-role-option) :is(strong, small) { display: block; }
+.card :global(.register-role-option) strong { font-size: .94rem; line-height: 1.3; font-weight: 830; }
+.card :global(.register-role-option) small { margin-top: 3px; color: #c5d1df; font-size: .76rem; line-height: 1.45; }
+.card :global(.register-role-radio) {
+  grid-column: 2; grid-row: 1; align-self: start; place-items: center; display: grid; width: 18px; height: 18px;
+  border: 1px solid #9aaabe; border-radius: 50%; background: var(--deep);
+}
+.card :global(.register-role-option)[aria-pressed="true"] :global(.register-role-radio) { border-color: var(--light-copper); }
+.card :global(.register-role-option)[aria-pressed="true"] :global(.register-role-radio)::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--light-copper); animation: selected .22s ease-out; }
+
+.card :global(.register-field) { display: grid; align-content: start; min-width: 0; gap: 5px; }
+.card :global(.register-field) > span:first-child { display: flex; flex-wrap: wrap; align-items: center; gap: 0 5px; font-size: .75rem; font-weight: 800; }
+.card :global(.register-field) > span:first-child svg { margin-right: 2px; color: var(--light-copper); }
+.card :global(.register-field-full) { grid-column: 1 / -1; }
+.card i { color: var(--light-copper); font-style: normal; }
+.card :is(
+  :global(.register-field) > input, :global(.register-field) > select, :global(.register-field) > textarea,
+  :global(.register-phone-wrap), :global(.register-password-wrap), :global(.register-file-picker)
+) {
+  width: 100%; min-width: 0; min-height: 46px; border: 1px solid var(--border); border-radius: 9px;
+  background: var(--field); color: var(--white); transition: box-shadow .2s, border-color .2s;
+}
+.card :is(input:not([type=checkbox],[type=file]), select, textarea) {
+  padding: 8px 11px; color: var(--white); font: 650 1rem/1.4 var(--home-sans), Arial, sans-serif;
+}
+.card :is(select, textarea) { background-color: var(--field); }
+.card select { padding-right: 25px; }
+.card textarea { resize: vertical; }
+.card :is(input, textarea)::placeholder { color: var(--muted); font-size: .84rem; font-weight: 620; }
+.card input:is(:autofill, :-webkit-autofill) { -webkit-text-fill-color: var(--white); box-shadow: 0 0 0 65px var(--field) inset; }
+.card :is(:global(.register-phone-wrap), :global(.register-password-wrap), :global(.register-file-picker)) { display: flex; align-items: center; }
+.card :is(:global(.register-phone-wrap), :global(.register-password-wrap)) input { width: 100%; min-width: 0; align-self: stretch; flex: 1; border: 0; border-radius: inherit; background: transparent; }
+.card :global(.register-phone-wrap) > span {
+  display: flex; align-items: center; align-self: stretch; padding-inline: 10px; border-right: 1px solid #9b9fab4d;
+  border-radius: 8px 0 0 8px; background: #1b344d; color: var(--light-copper); font-weight: 800;
+}
+.card :is(:global(.register-phone-wrap), :global(.register-password-wrap), :global(.register-file-picker)):focus-within { border-color: var(--light-copper); box-shadow: 0 0 0 3px #e9a37433; }
+.root .card :is(:global(.register-phone-wrap), :global(.register-password-wrap)) > input:focus-visible { outline: none !important; }
+.card :global(.register-password-toggle) { display: grid; place-items: center; width: 44px; height: 44px; flex: 0 0 44px; border-radius: 8px; color: #cfdce9; }
+.root .card :global(.register-password-toggle):focus-visible { outline-offset: -3px; }
+.card :global(.register-password-toggle):hover, .card :global(.register-password-toggle)[aria-pressed="true"] { background: #e9a3741f; color: var(--light-copper); }
+.card :is(
+  :global(.register-field) > input:user-invalid, :global(.register-field) > select:user-invalid,
+  :global(.register-phone-wrap):has(input:user-invalid), :global(.register-password-wrap):has(input:user-invalid)
+) { border-color: #eda08f; }
+
+.root .card :is(:global(.register-role-footnote), :global(.register-field-hint), :global(.register-security-note), :global(.register-summary-note), :global(.register-required-note)) {
+  color: var(--muted); font-size: .77rem; line-height: 1.5;
+}
+.root .card :is(:global(.register-role-footnote), :global(.register-field-hint), :global(.register-security-note), :global(.register-summary-note)) { margin-top: 10px; }
+.card :global(.register-field) :global(.register-field-hint) { margin-top: 0; }
+.card :is(:global(.register-role-footnote), :global(.register-review-note), :global(.register-security-note), :global(.register-summary-note)) > span { margin-right: 4px; color: var(--light-copper); }
+.card :is(:global(.register-back), :global(.register-location-button)) {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 8px 12px;
+  border: 1px solid #778ca2; border-radius: 9px; color: var(--white); background: #223952; font-size: .82rem; font-weight: 770;
+  transition: border-color .2s, background .2s;
+}
+.card :is(:global(.register-back), :global(.register-location-button)):hover:not(:disabled) { border-color: var(--light-copper); background: #34465b; }
+.card :global(.register-location-button) { margin-top: 11px; }
+.card :global(.register-location-button) svg { color: var(--light-copper); }
+.card :global(.register-location-button):disabled { cursor: wait; opacity: .8; }
+.card :global(.register-file-picker) { position: relative; gap: 9px; padding: 5px; cursor: pointer; }
+.card :global(.register-file-button) { flex: none; padding: 7px 8px; border-radius: 5px; background: #304963; color: var(--white); font-size: .75rem; font-weight: 810; }
+.card :global(.register-file-name) { min-width: 0; color: var(--muted); font-size: .76rem; overflow-wrap: anywhere; }
+.card :is(:global(.register-file-input), :global(.register-terms) input) { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+.card :global(.register-terms) {
+  display: flex; position: relative; align-items: flex-start; gap: 8px; margin-top: 12px; min-height: 44px;
+  align-content: center; padding-block: 4px; font-size: .8rem; line-height: 1.5; cursor: pointer;
+}
+.card :global(.register-terms-check) { display: grid; place-items: center; width: 17px; height: 17px; flex: 0 0 17px; margin-top: 2px; border: 1px solid #9aacc1; border-radius: 4px; background: var(--field); }
+.card :global(.register-terms) input:checked + :global(.register-terms-check) { border-color: var(--light-copper); background: var(--light-copper); }
+.card :global(.register-terms) input:checked + :global(.register-terms-check)::after { content: ""; width: 8px; height: 5px; transform: translateY(-1px) rotate(-45deg); border-bottom: 1.5px solid var(--deep); border-left: 1.5px solid var(--deep); }
+.card :global(.register-terms) input:focus-visible + :global(.register-terms-check) { outline: 2px solid var(--light-copper); outline-offset: 3px; }
+.card :is(:global(.register-terms), :global(.register-field-hint)) a { color: var(--light-copper); text-decoration: underline; text-underline-offset: 3px; }
+.root .card :is(:global(.register-review-note), :global(.register-location-message), :global(.register-error)) {
+  padding: 9px 11px; border: 1px solid #c17b5680; border-radius: 9px; color: #ffe5d6;
+  background: #75402d35; font-size: .81rem; line-height: 1.5; overflow-wrap: anywhere;
+}
+.root .card :is(:global(.register-review-note), :global(.register-location-message)) { margin-top: 11px; }
+.root .card :global(.register-error) { display: flex; align-items: flex-start; gap: 7px; border-color: #d28d7c; background: #713c3b45; }
+.card :global(.register-error) svg { margin-top: 2px; color: #ffb6a8; }
+
+.card :global(.register-summary-list) { border: 1px solid #9b9fab4d; padding: 12px; border-radius: 10px; background: var(--field); }
+.card :global(.register-summary-list) > div { min-width: 0; padding: 6px 8px; border-left: 1px solid #c17b5680; }
+.card :global(.register-summary-list) dt { color: var(--muted); font-size: .73rem; font-weight: 750; }
+.card :global(.register-summary-list) dd { margin: 2px 0 0; color: var(--white); font-size: .86rem; font-weight: 680; white-space: pre-wrap; overflow-wrap: anywhere; }
+.card :global(.register-wizard-actions) { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 9px; border-top: 1px solid #aab8c930; padding-top: 13px; }
+.card :global(.register-wizard-actions) button:only-of-type, .card :global(.register-wizard-actions) button[type=submit] { margin-inline-start: auto; }
+.root .card :global(.register-required-note) { text-align: end; margin-top: -7px; }
+.card:has(:is(:global(.register-step-panel)[data-step="1"], :global(.register-summary-panel)):not([hidden])) :global(.register-required-note) { display: none; }
+.card :global(.register-pending) { display: grid; gap: 10px; font-size: .89rem; line-height: 1.55; color: var(--muted); }
+.card :global(.register-pending) h2 { margin: 0; font-size: clamp(26px, 3vw, 37px); color: var(--white); }
+.card :global(.register-pending-icon) { display: grid; width: 41px; height: 41px; place-items: center; color: var(--deep); background: var(--light-copper); border-radius: 10px; }
+.card :global(.register-pending-note) { color: var(--light-copper); font-weight: 700; }
+
+.scene { position: sticky; top: 22px; align-self: start; min-width: 0; isolation: isolate; }
+.scene::before, .scene::after { content: ""; position: absolute; z-index: -1; pointer-events: none; border: 1px solid #e9a37460; }
+.scene::before { inset: -10px -7% 9% 4%; border-radius: 50% 54% 39% 38%; transform: rotate(10deg); }
+.scene::after { width: 63%; height: 67%; top: 24%; right: -17%; border-radius: 50%; border-color: #c17b565f; transform: rotate(-21deg); }
+.photo {
+  position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: flex-end;
+  min-height: clamp(275px, calc(100dvh - var(--header-height) - var(--footer-height) - 2 * var(--grid-padding)), 650px); overflow: hidden; border: 1px solid #c17b56d9;
+  border-radius: 50% 50% 16px 16px / 34% 34% 16px 16px;
+  background: var(--midnight); box-shadow: 0 23px 49px #08182780, 0 0 48px #c17b5624;
+}
+.photo::after { content: ""; position: absolute; z-index: 2; inset: 0; pointer-events: none; background: linear-gradient(0deg, #081827 0%, #081827eb 18%, #08182792 39%, #08182713 69%); }
+.layer { z-index: 0; opacity: 0; object-fit: cover; object-position: center; transition: opacity .48s ease, transform .6s ease; transform: scale(1.035); }
+.layer[data-active="true"] { opacity: 1; transform: scale(1); }
+.layer[data-scene=welcome] { object-position: 73% center; }
+.layer[data-scene=CLIENT] { object-position: 72% center; }
+.layer[data-scene=PROFESSIONAL] { object-position: center 25%; }
+.sceneCopy { position: relative; z-index: 3; padding: clamp(23px, 3.4vw, 45px); animation: enter .38s ease-out both; }
+.sceneCopy::before { content: ""; display: block; width: 36px; height: 1px; margin-bottom: 12px; background: var(--light-copper); }
+.sceneTitle { font-size: clamp(31px, 3.85vw, 56px); }
+.scene[data-profile="PROFESSIONAL"] .sceneTitle { font-size: clamp(25px, 3.35vw, 49px); }
+.benefits { display: grid; gap: 6px; margin: 13px 0 0; padding: 0; list-style: none; color: #fff4e9; }
+.benefits li { display: flex; gap: 7px; align-items: center; font-size: .79rem; font-weight: 760; line-height: 1.4; }
+.benefits svg { color: var(--light-copper); }
+.spinner { animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes enter { from { opacity: .48; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes stepIn { from { opacity: .58; transform: translateX(var(--step-offset, 8px)); } to { opacity: 1; transform: none; } }
+@keyframes selected { from { transform: scale(.55); } to { transform: scale(1); } }
+@media (prefers-reduced-motion: no-preference) {
+  .intro, .card { animation: enter .41s ease-out both; }
+  .card:focus-within { animation: none; }
+  .card :global(.register-step-panel):not([hidden]) { animation: stepIn .25s ease-out; }
+  .card :global(.step-backward) { --step-offset: -8px; }
+}
+@media (max-width: 1040px) {
+  .root { --gutter: clamp(21px, 4.6vw, 52px); }
+  .grid { gap: clamp(19px, 3.5vw, 38px); }
+}
+@media (max-width: 780px) {
+  .grid { grid-template-columns: minmax(0, 1fr); max-width: 610px; align-content: start; }
+  .scene { display: none; }
+}
+@media (max-width: 510px) {
+  .root { --gutter: 17px; }
+  .root .header { justify-content: space-between; gap: 0 8px; padding-block: 4px; }
+  .header > a:nth-child(2) { margin-inline-end: 0; }
+  .member { justify-content: flex-end; flex-basis: 100%; margin-top: -4px; }
+  .grid { padding-block: 20px 24px; }
+  .card { padding: 15px; }
+  .card :global(.register-progress-label) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .card :global(.register-progress-label-short) { display: block; }
+  .card :global(.register-role-options) { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .card :global(.register-role-option) { grid-template-columns: auto minmax(0, 1fr) auto; min-height: 76px; padding: 10px; }
+  .card :global(.register-role-option) > span:nth-child(2) { grid-column: 2; grid-row: 1; }
+  .card :global(.register-role-radio) { grid-column: 3; align-self: center; }
+}
+@media (max-width: 400px) {
+  .card :is(:global(.register-fields-grid), :global(.register-summary-list)) { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-height: 950px) {
+  .root { --grid-padding: clamp(10px, 1.75vh, 17px); }
+  .intro { margin-bottom: 13px; }
+  .intro h1 { font-size: clamp(33px, min(4.15vw, 6.35vh), 60px); }
+  .root .intro .description { margin-top: 6px; line-height: 1.45; }
+  .card { padding: clamp(12px, 1.5vw, 22px); }
+  .card :global(.register-form) { gap: 11px; }
+  .card :global(.register-progress) { padding-bottom: 10px; }
+  .card :global(.register-progress-top) { margin-bottom: 9px; }
+  .card :global(.register-wizard-actions) { padding-top: 9px; }
+  .journey:has(:global(.register-step-panel):not([data-step="1"],[hidden])) .intro h1 { font-size: clamp(29px, min(3.3vw, 5.3vh), 45px); }
+  .journey:has(:global(.register-step-panel):not([data-step="1"],[hidden])) .intro em { display: inline; }
+  .journey:has(:global(.register-step-panel):not([data-step="1"],[hidden])) .description { display: none; }
+}
+@media (min-width: 950px) and (max-height: 950px) {
+  .card :global(.register-step-panel):has(:global(.register-location-button)) :global(.register-fields-grid) > :nth-child(n + 2) { grid-column: auto; }
+}
+@media (max-width: 510px) and (max-height: 950px) {
+  .root .grid { padding-block: 12px; }
+  .root .intro .description { font-size: .84rem; }
+  .intro h1 { font-size: clamp(32px, 9.05vw, 42px); }
+  .member a { min-height: 30px; }
+  .card :global(.register-progress-marker) { width: 29px; height: 29px; }
+  .card :global(.register-progress-track)::before, .card :global(.register-progress-track)::after { top: 14px; }
+  .card :global(.register-progress-track) li { gap: 4px; }
+  .card :global(.register-role-option) { min-height: 62px; gap: 7px; padding: 9px; }
+  .card :global(.register-role-icon) { width: 33px; height: 33px; }
+  .card :is(:global(.register-role-options), :global(.register-fields-grid), :global(.register-summary-list)) { gap: 8px; margin-top: 9px; }
+}
+@media (max-height: 780px) {
+  .root { --grid-padding: 10px; }
+  .intro { margin-bottom: 10px; }
+  .intro h1 { font-size: clamp(31px, min(3.5vw, 6vh), 45px); }
+  .intro h1 em { display: inline; }
+}
+@media (min-width: 511px) and (max-height: 780px) {
+  .card :global(.register-role-option) { min-height: 115px; padding: 10px; }
+}
+@media (max-width: 510px) and (max-height: 720px) {
+  .root .intro .description, .card :global(.register-role-footnote) { display: none; }
+  .root .intro h1 { font-size: clamp(27px, 7.8vw, 35px); }
+  .intro h1 em { display: block; }
+  .card :global(.register-role-option) { min-height: 55px; padding: 7px; }
+  .card :global(.register-role-option) small { line-height: 1.3; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .root *, .root *::before, .root *::after { animation: none !important; transition: none !important; }
+  .root :is(a, button):hover { transform: none; }
+}
+@media (forced-colors: active) {
+  .card :global(.register-terms) input:checked + :global(.register-terms-check)::after { border-color: CanvasText; }
+  .card :global(.register-role-option)[aria-pressed="true"] { outline: 1px solid Highlight; }
+}

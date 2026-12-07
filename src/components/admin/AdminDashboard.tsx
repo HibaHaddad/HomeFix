@@ -99,13 +99,13 @@ function StatusChart({ statuses }: { statuses: DashboardData["requestStatuses"] 
   const total = statuses.reduce((sum, item) => sum + item.count, 0);
   const radius = 42;
   const circumference = 2 * Math.PI * radius;
-  const colors = ["#167C68", "#164E42", "#FFB86B", "#75A98F", "#D77A64", "#9BB99A", "#A8A99C", "#C58B36"];
+  const colors = ["var(--hf-brand-navy)", "#56799F", "var(--hf-brand-copper-light)", "#428066", "#C7686A", "#8878A1", "#818C9B", "#A56B20"];
 
   return <section className="admin-chart-card">
     <div className="admin-chart-heading"><div><span className="admin-section-kicker">DEMANDES</span><h2>Répartition par statut</h2></div><ClipboardList size={18} className="admin-chart-icon"/></div>
     {total === 0 ? <div className="admin-chart-empty"><ClipboardList size={20}/><span>Aucune demande sur cette période.</span></div> : <div className="admin-status-chart">
       <div className="admin-donut-wrap"><svg viewBox="0 0 100 100" role="img" aria-label={`Répartition de ${total} demandes`}>
-        <circle cx="50" cy="50" r={radius} fill="none" stroke="#edf0eb" strokeWidth="11"/>
+        <circle cx="50" cy="50" r={radius} fill="none" stroke="var(--hf-brand-line)" strokeWidth="11"/>
         {statuses.map((item, index) => {
           const length = item.count / total * circumference;
           const offset = -statuses.slice(0, index).reduce((sum, previous) => sum + previous.count / total * circumference, 0);
@@ -170,7 +170,7 @@ export default function AdminDashboard({ data, preferences }: { data: DashboardD
     {hasCharts && <section className="admin-dashboard-section">
       <div className="admin-section-heading"><div><span className="admin-section-kicker">ANALYSE</span><h2>Activité de la plateforme</h2></div><span className="admin-period-chip">{periodLabels[period]}</span></div>
       <div className="admin-chart-grid">
-        {visibleWidgets.has("signups") && <LineChart title="Évolution des inscriptions" points={data.signups} period={period} color="#167c68" emptyLabel="Aucune inscription sur cette période." />}
+        {visibleWidgets.has("signups") && <LineChart title="Évolution des inscriptions" points={data.signups} period={period} color="var(--hf-brand-navy)" emptyLabel="Aucune inscription sur cette période." />}
         {visibleWidgets.has("completed") && <LineChart title="Interventions terminées" points={data.completed} period={period} color="#75a98f" emptyLabel="Aucune intervention terminée sur cette période." />}
         {visibleWidgets.has("categories") && <CategoryChart categories={data.categories}/>}
         {visibleWidgets.has("statuses") && <StatusChart statuses={data.requestStatuses}/>}
