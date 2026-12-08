@@ -1,3 +1,9 @@
-export default function DirectorySkeleton() {
-  return <div className="directory-cards" role="status" aria-label="Recherche des professionnels en cours" aria-busy="true">{Array.from({ length: 6 }, (_, i) => <div className="directory-skeleton" key={i}><div className="skeleton-avatar"/><div className="skeleton-line"/><div className="skeleton-line short"/><div className="skeleton-line"/><div className="skeleton-line"/><div className="skeleton-button"/></div>)}</div>;
+import styles from "./Marketplace.module.css";
+
+export default function DirectorySkeleton({ count = 6 }: { count?: number }) {
+  return <div className={styles.cards} role="status" aria-label="Recherche des professionnels en cours">
+    {Array.from({ length: count }, (_, index) => <div className={styles.skeleton} aria-hidden="true" key={index}>
+      <span/><span/><span/><span/><span/>
+    </div>)}
+  </div>;
 }

@@ -2,27 +2,61 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import Icon from "@/components/professional/ProfessionalIcon";
+import Link from "next/link";
+import { ArrowRight, ChevronLeft, ChevronRight, Search, ShieldCheck, SlidersHorizontal, X } from "lucide-react";
+import styles from "./Marketplace.module.css";
 import ProfessionalCard from "./ProfessionalCard";
 import DirectorySkeleton from "./DirectorySkeleton";
 import RecommendationPanel from "./RecommendationPanel";
 import type { DirectoryResponse } from "@/app/lib/professional-directory";
 import { availabilityLabels, sortLabels, tunisianGovernorates } from "@/lib/directory-filters";
 
-const filterKeys = ["specialty", "location", "minExperience", "maxExperience", "minRating", "minPrice", "maxPrice", "availability", "verified"];
+const filterLabels = {
+  q: "Recherche",
+  specialty: "Spécialité",
+  location: "Gouvernorat",
+  minExperience: "Exp. minimale",
+  maxExperience: "Exp. maximale",
+  minRating: "Note minimale",
+  minPrice: "Budget minimum",
+  maxPrice: "Budget maximum",
+  availability: "Disponibilité",
+  verified: "Profils vérifiés",
+};
+
+function filterLabel(key: keyof typeof filterLabels, value: string) {
+  if (key === "verified") return filterLabels.verified;
+  if (key === "availability") return availabilityLabels[value] || value;
+  if (key === "minPrice" || key === "maxPrice") return `${filterLabels[key]} · ${value} TND`;
+  if (key === "minExperience" || key === "maxExperience") return `${filterLabels[key]} · ${value} ans`;
+  if (key === "minRating") return `${filterLabels[key]} · ${value}/5`;
+  return value;
+}
 
 export default function ProfessionalDirectory() {
   const params = useSearchParams();
   const pathname = usePathname();
   const query = params.toString();
   const committedSearch = params.get("q") || "";
-  const [search, setSearch] = useState(params.get("q") || "");
+  const [search, setSearch] = useState(committedSearch);
+  const [previousSearch, setPreviousSearch] = useState(committedSearch);
   const [data, setData] = useState<DirectoryResponse | null>(null);
-  const [busy, setBusy] = useState(true);
-  const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
+  const requestKey = JSON.stringify([pathname, query, retry]);
+  const [requestStatus, setRequestStatus] = useState({ key: requestKey, busy: true, error: "" });
+  const { busy, error } = requestStatus;
   const dialog = useRef<HTMLDialogElement>(null);
+  const filterTrigger = useRef<HTMLButtonElement>(null);
   const currentQuery = useRef(query);
+
+  if (previousSearch !== committedSearch) {
+    setPreviousSearch(committedSearch);
+    setSearch(committedSearch);
+  }
+  if (requestStatus.key !== requestKey) {
+    setRequestStatus({ key: requestKey, busy: true, error: "" });
+  }
+
   useEffect(() => { currentQuery.current = query; }, [query]);
 
   function change(key: string, value: string) {
@@ -33,7 +67,6 @@ export default function ProfessionalDirectory() {
     window.history.replaceState(null, "", `${pathname}${next.size ? `?${next}` : ""}`);
   }
   function reset() { setSearch(""); currentQuery.current = ""; window.history.replaceState(null, "", pathname); }
-  useEffect(() => { setSearch(committedSearch); }, [committedSearch]);
   useEffect(() => {
     if (search === (new URLSearchParams(currentQuery.current).get("q") || "")) return;
     const timer = setTimeout(() => {
@@ -47,12 +80,12 @@ export default function ProfessionalDirectory() {
   }, [search, pathname]);
   useEffect(() => {
     const controller = new AbortController();
-    setBusy(true); setError("");
     fetch(`/api/client/professionnels?${query}`, { signal: controller.signal, cache: "no-store" })
       .then(async (response) => { const result = await response.json(); if (!response.ok) throw new Error(result.error || "La recherche a échoué."); return result as DirectoryResponse; })
       .then((result) => {
         if (controller.signal.aborted) return;
-        setData(result); setBusy(false);
+        setData(result);
+        setRequestStatus({ key: requestKey, busy: false, error: "" });
         const requested = Number(new URLSearchParams(query).get("page") || 1);
         if (result.page !== requested) {
           const next = new URLSearchParams(query);
@@ -60,40 +93,189 @@ export default function ProfessionalDirectory() {
           window.history.replaceState(null, "", `${pathname}${next.size ? `?${next}` : ""}`);
         }
       })
-      .catch((error) => { if (!controller.signal.aborted) { setError(error instanceof Error ? error.message : "Connexion impossible."); setBusy(false); } });
+      .catch((error) => {
+        if (!controller.signal.aborted) {
+          setRequestStatus({ key: requestKey, busy: false, error: error instanceof Error ? error.message : "Connexion impossible." });
+        }
+      });
     return () => controller.abort();
-  }, [query, pathname, retry]);
+  }, [query, pathname, requestKey]);
 
-  const active = filterKeys.filter((key) => params.has(key) && !!params.get(key));
-  function filters() {
-    return <>
-      <div className="filter-heading"><h2><Icon name="settings" size={17}/> Affiner la recherche</h2><button type="button" onClick={reset}>Réinitialiser</button></div>
-      <label className="directory-filter"><span>Spécialité</span><select value={params.get("specialty") || ""} onChange={(e) => change("specialty", e.target.value)}><option value="">Tous les métiers</option>{(data?.specialties || []).map((s) => <option key={s}>{s}</option>)}</select></label>
-      <label className="directory-filter"><span>Localisation · Gouvernorat</span><select value={params.get("location") || ""} onChange={(e) => change("location", e.target.value)}><option value="">Tous les gouvernorats</option>{tunisianGovernorates.map((governorate) => <option key={governorate} value={governorate}>{governorate}</option>)}</select></label>
-      <fieldset className="directory-filter"><legend>Années d’expérience</legend><div className="filter-range"><input aria-label="Expérience minimale" type="number" min="0" max="80" placeholder="Min." value={params.get("minExperience") || ""} onChange={(e) => change("minExperience", e.target.value)}/><span>—</span><input aria-label="Expérience maximale" type="number" min="0" max="80" placeholder="Max." value={params.get("maxExperience") || ""} onChange={(e) => change("maxExperience", e.target.value)}/></div></fieldset>
-      <label className="directory-filter"><span>Note minimale</span><select value={params.get("minRating") || ""} onChange={(e) => change("minRating", e.target.value)}><option value="">Toutes les notes</option>{[4.5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n} ★ et plus</option>)}</select></label>
-      <fieldset className="directory-filter"><legend>Budget indicatif <small>TND</small></legend><div className="filter-range"><input type="number" min="0" max="100000" aria-label="Prix minimum en TND" placeholder="Min." value={params.get("minPrice") || ""} onChange={(e) => change("minPrice", e.target.value)}/><span>—</span><input type="number" min="0" max="100000" aria-label="Prix maximum en TND" placeholder="Max." value={params.get("maxPrice") || ""} onChange={(e) => change("maxPrice", e.target.value)}/></div><small>Le montant final se discute avec le professionnel.</small></fieldset>
-      <label className="directory-filter"><span>Disponibilité</span><select value={params.get("availability") || ""} onChange={(e) => change("availability", e.target.value)}><option value="">Toutes les disponibilités</option>{Object.entries(availabilityLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
-      <label className="directory-verified-filter"><input type="checkbox" checked={params.get("verified") === "true"} onChange={(e) => change("verified", e.target.checked ? "true" : "")}/><Icon name="shield" size={17}/><span>Profils vérifiés uniquement</span></label>
-      <p className="directory-filter-note">Les filtres numériques et de disponibilité s’appliquent aux informations renseignées. Les profils sans avis restent visibles sans filtre de note.</p>
-    </>;
-  }
+  const active = (Object.keys(filterLabels) as (keyof typeof filterLabels)[]).flatMap((key) => {
+    const value = params.get(key);
+    return value ? [{ key, label: filterLabel(key, value) }] : [];
+  });
+  const activeFilters = active.filter(({ key }) => key !== "q").length;
+  const specialties = data?.specialties || [];
   const returnTo = `/dashboard/professionnels${query ? `?${query}` : ""}`;
   const totalPages = data ? Math.ceil(data.total / data.pageSize) : 0;
-  return <>
-    <div className="client-breadcrumb">Mon espace <span>/</span> <strong>Trouver un professionnel</strong></div>
-    <section className="directory-hero"><div className="directory-hero-copy"><span className="eyebrow"><span className="eyebrow-dot"/> VOTRE MAISON, ENTRE DE BONNES MAINS</span><h1>Le bon professionnel.<br/><em>Tout près de chez vous.</em></h1><p>Un dépannage, une installation, un nouveau projet ?<br/>Trouvez le savoir-faire qu’il vous faut, partout en Tunisie.</p></div><div className="directory-hero-art" aria-hidden="true"><span className="hero-art-house"><Icon name="home" size={68}/></span><span className="hero-art-tool"><Icon name="wrench" size={26}/></span><span className="hero-art-shield"><Icon name="shield" size={25}/></span><span className="hero-art-label"><i/> Des profils approuvés par HomeFix</span></div></section>
+  const total = data?.total ?? 0;
+
+  function filters() {
+    return <div className={styles.filters}>
+      <div className={styles.filterHeading}>
+        <h2><SlidersHorizontal size={18} aria-hidden="true"/> Filtres</h2>
+        <button type="button" className={styles.textButton} onClick={reset}>Réinitialiser</button>
+      </div>
+      <label className={styles.field}>
+        <span>Spécialité</span>
+        <select value={params.get("specialty") || ""} onChange={(event) => change("specialty", event.target.value)}>
+          <option value="">Tous les métiers</option>
+          {specialties.map((specialty) => <option key={specialty}>{specialty}</option>)}
+        </select>
+      </label>
+      <label className={styles.field}>
+        <span>Localisation · Gouvernorat</span>
+        <select value={params.get("location") || ""} onChange={(event) => change("location", event.target.value)}>
+          <option value="">Tous les gouvernorats</option>
+          {tunisianGovernorates.map((governorate) => <option key={governorate}>{governorate}</option>)}
+        </select>
+      </label>
+      <fieldset className={styles.field}>
+        <legend>Années d’expérience</legend>
+        <div className={styles.range}>
+          <input aria-label="Expérience minimale" type="number" min="0" max="80" placeholder="Min." value={params.get("minExperience") || ""} onChange={(event) => change("minExperience", event.target.value)} />
+          <span aria-hidden="true">–</span>
+          <input aria-label="Expérience maximale" type="number" min="0" max="80" placeholder="Max." value={params.get("maxExperience") || ""} onChange={(event) => change("maxExperience", event.target.value)} />
+        </div>
+      </fieldset>
+      <label className={styles.field}>
+        <span>Note minimale</span>
+        <select value={params.get("minRating") || ""} onChange={(event) => change("minRating", event.target.value)}>
+          <option value="">Toutes les notes</option>
+          {[4.5, 4, 3, 2, 1].map((note) => <option key={note} value={note}>{note} ★ et plus</option>)}
+        </select>
+      </label>
+      <fieldset className={styles.field}>
+        <legend>Budget indicatif <small>TND</small></legend>
+        <div className={styles.range}>
+          <input type="number" min="0" max="100000" aria-label="Prix minimum en TND" placeholder="Min." value={params.get("minPrice") || ""} onChange={(event) => change("minPrice", event.target.value)} />
+          <span aria-hidden="true">–</span>
+          <input type="number" min="0" max="100000" aria-label="Prix maximum en TND" placeholder="Max." value={params.get("maxPrice") || ""} onChange={(event) => change("maxPrice", event.target.value)} />
+        </div>
+        <small>Le montant final se discute avec le professionnel.</small>
+      </fieldset>
+      <label className={styles.field}>
+        <span>Disponibilité</span>
+        <select value={params.get("availability") || ""} onChange={(event) => change("availability", event.target.value)}>
+          <option value="">Toutes les disponibilités</option>
+          {Object.entries(availabilityLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+        </select>
+      </label>
+      <label className={styles.verifiedFilter}>
+        <input type="checkbox" checked={params.get("verified") === "true"} onChange={(event) => change("verified", event.target.checked ? "true" : "")} />
+        <span>Profils vérifiés uniquement</span>
+      </label>
+      <p className={styles.filterNote}>Les filtres s’appliquent aux informations renseignées. Les profils sans note restent visibles sans filtre de note.</p>
+    </div>;
+  }
+
+  return <div className={styles.market}>
+    <nav aria-label="Fil d’Ariane" className={styles.breadcrumb}>
+      <Link href="/dashboard">Mon espace</Link><ChevronRight size={13} aria-hidden="true"/><span aria-current="page">Trouver un professionnel</span>
+    </nav>
+    <section className={styles.hero} aria-labelledby="marketplace-title">
+      <div className={styles.heroCopy}>
+        <p className={styles.kicker}>L’annuaire HomeFix</p>
+        <h1 id="marketplace-title">Le bon professionnel.<br/><em>Tout près de chez vous.</em></h1>
+        <p>Du dépannage à la rénovation, trouvez le savoir-faire qu’il vous faut.</p>
+        <span className={styles.trust}><ShieldCheck size={16} aria-hidden="true"/> Professionnels approuvés par HomeFix</span>
+      </div>
+      <div className={styles.heroPhoto} aria-hidden="true"/>
+    </section>
+
+    <section className={styles.searchPanel} aria-label="Recherche de professionnels">
+      <form role="search" className={styles.search} onSubmit={(event) => { event.preventDefault(); change("q", search.trim()); }}>
+        <label className={styles.searchInput}>
+          <Search size={21} aria-hidden="true"/>
+          <span className="sr-only">Nom, métier ou spécialité</span>
+          <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Nom ou métier…" />
+        </label>
+        <button className={styles.primary} type="submit">Rechercher <ArrowRight size={17} aria-hidden="true"/></button>
+      </form>
+      {specialties.length > 0 && <div className={styles.quick}>
+        <span>Métiers à explorer</span>
+        {specialties.slice(0, 5).map((specialty) => {
+          const selected = params.get("specialty") === specialty;
+          return <button key={specialty} type="button" className={styles.chip} aria-pressed={selected} onClick={() => change("specialty", selected ? "" : specialty)}>{specialty}</button>;
+        })}
+      </div>}
+    </section>
+
     <RecommendationPanel/>
-    <section className="directory-search-panel" aria-label="Recherche de professionnels"><form className="directory-search" onSubmit={(e) => { e.preventDefault(); change("q", search.trim()); }}><Icon name="user" size={21}/><label className="sr-only" htmlFor="professional-search">Nom, métier ou spécialité</label><input id="professional-search" type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Un nom, un métier, une spécialité…"/><button type="submit">Rechercher <Icon name="arrow" size={17}/></button></form><div className="directory-quick"><span>Pour vous inspirer</span>{(data?.specialties || []).slice(0, 5).map((s) => <button type="button" key={s} className={params.get("specialty") === s ? "selected" : ""} onClick={() => change("specialty", params.get("specialty") === s ? "" : s)}>{s}</button>)}</div></section>
-    <div className="directory-layout"><aside className="directory-sidebar">{filters()}<div className="directory-trust"><Icon name="shield" size={24}/><strong>Choisissez en confiance.</strong><p>Des professionnels approuvés, des informations transparentes et un devis discuté ensemble.</p></div></aside>
-      <section className="directory-results" aria-label="Résultats de recherche" aria-busy={busy}>
-        <div className="directory-result-bar"><div><h2>Les professionnels pour vous</h2><p role="status" aria-live="polite">{busy ? "Recherche en cours…" : error ? "Recherche indisponible" : `${data?.total ?? 0} professionnel${data?.total === 1 ? "" : "s"} trouvé${data?.total === 1 ? "" : "s"}`}</p></div><label className="directory-sort"><span>Trier par</span><select aria-label="Trier les professionnels" value={params.get("sort") || "recent"} onChange={(e) => change("sort", e.target.value)}>{Object.entries(sortLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label></div>
-        <button type="button" className="directory-mobile-filter" onClick={() => dialog.current?.showModal()}><Icon name="settings" size={17}/>Filtres {active.length > 0 && <span>{active.length}</span>}</button>
-        {active.length > 0 && <div className="directory-active-filters">{active.map((key) => <button key={key} type="button" onClick={() => change(key, "")} aria-label={`Retirer le filtre ${key}`}>{({ minExperience: "Exp. min.", maxExperience: "Exp. max.", minRating: "Note min.", minPrice: "Prix min.", maxPrice: "Prix max." } as Record<string, string>)[key]} {key === "verified" ? "Vérifiés" : key === "availability" ? availabilityLabels[params.get(key)!] || params.get(key) : params.get(key)} <span>×</span></button>)}<button type="button" onClick={reset}>Tout effacer</button></div>}
-        {busy ? <DirectorySkeleton/> : error ? <div className="directory-empty" role="alert"><Icon name="inbox" size={35}/><h3>Une petite interruption.</h3><p>{error}</p><button className="button button-dark" onClick={() => setRetry((r) => r + 1)}>Réessayer</button><button className="directory-text-button" onClick={reset}>Réinitialiser les filtres</button></div> : data?.professionals.length ? <><div className="directory-cards">{data.professionals.map((p) => <ProfessionalCard key={p.id} professional={p} returnTo={returnTo} favorite={data.favoriteIds?.includes(p.id) ?? false} onFavoriteChange={(favorite) => setData((current) => current ? { ...current, favoriteIds: favorite ? [...new Set([...(current.favoriteIds || []), p.id])] : (current.favoriteIds || []).filter((id) => id !== p.id) } : current)}/>)}</div>{totalPages > 1 && <nav className="directory-pagination" aria-label="Pagination"><button disabled={data.page === 1} onClick={() => change("page", String(data.page - 1))}><Icon name="chevron-left" size={16}/>Précédent</button><span>Page <strong>{data.page}</strong> sur {totalPages}</span><button disabled={data.page === totalPages} onClick={() => change("page", String(data.page + 1))}>Suivant<Icon name="chevron-right" size={16}/></button></nav>}</> : <div className="directory-empty"><span className="directory-empty-icon"><Icon name="user" size={32}/></span><h3>Le bon pro se fait encore chercher.</h3><p>{active.length || params.get("q") ? "Essayez une autre spécialité ou élargissez vos critères pour découvrir plus de profils." : "Les professionnels approuvés et visibles apparaîtront ici dès qu’ils seront disponibles."}</p><button className="button button-dark" onClick={reset}>Réinitialiser la recherche <Icon name="arrow" size={16}/></button></div>}
-        <p className="directory-bottom-note"><Icon name="shield" size={15}/>Vos coordonnées restent privées. Échangez avec un professionnel à votre rythme.</p>
+
+    <div className={styles.layout}>
+      <aside className={styles.sidebar} aria-label="Filtres de l’annuaire">{filters()}</aside>
+      <section className={styles.results} aria-labelledby="marketplace-results">
+        <div className={styles.resultBar}>
+          <div>
+            <h2 id="marketplace-results">Nos professionnels</h2>
+            <p role="status">{busy ? (data ? "Recherche en cours…" : "Chargement des professionnels…") : error ? "Recherche indisponible" : `${total} professionnel${total === 1 ? "" : "s"} trouvé${total === 1 ? "" : "s"}`}</p>
+          </div>
+          <div className={styles.resultTools}>
+            <button ref={filterTrigger} type="button" className={styles.mobileFilter} aria-haspopup="dialog" aria-controls="marketplace-filters" onClick={() => dialog.current?.showModal()}>
+              <SlidersHorizontal size={17} aria-hidden="true"/> Filtres {activeFilters > 0 && <span>{activeFilters}</span>}
+            </button>
+            <label className={styles.sort}>
+              <span>Trier par</span>
+              <select aria-label="Trier les professionnels" value={params.get("sort") || "recent"} onChange={(event) => change("sort", event.target.value)}>
+                {Object.entries(sortLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+              </select>
+            </label>
+          </div>
+        </div>
+
+        {active.length > 0 && <div className={styles.active} aria-label="Critères actifs">
+          {active.map(({ key, label }) => <button key={key} type="button" className={styles.chip} aria-label={`Retirer ${filterLabels[key]} · ${label}`} onClick={() => change(key, "")}>{label}<X size={14} aria-hidden="true"/></button>)}
+          <button className={styles.textButton} type="button" onClick={reset}>Tout effacer</button>
+        </div>}
+
+        <div aria-busy={busy}>
+          {busy ? <DirectorySkeleton/> : error ? <div className={styles.empty} role="alert">
+            <span><Search size={26} aria-hidden="true"/></span>
+            <h3>La recherche est momentanément indisponible.</h3>
+            <p>{error}</p>
+            <div className={styles.emptyActions}>
+              <button className={styles.primary} type="button" onClick={() => setRetry((value) => value + 1)}>Réessayer</button>
+              <button className={styles.textButton} type="button" onClick={reset}>Réinitialiser la recherche</button>
+            </div>
+          </div> : data?.professionals.length ? <>
+            <div className={styles.cards}>
+              {data.professionals.map((professional) => <ProfessionalCard key={professional.id} marketplace professional={professional} returnTo={returnTo} favorite={data.favoriteIds?.includes(professional.id) ?? false}
+                onFavoriteChange={(favorite) => setData((current) => current ? {
+                  ...current,
+                  favoriteIds: favorite ? [...new Set([...(current.favoriteIds || []), professional.id])] : (current.favoriteIds || []).filter((id) => id !== professional.id),
+                } : current)}/>)}
+            </div>
+            {totalPages > 1 && <nav className={styles.pagination} aria-label="Pagination">
+              <button type="button" disabled={data.page === 1} onClick={() => change("page", String(data.page - 1))}><ChevronLeft size={17} aria-hidden="true"/> Précédent</button>
+              <span>Page <strong>{data.page}</strong> sur {totalPages}</span>
+              <button type="button" disabled={data.page === totalPages} onClick={() => change("page", String(data.page + 1))}>Suivant <ChevronRight size={17} aria-hidden="true"/></button>
+            </nav>}
+          </> : <div className={styles.empty}>
+            <span><Search size={26} aria-hidden="true"/></span>
+            <h3>{active.length ? "Aucun profil ne correspond à vos critères." : "Aucun professionnel à afficher pour le moment."}</h3>
+            <p>{active.length ? "Essayez un autre métier, un autre gouvernorat ou élargissez vos critères." : "Les professionnels approuvés et visibles apparaîtront ici dès qu’ils seront disponibles."}</p>
+            {active.length > 0 && <button className={styles.primary} type="button" onClick={reset}>Réinitialiser la recherche</button>}
+          </div>}
+        </div>
+        <p className={styles.privacy}><ShieldCheck size={15} aria-hidden="true"/> Vos coordonnées restent privées.</p>
       </section>
     </div>
-    <dialog ref={dialog} className="directory-filter-dialog" onClick={(e) => { if (e.target === e.currentTarget) dialog.current?.close(); }}><div className="directory-dialog-inner"><button className="directory-dialog-close" type="button" onClick={() => dialog.current?.close()} aria-label="Fermer les filtres">×</button>{filters()}<button className="directory-apply" onClick={() => dialog.current?.close()}>Voir les résultats</button></div></dialog>
-  </>;
+
+    <dialog id="marketplace-filters" ref={dialog} className={styles.drawer} aria-labelledby="marketplace-filter-title"
+      onClick={(event) => { if (event.target === event.currentTarget) dialog.current?.close(); }}
+      onClose={() => filterTrigger.current?.focus()}>
+      <div>
+        <div className={styles.drawerHeader}>
+          <h2 id="marketplace-filter-title">Affiner la recherche</h2>
+          <button className={styles.iconButton} type="button" autoFocus aria-label="Fermer les filtres" onClick={() => dialog.current?.close()}><X size={20} aria-hidden="true"/></button>
+        </div>
+        {filters()}
+        <div className={styles.drawerFooter}>
+          <button type="button" className={styles.primary} onClick={() => dialog.current?.close()}>Voir les résultats <ArrowRight size={17} aria-hidden="true"/></button>
+        </div>
+      </div>
+    </dialog>
+  </div>;
 }

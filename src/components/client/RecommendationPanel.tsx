@@ -11,6 +11,7 @@ import {
   Search,
   MapPin,
   ChevronDown,
+  LoaderCircle,
 } from "lucide-react";
 
 import GeographicFields, {
@@ -18,6 +19,8 @@ import GeographicFields, {
 } from "@/components/GeographicFields";
 
 import ProfessionalCard from "./ProfessionalCard";
+import DirectorySkeleton from "./DirectorySkeleton";
+import market from "./Marketplace.module.css";
 
 import {
   recommendationRequestSchema,
@@ -258,28 +261,23 @@ export default function RecommendationPanel() {
         onClick={() => setOpen(value => !value)}
       >
         <span className={styles.headingIcon}>
-          <Sparkles size={23} />
+          <Sparkles size={24} aria-hidden="true"/>
         </span>
 
         <span className={styles.headingText}>
+          <span className={styles.kicker}>Recommandation intelligente</span>
           <strong>Professionnels recommandés pour vous</strong>
-
-          <small>
-            Trouvez le bon professionnel près de votre intervention.
-          </small>
+          <small>Affinez votre recherche autour du lieu de l’intervention.</small>
         </span>
 
-        <ChevronDown
-          size={20}
-          className={open ? styles.rotated : ""}
-        />
+        <span className={styles.toggle}>
+          <span>{open ? "Fermer" : "Ouvrir"}</span>
+          <ChevronDown size={18} className={open ? styles.rotated : ""} aria-hidden="true"/>
+        </span>
       </button>
 
-      {open && (
-        <div
-          id="homefix-recommendation-content"
-          className={styles.content}
-        >
+      <div id="homefix-recommendation-content" hidden={!open}>
+        {open && <div className={styles.content}>
           <p className={styles.description}>
             Notre moteur de recommandation combine vos
             interactions, la proximité géographique et
@@ -325,6 +323,7 @@ export default function RecommendationPanel() {
 
                 <button
                   type="button"
+                  className={market.textButton}
                   onClick={() => setRetry(value => value + 1)}
                 >
                   Réessayer
@@ -332,16 +331,18 @@ export default function RecommendationPanel() {
               </div>
             )}
 
-            <GeographicFields
-              required
-              showManualCoordinates={false}
-              value={geo}
-              disabled={busy}
-              onChange={value => {
-                setGeo(value);
-                clearResult();
-              }}
-            />
+            <div className={styles.location}>
+              <GeographicFields
+                required
+                showManualCoordinates={false}
+                value={geo}
+                disabled={busy}
+                onChange={value => {
+                  setGeo(value);
+                  clearResult();
+                }}
+              />
+            </div>
 
             <div className={styles.fields}>
               <label className={styles.field}>
@@ -385,14 +386,14 @@ export default function RecommendationPanel() {
 
             <button
               type="submit"
-              className="button button-dark"
+              className={`${market.primary} ${styles.submit}`}
               disabled={
                 busy ||
                 loadingCategories ||
                 Boolean(categoryError)
               }
             >
-              <Search size={17} />
+              {busy ? <LoaderCircle size={17} className={styles.spinner} aria-hidden="true"/> : <Search size={17} aria-hidden="true"/>}
 
               {busy
                 ? "Recherche en cours…"
@@ -406,97 +407,98 @@ export default function RecommendationPanel() {
             </p>
           )}
 
-          <div aria-live="polite">
-            {busy && (
-              <p>Analyse des professionnels éligibles…</p>
-            )}
-
-            {result && (
-              <div className={styles.results}>
-                <h3>
-                  {result.metadata.returned_count}
-                  {" "}
-                  {result.metadata.returned_count === 1
-                    ? "professionnel recommandé"
-                    : "professionnels recommandés"}
-                </h3>
-
-                <p className={styles.description}>
-                  {result.metadata.ranking_mode === "hybrid"
-                    ? "Classement personnalisé selon vos interactions, la proximité et les avis."
-                    : "Classement selon la proximité et les avis disponibles."}
-                </p>
-
-                {result.recommendations.length === 0 && (
-                  <p>
-                    Aucun professionnel éligible dans ce rayon.
-                    Vous pouvez modifier votre recherche.
-                  </p>
-                )}
-
-                {result.metadata.returned_count <
-                  result.metadata.requested_limit &&
-                  result.metadata.can_expand_radius && (
-                    <p className={styles.description}>
-                      Essayez un rayon plus large pour découvrir
-                      davantage de professionnels.
-                    </p>
-                )}
-
-                {result.recommendations.length > 0 && (
-                  <p className={styles.description}>
-                    Les distances sont indicatives et calculées
-                    à vol d’oiseau. La disponibilité reste à confirmer.
-                  </p>
-                )}
-
-                <div className="directory-cards">
-                  {result.recommendations.map(item => (
-                    <div
-                      className={styles.result}
-                      key={item.professional.id}
-                    >
-                      <div className={styles.resultHeader}>
-                        <strong>#{item.rank}</strong>
-
-                        <span>
-                          <MapPin size={15} />
-                          {item.distance_km === 0
-                            ? "Moins de 250 m"
-                            : `Environ ${item.distance_km.toLocaleString("fr-FR", {
-                                maximumFractionDigits: 1,
-                              })} km`}
-                        </span>
-
-                        {item.personalized && (
-                          <span className={styles.personalized}>
-                            <Sparkles size={14} />
-                            Personnalisé
-                          </span>
-                        )}
-                      </div>
-
-                      <ProfessionalCard
-                        professional={item.professional}
-                        returnTo="/dashboard/professionnels"
-                        favorite={result.favoriteIds.includes(
-                          item.professional.id
-                        )}
-                        onFavoriteChange={favorite =>
-                          updateFavorite(
-                            item.professional.id,
-                            favorite,
-                          )
-                        }
-                      />
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
+          <div role="status" className={busy ? styles.progress : "sr-only"}>
+            {busy && "Analyse des professionnels éligibles…"}
+            {result && `${result.metadata.returned_count} résultat${result.metadata.returned_count === 1 ? "" : "s"}`}
           </div>
-        </div>
-      )}
+          {busy && <DirectorySkeleton count={2}/>}
+
+          {result && (
+            <div className={styles.results}>
+              <h3>
+                {result.metadata.returned_count}
+                {" "}
+                {result.metadata.returned_count === 1
+                  ? "professionnel recommandé"
+                  : "professionnels recommandés"}
+              </h3>
+
+              {result.recommendations.length > 0 && <p className={styles.description}>
+                {result.metadata.ranking_mode === "hybrid"
+                  ? "Classement personnalisé selon vos interactions, la proximité et les avis."
+                  : "Classement selon la proximité et les avis disponibles."}
+              </p>}
+
+              {result.recommendations.length === 0 && (
+                <div className={styles.noResult}>
+                  <MapPin size={23} aria-hidden="true"/>
+                  <p>Aucun professionnel éligible dans ce rayon. Vous pouvez modifier votre recherche.</p>
+                </div>
+              )}
+
+              {result.metadata.returned_count <
+                result.metadata.requested_limit &&
+                result.metadata.can_expand_radius && (
+                  <p className={styles.description}>
+                    Essayez un rayon plus large pour découvrir
+                    davantage de professionnels.
+                  </p>
+              )}
+
+              {result.recommendations.length > 0 && (
+                <p className={styles.description}>
+                  Les distances sont indicatives et calculées
+                  à vol d’oiseau. La disponibilité reste à confirmer.
+                </p>
+              )}
+
+              <div className={market.cards}>
+                {result.recommendations.map(item => (
+                  <div
+                    className={styles.result}
+                    key={item.professional.id}
+                  >
+                    <div className={styles.resultHeader}>
+                      <strong>#{item.rank}</strong>
+
+                      <span>
+                        <MapPin size={15} aria-hidden="true"/>
+                        {item.distance_km === 0
+                          ? "Moins de 250 m"
+                          : `Environ ${item.distance_km.toLocaleString("fr-FR", {
+                              maximumFractionDigits: 1,
+                            })} km`}
+                      </span>
+
+                      {item.personalized && (
+                        <span className={styles.personalized}>
+                          <Sparkles size={14} aria-hidden="true"/>
+                          Personnalisé
+                        </span>
+                      )}
+                    </div>
+
+                    <ProfessionalCard
+                      marketplace
+                      professional={item.professional}
+                      returnTo="/dashboard/professionnels"
+                      favorite={result.favoriteIds.includes(
+                        item.professional.id
+                      )}
+                      onFavoriteChange={favorite =>
+                        updateFavorite(
+                          item.professional.id,
+                          favorite,
+                        )
+                      }
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>}
+      </div>
     </section>
   );
 }
