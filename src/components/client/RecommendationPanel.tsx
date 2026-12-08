@@ -178,7 +178,7 @@ export default function RecommendationPanel() {
           body: JSON.stringify(parsed.data),
 
           cache: "no-store",
-          signal: AbortSignal.timeout(15000),
+          signal: AbortSignal.timeout(90000),
         },
       );
 

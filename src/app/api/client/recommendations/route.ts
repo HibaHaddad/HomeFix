@@ -21,6 +21,7 @@ import {
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 85;
 
 
 function json(data: unknown, status = 200) {

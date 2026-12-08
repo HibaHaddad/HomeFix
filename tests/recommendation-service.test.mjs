@@ -8,7 +8,7 @@ import {
 
 import {
   distanceKm,
-  isLocalRecommendationUrl,
+  isAllowedRecommendationUrl,
   publicProfessional,
   toFastApiProfessional,
   validateRecommendationResult,
@@ -86,9 +86,9 @@ function result() {
 
 
 test("recommendation service accepts a configurable loopback port", () => {
-  assert.equal(isLocalRecommendationUrl("http://127.0.0.1:8000"), true);
-  assert.equal(isLocalRecommendationUrl("http://127.0.0.1:8001"), true);
-  assert.equal(isLocalRecommendationUrl("http://127.0.0.1:65535"), true);
+  assert.equal(isAllowedRecommendationUrl("http://127.0.0.1:8000"), true);
+  assert.equal(isAllowedRecommendationUrl("http://127.0.0.1:8001"), true);
+  assert.equal(isAllowedRecommendationUrl("http://127.0.0.1:65535"), true);
   for (const url of [
     undefined,
     "http://127.0.0.1",
@@ -96,9 +96,32 @@ test("recommendation service accepts a configurable loopback port", () => {
     "http://127.0.0.1:65536",
     "http://127.0.0.1:8001/ready",
     "http://127.0.0.1:8001@outside.test",
+    "http://127.1:8001",
+    "http://localhost:8001",
     "http://outside.test:8001",
   ]) {
-    assert.equal(isLocalRecommendationUrl(url), false);
+    assert.equal(isAllowedRecommendationUrl(url), false, url);
+  }
+});
+
+test("recommendation service accepts only the exact Render origin remotely", () => {
+  const origin = "https://homefix-recommendation-ml.onrender.com";
+  assert.equal(isAllowedRecommendationUrl(origin), true);
+
+  for (const url of [
+    "http://homefix-recommendation-ml.onrender.com",
+    "https://another-service.onrender.com",
+    "https://homefix-recommendation-ml.onrender.com.outside.test",
+    "https://user:password@homefix-recommendation-ml.onrender.com",
+    `${origin}@outside.test`,
+    `${origin}:443`,
+    `${origin}/`,
+    `${origin}/v4/recommendations`,
+    `${origin}?query=1`,
+    `${origin}#fragment`,
+    `${origin}\n`,
+  ]) {
+    assert.equal(isAllowedRecommendationUrl(url), false, url);
   }
 });
 

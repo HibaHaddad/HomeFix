@@ -183,7 +183,11 @@ export function validateRecommendationResult(
 }
 
 
-export function isLocalRecommendationUrl(url: string | undefined): url is string {
+const RENDER_RECOMMENDATION_ORIGIN = "https://homefix-recommendation-ml.onrender.com";
+
+export function isAllowedRecommendationUrl(url: string | undefined): url is string {
+  if (url === RENDER_RECOMMENDATION_ORIGIN) return true;
+
   const port = url?.match(/^http:\/\/127\.0\.0\.1:([1-9]\d{0,4})$/)?.[1];
   return port !== undefined && Number(port) <= 65535 && url === `http://127.0.0.1:${port}`;
 }
@@ -203,17 +207,19 @@ export async function recommendProfessionals(
   const url = process.env.HOMEFIX_AI_URL;
   const key = process.env.HOMEFIX_AI_API_KEY;
 
+  const isRender = url === RENDER_RECOMMENDATION_ORIGIN;
+  const maxTimeout = isRender ? 75000 : 30000;
   const timeout = Number(
-    process.env.HOMEFIX_AI_TIMEOUT_MS || 5000
+    process.env.HOMEFIX_AI_TIMEOUT_MS || (isRender ? maxTimeout : 5000)
   );
 
   if (
-    !isLocalRecommendationUrl(url) ||
+    !isAllowedRecommendationUrl(url) ||
     !key ||
     key.length < 32 ||
     !Number.isInteger(timeout) ||
     timeout < 100 ||
-    timeout > 30000
+    timeout > maxTimeout
   ) {
     throw new RecommendationUnavailable();
   }
