@@ -15,7 +15,7 @@ export async function POST(req: Request) {
     );
   }
 
-  const { email, password } = parsed.data;
+  const { email, password, rememberMe } = parsed.data;
   const user = await prisma.user.findUnique({
     where: { email },
   });
@@ -46,12 +46,13 @@ export async function POST(req: Request) {
     );
   }
 
-  await createSession(user.id);
+  const tabSessionId = await createSession(user.id, rememberMe ? "remembered" : "browser");
 
   return NextResponse.json({
     id: user.id,
     name: user.name,
     email: user.email,
     role: user.role,
+    tabSessionId,
   });
 }

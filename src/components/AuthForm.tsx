@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Building2, Check, CircleAlert, Eye, EyeOff, FileText, House, LoaderCircle, LockKeyhole, Mail, MapPin, Phone, ShieldCheck, UserRound, Wrench } from "lucide-react";
 import { reverseGeocodeGovernorate } from "@/lib/reverse-geocode";
+import { TAB_SESSION_HEADER, TAB_SESSION_STORAGE_KEY } from "@/lib/tab-session";
 import type { PublicServiceCategory } from "@/lib/service-categories";
 import homeStyles from "@/app/HomePage.module.css";
 import loginStyles from "@/app/login/LoginPage.module.css";
@@ -72,7 +73,14 @@ export default function AuthForm({ mode, categories = [], children }: { mode: "l
       const res = await fetch(`/api/auth/${mode}`, {
         method: "POST",
         ...(mode === "login"
-          ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) }
+          ? {
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              email: formData.get("email"),
+              password: formData.get("password"),
+              rememberMe: formData.has("rememberMe"),
+            }),
+          }
           : { body: formData }),
       });
 
@@ -91,6 +99,14 @@ export default function AuthForm({ mode, categories = [], children }: { mode: "l
         }
       } else {
         const result = await res.json();
+        if (result.tabSessionId) {
+          try {
+            sessionStorage.setItem(TAB_SESSION_STORAGE_KEY, result.tabSessionId);
+          } catch (error) {
+            await fetch("/api/auth/logout", { method: "POST", headers: { [TAB_SESSION_HEADER]: result.tabSessionId } });
+            throw error;
+          }
+        }
         if (result.role === "PROFESSIONAL") destination = "/professionnel/tableau-de-bord";
         if (result.role === "ADMIN") destination = "/admin/professionnels";
       }
@@ -127,7 +143,7 @@ export default function AuthForm({ mode, categories = [], children }: { mode: "l
           </div>
         </div>
         <div className={loginStyles.options}>
-          <label className={loginStyles.remember}><input type="checkbox" name="remember" />Se souvenir de moi</label>
+          <label className={loginStyles.remember}><input type="checkbox" name="rememberMe" />Se souvenir de moi</label>
           <a href="mailto:support@homefix.tn?subject=Mot%20de%20passe%20oubli%C3%A9">Mot de passe oublié&nbsp;?</a>
         </div>
         {error && <p className={loginStyles.error} role="alert"><CircleAlert size={18} aria-hidden="true" />{error}</p>}

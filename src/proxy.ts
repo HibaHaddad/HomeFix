@@ -16,6 +16,7 @@ export async function proxy(req: NextRequest) {
   const token = req.cookies.get("session")?.value;
   let isAuth = false;
   let userId = 0;
+  let isTabSession = false;
 
   if (token) {
     try {
@@ -23,6 +24,7 @@ export async function proxy(req: NextRequest) {
       if (typeof payload.userId === "number" && Number.isSafeInteger(payload.userId) && payload.userId > 0 && payload.userId <= 2147483647) {
         userId = payload.userId;
         isAuth = true;
+        isTabSession = typeof payload.tabSessionId === "string";
       }
     } catch {
       isAuth = false;
@@ -33,6 +35,15 @@ export async function proxy(req: NextRequest) {
   const isAuthPage = pathname === "/login" || pathname === "/register";
   const professionalPage = pathname === "/professionnel" || pathname.startsWith("/professionnel/");
   const api = pathname.startsWith("/api/");
+
+  // A document request shares its cookies across tabs. Check the initiating tab
+  // before serving account HTML. Client-side navigation has already passed this check.
+  if (isTabSession && req.method === "GET" && !api && pathname !== "/verification-session" &&
+      req.headers.get("accept")?.includes("text/html")) {
+    const verification = new URL("/verification-session", req.url);
+    verification.searchParams.set("destination", pathname + req.nextUrl.search);
+    return NextResponse.redirect(verification, { headers: { "Cache-Control": "private, no-store" } });
+  }
 
   if ((pathname.startsWith("/dashboard") || pathname.startsWith("/professionnel")) && !isAuth) {
     return NextResponse.redirect(new URL("/login", req.url));
@@ -68,6 +79,10 @@ export async function proxy(req: NextRequest) {
 
 export const config = {
   matcher: [
+    {
+      source: "/((?!api/|_next/|.*\\.).*)",
+      has: [{ type: "cookie", key: "session" }, { type: "header", key: "accept", value: ".*text/html.*" }],
+    },
     "/dashboard/:path*", "/professionnel/:path*", "/login", "/register",
     "/api/professionnel/:path*", "/api/interactions", "/api/reviews/:path*", "/api/notifications",
     "/api/client/conversations/:path*", "/api/client/fichiers/:path*", "/api/client/professionnels/:id/disponibilites",

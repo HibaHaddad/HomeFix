@@ -93,7 +93,7 @@ export async function POST(req: Request) {
   if (!user) return NextResponse.json({ error: "Cette catégorie n’est plus disponible. Actualisez le formulaire." }, { status: 400 });
 
   if (!isProfessional) {
-    await createSession(user.id);
+    await createSession(user.id, "registration");
   }
 
   return NextResponse.json(

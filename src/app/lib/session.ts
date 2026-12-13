@@ -9,13 +9,21 @@ if (!jwtSecret) {
 
 const secret = new TextEncoder().encode(jwtSecret);
 export const COOKIE_NAME = "session";
-const MAX_AGE = 60 * 60 * 24 * 7; // 7 jours
- 
-export async function createSession(userId: number) {
-  const token = await new SignJWT({ userId })
+const SECONDS_PER_DAY = 24 * 60 * 60;
+const sessionLifetimes = {
+  browser: SECONDS_PER_DAY,
+  remembered: 30 * SECONDS_PER_DAY,
+  registration: 7 * SECONDS_PER_DAY,
+};
+
+export async function createSession(userId: number, policy: keyof typeof sessionLifetimes) {
+  const lifetime = sessionLifetimes[policy];
+  const issuedAt = Math.floor(Date.now() / 1000);
+  const tabSessionId = policy === "browser" ? crypto.randomUUID() : undefined;
+  const token = await new SignJWT({ userId, tabSessionId })
     .setProtectedHeader({ alg: "HS256" })
-    .setIssuedAt()
-    .setExpirationTime("7d")
+    .setIssuedAt(issuedAt)
+    .setExpirationTime(issuedAt + lifetime)
     .sign(secret);
  
   const store = await cookies();
@@ -24,8 +32,9 @@ export async function createSession(userId: number) {
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
-    maxAge: MAX_AGE,
+    ...(policy === "browser" ? {} : { maxAge: lifetime }),
   });
+  return tabSessionId;
 }
 export async function getSessionClaims() {
   const store = await cookies();
@@ -35,7 +44,11 @@ export async function getSessionClaims() {
     const { payload } = await jwtVerify(token, secret, { algorithms: ["HS256"] });
     if (typeof payload.userId !== "number" || !Number.isSafeInteger(payload.userId) || payload.userId < 1 || payload.userId > 2147483647) return null;
     if (typeof payload.exp !== "number") return null;
-    return { userId: payload.userId, expiresAt: payload.exp };
+    return {
+      userId: payload.userId,
+      expiresAt: payload.exp,
+      tabSessionId: typeof payload.tabSessionId === "string" ? payload.tabSessionId : undefined,
+    };
   } catch {
     return null; // token invalide ou expiré
   }
