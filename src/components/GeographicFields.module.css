@@ -20,9 +20,22 @@
   line-height: 1.6;
 }
 
+.container > small a { text-decoration: underline; }
+
 .container > button {
   justify-self: start;
   max-width: 100%;
+}
+
+.container > .professionalLocate {
+  border-color: var(--hf-brand-navy);
+  background: var(--hf-brand-navy);
+  color: var(--hf-brand-paper);
+}
+
+.container > .professionalLocate:focus-visible {
+  outline: 2px solid var(--hf-brand-accent);
+  outline-offset: 3px;
 }
 
 .coordinates {
@@ -44,7 +57,7 @@
   font-weight: 600;
 }
 
-.field > input {
+.field > :is(input, select) {
   display: block;
   box-sizing: border-box;
   width: 100%;
@@ -60,12 +73,12 @@
   transition: border-color 150ms, box-shadow 150ms;
 }
 
-.field > input:focus {
+.field > :is(input, select):focus {
   border-color: var(--hf-brand-accent);
   box-shadow: 0 0 0 3px rgba(16, 31, 54, 0.12);
 }
 
-.field > input:disabled {
+.field > :is(input, select):disabled {
   background: var(--hf-brand-paper);
   cursor: not-allowed;
   opacity: 0.75;

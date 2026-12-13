@@ -72,10 +72,13 @@ export default function ProfessionalProfileEditor({ profile }: { profile: Editab
     setError("");
     setSuccess("");
 
+    const hasCoordinates = Boolean(geographic.latitude && geographic.longitude);
+    const clearedLocation = !geographic.latitude && !geographic.longitude && !geographic.radius;
+
     let serviceArea: ReturnType<typeof validateProfessionalServiceArea>;
 
     try {
-      serviceArea = geographicChanged
+      serviceArea = geographicChanged && (hasCoordinates || clearedLocation)
         ? validateProfessionalServiceArea(
             geographic.latitude === "" ? null : Number(geographic.latitude),
             geographic.longitude === "" ? null : Number(geographic.longitude),
@@ -109,7 +112,6 @@ export default function ProfessionalProfileEditor({ profile }: { profile: Editab
       <label><span>Téléphone</span><input type="tel" autoComplete="tel" placeholder="+216 12345678" value={values.phone} onChange={(event) => update("phone", event.target.value)} /></label>
       <label><span>Spécialité</span><ServiceCategorySelect value={values.specialty} onChange={value => update("specialty", value)}/></label>
       <label><span>Expérience</span><input required maxLength={120} value={values.experience} onChange={(event) => update("experience", event.target.value)} /></label>
-      <label><span>Ville d’intervention</span><input required minLength={2} maxLength={120} value={values.serviceCity} onChange={(event) => update("serviceCity", event.target.value)} /></label>
       <label><span>Fourchette de prix</span><input maxLength={160} placeholder="Ex. à partir de 40 DT" value={values.priceRange} onChange={(event) => update("priceRange", event.target.value)} /></label>
       <label className="pro-field-wide"><span>Zones d’intervention</span><textarea required minLength={2} maxLength={1000} rows={3} value={values.coveredAreas} onChange={(event) => update("coveredAreas", event.target.value)} /></label>
       <label className="pro-field-wide"><span>Présentation de votre activité</span><textarea maxLength={2000} rows={4} value={values.description} onChange={(event) => update("description", event.target.value)} /></label>
@@ -126,6 +128,8 @@ export default function ProfessionalProfileEditor({ profile }: { profile: Editab
     <div className="pro-profile-fields" style={{ marginTop: 24 }}>
       <GeographicFields
         professional
+        showManualCoordinates={false}
+        governorate={{ value: values.serviceCity, onChange: (value) => update("serviceCity", value) }}
         value={geographic}
         disabled={busy}
         onChange={(next) => {

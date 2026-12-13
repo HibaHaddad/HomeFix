@@ -2,6 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { MapPin } from "lucide-react";
+import { tunisianGovernorates } from "@/lib/directory-filters";
+import { governorateCenter } from "@/lib/governorate-centers";
+import { reverseGeocodeGovernorate } from "@/lib/reverse-geocode";
 import styles from "./GeographicFields.module.css";
 
 export type GeographicFormValue = {
@@ -17,6 +20,7 @@ type Props = {
   required?: boolean;
   disabled?: boolean;
   showManualCoordinates?: boolean;
+  governorate?: { value: string; onChange: (value: string) => void };
 };
 
 export default function GeographicFields({
@@ -26,10 +30,17 @@ export default function GeographicFields({
   required = false,
   disabled = false,
   showManualCoordinates = true,
+  governorate,
 }: Props) {
 
   const [locating, setLocating] = useState(false);
   const [error, setError] = useState("");
+  const [wasDisabled, setWasDisabled] = useState(disabled);
+
+  if (disabled !== wasDisabled) {
+    setWasDisabled(disabled);
+    if (disabled) setLocating(false);
+  }
 
   const requestVersion = useRef(0);
   const latestValue = useRef(value);
@@ -39,22 +50,23 @@ export default function GeographicFields({
   }, [value]);
 
   useEffect(() => {
-    if (disabled) {
-      requestVersion.current++;
-      setLocating(false);
-    }
+    if (disabled) requestVersion.current += 1;
   }, [disabled]);
 
   useEffect(() => {
     return () => {
-      requestVersion.current++;
+      requestVersion.current += 1;
     };
   }, []);
 
-  function update(next: GeographicFormValue) {
+  function cancelLocationRequest() {
     requestVersion.current++;
     setLocating(false);
     setError("");
+  }
+
+  function update(next: GeographicFormValue) {
+    cancelLocationRequest();
     latestValue.current = next;
     onChange(next);
   }
@@ -75,7 +87,7 @@ export default function GeographicFields({
     setLocating(true);
 
     navigator.geolocation.getCurrentPosition(
-      (position) => {
+      async (position) => {
 
         if (version !== requestVersion.current) return;
 
@@ -93,7 +105,19 @@ export default function GeographicFields({
 
         onChange(next);
 
-        setLocating(false);
+        if (governorate) {
+          try {
+            const detected = await reverseGeocodeGovernorate(position.coords.latitude, position.coords.longitude);
+            if (version === requestVersion.current) governorate.onChange(detected);
+          } catch (failure) {
+            if (version !== requestVersion.current) return;
+            setError(failure instanceof Error && failure.name === "Error"
+              ? failure.message
+              : "Le gouvernorat n’a pas pu être détecté. Choisissez-le dans la liste.");
+          }
+        }
+
+        if (version === requestVersion.current) setLocating(false);
       },
 
       (failure) => {
@@ -103,7 +127,9 @@ export default function GeographicFields({
         setLocating(false);
 
         if (failure.code === 1) {
-          setError(showManualCoordinates
+          setError(governorate
+            ? "Autorisation GPS refusée. Vous pouvez choisir votre gouvernorat dans la liste."
+            : showManualCoordinates
             ? "Autorisation GPS refusée. Vous pouvez saisir les coordonnées manuellement."
             : "Autorisez la géolocalisation dans votre navigateur, puis réessayez.");
         } else if (failure.code === 3) {
@@ -121,11 +147,17 @@ export default function GeographicFields({
     );
   }
 
+  const hasCoordinates = Boolean(value.latitude && value.longitude);
   const hasValues = Boolean(
     value.latitude ||
     value.longitude ||
     (professional && value.radius)
   );
+  const reference = governorateCenter(governorate?.value ?? "");
+  const usesReference = reference && (!hasCoordinates || (
+    Number(value.latitude) === Number(reference.latitude) && Number(value.longitude) === Number(reference.longitude)
+  ));
+  const radiusAvailable = !governorate || hasCoordinates || Boolean(reference);
 
   return (
     <div
@@ -144,18 +176,20 @@ export default function GeographicFields({
       </small>
 
       <small>
-        {required
+        {governorate
+          ? "Choisissez un gouvernorat pour centrer le rayon sur son chef-lieu, ou utilisez votre position exacte."
+          : required
           ? "La localisation est nécessaire pour rechercher les professionnels proches de votre intervention."
           : "Ces informations sont facultatives et servent notamment au calcul des distances."}
       </small>
 
       <button
         type="button"
-        className="cx-btn"
+        className={`cx-btn${professional ? ` ${styles.professionalLocate}` : ""}`}
         disabled={disabled || locating}
         onClick={locate}
       >
-        <MapPin size={16} />
+        <MapPin size={16} aria-hidden="true" />
         {locating
           ? "Localisation en cours…"
           : "Utiliser ma position actuelle"}
@@ -204,7 +238,28 @@ export default function GeographicFields({
           </label>
         </div>
       ) : (
-        <small role="status">{value.latitude && value.longitude ? "Position actuelle détectée." : ""}</small>
+        <small role="status">{!locating && (usesReference
+          ? <>Centre du rayon : {governorate?.value} (chef-lieu). <a href="https://www.geonames.org/TN/administrative-division-tunisia.html" target="_blank" rel="noreferrer">GeoNames</a></>
+          : hasCoordinates ? governorate ? "Position GPS renseignée." : "Position actuelle détectée." : "")}</small>
+      )}
+
+      {governorate && (
+        <label className={styles.field}>
+          <span>Gouvernorat d’intervention</span>
+          <select required value={governorate.value} disabled={disabled} onChange={(event) => {
+            const selected = event.target.value;
+            const center = governorateCenter(selected);
+            if (center) update({ ...center, radius: value.radius || "15" });
+            else cancelLocationRequest();
+            governorate.onChange(selected);
+          }}>
+            <option value="" disabled>Choisir un gouvernorat</option>
+            {governorate.value && !tunisianGovernorates.some((name) => name === governorate.value) && (
+              <option value={governorate.value}>{governorate.value} (valeur actuelle)</option>
+            )}
+            {tunisianGovernorates.map((name) => <option key={name}>{name}</option>)}
+          </select>
+        </label>
       )}
 
       {professional && (
@@ -215,21 +270,23 @@ export default function GeographicFields({
             min="1"
             max="100"
             step="any"
-            value={value.radius}
-            disabled={disabled}
-            required={required || hasValues}
+            value={radiusAvailable ? value.radius : ""}
+            disabled={disabled || !radiusAvailable}
+            required={radiusAvailable && (required || hasValues)}
             placeholder="Ex. 15"
             onChange={(event) =>
               update({
                 ...value,
+                ...(!hasCoordinates && reference ? reference : {}),
                 radius: event.target.value,
               })
             }
           />
+          {!radiusAvailable && <small>Choisissez un gouvernorat ou utilisez votre position GPS pour activer le rayon d’intervention.</small>}
         </label>
       )}
 
-      {hasValues && (
+      {hasValues && (!governorate || hasCoordinates) && (
         <button
           type="button"
           className="cx-text-btn"

@@ -1,26 +1,34 @@
 import Link from "next/link";
 import {
   ArrowDown, ArrowLeft, CalendarDays, Check, ClipboardCheck, ClipboardX, Clock3,
-  Download, FileCheck2, FileText, History, Info, Percent, UserRoundX,
+  Download, FileCheck2, FileText, FolderOpen, History, Info, PenLine, Percent, Route, UserRoundX,
 } from "lucide-react";
 import { prisma } from "@/app/lib/prisma";
 import { requiredContract } from "@/app/lib/contract-access";
 import { commissionLabel } from "@/lib/payment-allocation";
 import { sanctionLabels, sanctionPenalty, validateSanctionRules } from "@/lib/sanctions";
 import { contractChangeNotice, contractDate, contractTerms } from "@/lib/professional-contracts";
+import HomeFixBrand from "../HomeFixBrand";
 import ContractSignatureForm from "./ContractSignatureForm";
 import styles from "./ProfessionalContracts.module.css";
 
 const penaltyIcons = { LATE: Clock3, NO_SHOW: UserRoundX, UNPERFORMED: ClipboardX };
 
-export default async function ProfessionalContracts({ professionalId, standalone = false }: { professionalId: number; standalone?: boolean }) {
+type ContractView = { professionalId: number } & ({ standalone: true } | { standalone?: false; professionalName: string });
+
+function ContractTime({ date }: { date: Date }) {
+  return <time dateTime={date.toISOString()}>{contractDate(date)}</time>;
+}
+
+export default async function ProfessionalContracts(props: ContractView) {
+  const { professionalId } = props;
   const now = new Date();
   const [current, latest, signatures] = await Promise.all([
     requiredContract(professionalId, prisma, now),
     prisma.contractVersion.findFirst({ orderBy: { id: "desc" } }),
     prisma.contractSignature.findMany({
       where: { professionalId }, orderBy: { versionId: "desc" },
-      select: { id: true, versionId: true, signedAt: true, version: { select: { effectiveAt: true } } },
+      select: { id: true, versionId: true, signedAt: true, version: { select: { id: true, effectiveAt: true, publishedAt: true } } },
     }),
   ]);
   const mandatory = current && !current.signed;
@@ -32,30 +40,8 @@ export default async function ProfessionalContracts({ professionalId, standalone
   const lastSignature = signatures[0];
   const signedVersion = !candidate && current?.signed ? lastSignature : undefined;
 
-  return (
-    <section className={styles.workspace} aria-labelledby="contract-title">
-      <header className={styles.hero}>
-        <div className={styles.heroContent}>
-          {candidate && <div className={styles.heroMeta}>
-            <span className={styles.versionBadge}>Version {candidate.id}</span>
-            <span className={styles.signatureStatus}>{mandatory ? "Signature requise" : "Signature anticipée"}</span>
-          </div>}
-          <h1 id="contract-title">{candidate ? "Contrat de collaboration" : "Mes contrats"}</h1>
-          {candidate && <p className={styles.effectiveDate}>
-            <CalendarDays size={17} aria-hidden="true"/>
-            <span>Entrée en vigueur le <time dateTime={candidate.effectiveAt.toISOString()}>{contractDate(candidate.effectiveAt)}</time> (Tunis)</span>
-          </p>}
-          {mandatory && <p className={styles.heroIntro}>Signez la version en vigueur pour accéder à votre espace HomeFix TN.</p>}
-          {standalone && !mandatory && <Link className={styles.heroLink} href="/professionnel/contrats">
-            <ArrowLeft size={16} aria-hidden="true"/>Retour à mon espace
-          </Link>}
-        </div>
-        <div className={styles.heroArtwork} aria-hidden="true"><FileCheck2 strokeWidth={1.25}/></div>
-      </header>
-
-      {!current && <p className={styles.unavailable} role="alert">Le contrat est indisponible. Contactez l’assistance HomeFix.</p>}
-
-      {candidate && terms && <div className={styles.contractGrid}>
+  const contractDetails = candidate && terms && (
+    <div className={styles.contractGrid}>
         <article className={styles.terms}>
           <section className={styles.panel} aria-labelledby="contract-commission">
             <div className={styles.sectionHeading}>
@@ -117,7 +103,141 @@ export default async function ProfessionalContracts({ professionalId, standalone
         </article>
 
         <ContractSignatureForm key={candidate.id} versionId={candidate.id} required={Boolean(mandatory)}/>
-      </div>}
+    </div>
+  );
+
+  if (!props.standalone) {
+    const activeSignature = signatures.find(signature => signature.versionId === current?.id);
+    const walletVersion = activeSignature?.version ?? candidate;
+    const trackedVersion = candidate ?? (current?.signed && latest && latest.effectiveAt > now ? latest : walletVersion);
+    const trackedSignature = signatures.find(signature => signature.versionId === trackedVersion?.id);
+    const effective = trackedVersion && trackedVersion.effectiveAt <= now;
+
+    return (
+      <section className={`${styles.workspace} ${styles.dashboard}`} aria-labelledby="contract-title">
+        <header className={styles.dashboardHeader}>
+          <h1 id="contract-title">Mes contrats</h1>
+          <p>Suivez vos engagements avec HomeFix TN et retrouvez vos contrats signés.</p>
+        </header>
+
+        {walletVersion && trackedVersion ? <div className={styles.summaryGrid}>
+          <article className={styles.wallet} aria-labelledby="wallet-title">
+            <div className={styles.walletTop}>
+              <HomeFixBrand inverse />
+              <span className={styles.walletStatus} data-status={activeSignature ? "active" : "pending"}>
+                {activeSignature ? <Check size={15} aria-hidden="true"/> : <PenLine size={15} aria-hidden="true"/>}
+                {activeSignature ? "En vigueur" : "À signer"}
+              </span>
+            </div>
+            <div className={styles.walletIdentity}>
+              <h2 id="wallet-title">Contrat de collaboration</h2>
+              <p>{props.professionalName}</p>
+            </div>
+            <dl className={styles.walletFacts}>
+              <div><dt>Version</dt><dd>{walletVersion.id}</dd></div>
+              <div><dt>Signature</dt><dd>{activeSignature ? <ContractTime date={activeSignature.signedAt}/> : "À signer"}</dd></div>
+              <div><dt>Entrée en vigueur</dt><dd><ContractTime date={walletVersion.effectiveAt}/></dd></div>
+            </dl>
+            {activeSignature ? <a className={`${styles.primary} ${styles.walletAction}`} href={`/api/professionnel/contrats/${activeSignature.id}/pdf`}>
+              <Download size={17} aria-hidden="true"/>Télécharger mon contrat
+            </a> : <a className={`${styles.primary} ${styles.walletAction}`} href="#version-a-signer">
+              <PenLine size={17} aria-hidden="true"/>Consulter et signer
+            </a>}
+          </article>
+
+          <section className={styles.panel} aria-labelledby="contract-progress-title">
+            <div className={styles.dashboardSectionHeading}>
+              <span className={styles.dashboardIcon}><Route size={19} aria-hidden="true"/></span>
+              <div><h2 id="contract-progress-title">Suivi contractuel</h2><p>Version {trackedVersion.id} · Heure de Tunis</p></div>
+            </div>
+            <ol className={styles.timeline}>
+              <li data-state="done">
+                <span className={styles.stepIcon}><Check size={15} aria-hidden="true"/></span>
+                <div><strong>Publication du contrat</strong><p><ContractTime date={trackedVersion.publishedAt}/></p></div>
+                <span className={styles.stepStatus}>Terminée</span>
+              </li>
+              <li data-state={trackedSignature ? "done" : "current"}>
+                <span className={styles.stepIcon}>{trackedSignature ? <Check size={15} aria-hidden="true"/> : <PenLine size={15} aria-hidden="true"/>}</span>
+                <div><strong>Signature du professionnel</strong><p>{trackedSignature ? <ContractTime date={trackedSignature.signedAt}/> : "Votre signature est attendue"}</p></div>
+                <span className={styles.stepStatus}>{trackedSignature ? "Terminée" : "À faire"}</span>
+              </li>
+              <li data-state={effective ? "done" : "pending"}>
+                <span className={styles.stepIcon}>{effective ? <Check size={15} aria-hidden="true"/> : <CalendarDays size={15} aria-hidden="true"/>}</span>
+                <div><strong>Entrée en vigueur</strong><p><ContractTime date={trackedVersion.effectiveAt}/></p></div>
+                <span className={styles.stepStatus}>{effective ? "Effective" : "Prévue"}</span>
+              </li>
+            </ol>
+          </section>
+        </div> : <p className={styles.unavailable} role="alert">Le contrat est indisponible. Contactez l’assistance HomeFix.</p>}
+
+        {candidate && <section id="version-a-signer" className={styles.signingSection} aria-labelledby="signing-version-title">
+          <header className={`${styles.panel} ${styles.signingNotice}`}>
+            <span className={styles.dashboardIcon}><PenLine size={19} aria-hidden="true"/></span>
+            <div>
+              <h2 id="signing-version-title">{mandatory ? "Contrat à signer" : "Nouvelle version disponible"}</h2>
+              <p>Version {candidate.id} · {mandatory ? "En vigueur depuis le " : "Prendra effet le "}<ContractTime date={candidate.effectiveAt}/> (Tunis)</p>
+            </div>
+          </header>
+          {contractDetails}
+        </section>}
+
+        <section id="historique-contrats" className={`${styles.panel} ${styles.documentPanel}`} aria-labelledby="contract-history-title">
+          <div className={styles.dashboardSectionHeading}>
+            <span className={styles.dashboardIcon}><History size={19} aria-hidden="true"/></span>
+            <div><h2 id="contract-history-title">Historique des contrats</h2><p>Vos versions signées et leurs documents PDF.</p></div>
+          </div>
+          {signatures.length ? <ul className={styles.documents}>{signatures.map(signature => {
+            const inForce = signature.versionId === current?.id;
+            const upcoming = signature.version.effectiveAt > now;
+            return <li key={signature.id} className={styles.documentRow} data-active={inForce}>
+              <div className={styles.documentIdentity}>
+                <span className={styles.documentIcon}><FileText size={19} aria-hidden="true"/></span>
+                <div>
+                  <strong>Version {signature.versionId}</strong>
+                  <span className={styles.documentStatus}>{inForce ? "En vigueur" : upcoming ? "Signée à l’avance" : "Ancienne version"}</span>
+                </div>
+              </div>
+              <dl className={styles.documentDates}>
+                <div><dt>Signature</dt><dd><ContractTime date={signature.signedAt}/></dd></div>
+                <div><dt>Date d’effet</dt><dd><ContractTime date={signature.version.effectiveAt}/></dd></div>
+              </dl>
+              <a className={`${styles.secondary} ${styles.documentDownload}`} href={`/api/professionnel/contrats/${signature.id}/pdf`} aria-label={`Télécharger le PDF de la version ${signature.versionId}`}>
+                <Download size={16} aria-hidden="true"/>Télécharger le PDF
+              </a>
+            </li>;
+          })}</ul> : <div className={styles.documentEmpty}>
+            <span className={styles.dashboardIcon}><FolderOpen size={20} aria-hidden="true"/></span>
+            <div><h3>Aucun contrat signé</h3><p>Vos documents apparaîtront ici après la signature.</p></div>
+          </div>}
+        </section>
+      </section>
+    );
+  }
+
+  return (
+    <section className={styles.workspace} aria-labelledby="contract-title">
+      <header className={styles.hero}>
+        <div className={styles.heroContent}>
+          {candidate && <div className={styles.heroMeta}>
+            <span className={styles.versionBadge}>Version {candidate.id}</span>
+            <span className={styles.signatureStatus}>{mandatory ? "Signature requise" : "Signature anticipée"}</span>
+          </div>}
+          <h1 id="contract-title">{candidate ? "Contrat de collaboration" : "Mes contrats"}</h1>
+          {candidate && <p className={styles.effectiveDate}>
+            <CalendarDays size={17} aria-hidden="true"/>
+            <span>Entrée en vigueur le <ContractTime date={candidate.effectiveAt}/> (Tunis)</span>
+          </p>}
+          {mandatory && <p className={styles.heroIntro}>Signez la version en vigueur pour accéder à votre espace HomeFix TN.</p>}
+          {!mandatory && <Link className={styles.heroLink} href="/professionnel/contrats">
+            <ArrowLeft size={16} aria-hidden="true"/>Retour à mon espace
+          </Link>}
+        </div>
+        <div className={styles.heroArtwork} aria-hidden="true"><FileCheck2 strokeWidth={1.25}/></div>
+      </header>
+
+      {!current && <p className={styles.unavailable} role="alert">Le contrat est indisponible. Contactez l’assistance HomeFix.</p>}
+
+      {contractDetails}
 
       {signedVersion && <section className={styles.confirmation} aria-labelledby="contract-confirmation">
         <span className={styles.confirmationIcon}><Check size={25} aria-hidden="true"/></span>
