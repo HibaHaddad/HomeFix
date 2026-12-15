@@ -39,6 +39,9 @@ test("homepage picks one visible professional per specialty from work completed 
     const c = await professional("C");
     const hidden = await professional("Masqué", { isSuspended: true, ...photo });
     const disabled = await professional("Catégorie inactive", { categoryId: inactive.id });
+    await professional("Privé", { categoryId: other.id, isPublic: false });
+    const first = await professional("Premier", { categoryId: other.id, ...photo });
+    await professional("Deuxième", { categoryId: other.id });
 
     async function interventions(professional, count, fields = {}) {
       const data = { clientId: client.id, professionalId: professional.id, categoryId: category.id, category: label,
@@ -79,6 +82,10 @@ test("homepage picks one visible professional per specialty from work completed 
       { id: b.id, name: "B", specialty: label, serviceCity: null, completed: 4, hasPhoto: true },
     ]);
     assert.ok(!cards.some(card => card.specialty === inactive.name));
+    assert.deepEqual(cards.filter(card => card.specialty === other.name), [
+      { id: first.id, name: "Premier", specialty: other.name, serviceCity: null, completed: 0, hasPhoto: true },
+    ]);
+    assert.equal((await featuredProfessionalPhoto(first.id, tx))?.mime, "image/png");
     const featuredPhoto = await featuredProfessionalPhoto(b.id, tx);
     assert.equal(featuredPhoto?.mime, "image/png");
     assert.deepEqual(Buffer.from(featuredPhoto.bytes), photoBytes);

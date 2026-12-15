@@ -31,7 +31,7 @@ export default function ClientProfilePhoto({ name, hasPhoto }: { name: string; h
     <label className="cx-profile-photo-picker" title="Changer la photo de profil">
       <ClientAvatar name={name} hasPhoto={hasPhoto} className="cx-person-avatar large"/>
       <span className="cx-profile-photo-camera" aria-hidden="true">{busy ? <LoaderCircle size={14} className="cx-spin"/> : <Camera size={14}/>}</span>
-      <input className="sr-only" type="file" aria-label="Changer la photo de profil" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(event) => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ""; if (file) void upload(file); }}/>
+      <input id="client-profile-photo" className="sr-only" type="file" aria-label="Changer la photo de profil" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(event) => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ""; if (file) void upload(file); }}/>
     </label>
     {feedback && <small className={error ? "cx-photo-error" : ""} role={error ? "alert" : "status"}>{feedback}</small>}
   </div>;

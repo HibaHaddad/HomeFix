@@ -350,7 +350,60 @@
 
 .professionals { display: grid; grid-template-columns: minmax(0, .84fr) minmax(0, 1.12fr); align-items: center; gap: clamp(20px, 5vw, 74px); padding-block: clamp(12px, 2vw, 23px) clamp(43px, 4.5vw, 70px); }
 .professionalCopy .lede { margin: 13px 0 20px; max-width: 48ch; }
-.professionalsGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr)); align-items: start; gap: 11px; }
+.professionalStage { container-type: inline-size; display: grid; align-items: center; min-width: 0; }
+/* Reserve the photo aspect ratio and the information block while the ranking loads. */
+.professionalStage::before { content: ""; grid-area: 1 / 1; height: calc((50cqi - 15.5px) / 1.33 + 165px); }
+.professionalStage > * { grid-area: 1 / 1; min-width: 0; }
+.carousel { position: relative; isolation: isolate; border-radius: 18px; touch-action: pan-y pinch-zoom; }
+.professionalsGrid {
+  --bleed: min(32px, var(--gutter));
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 11px;
+  overflow: clip;
+  padding: 32px var(--bleed) 46px;
+  margin: -32px calc(-1 * var(--bleed)) -46px;
+}
+/* Overlapping grid cells reserve the height of the tallest card, even during navigation. */
+.slide {
+  grid-area: 1 / 1;
+  min-width: 0;
+  transform: translateX(calc(var(--offset) * (100% + 11px))) rotate(var(--turn, 0deg)) scale(var(--scale, 1));
+  transition: transform 520ms cubic-bezier(.22,.72,.22,1), opacity 460ms ease;
+}
+.slide[inert] { --scale: .92; opacity: 0; pointer-events: none; }
+.slide[data-position=before] { --turn: -5deg; }
+.slide[data-position=after] { --turn: 5deg; }
+.slide:only-child { grid-column: 1 / -1; width: calc((100% - 11px) / 2); justify-self: center; }
+.slide:focus-within, .slide:hover { z-index: 1; }
+.carouselArrow {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  cursor: pointer;
+  color: var(--midnight);
+  border-radius: 50%;
+  border: 1px solid #fffcf8ed;
+  background: #fffcf8bf;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 6px 20px #08182724, inset 0 0 0 1px #c17b562e;
+  transform: translateY(-50%);
+  transition: transform .22s, box-shadow .22s, background-color .22s;
+}
+.carouselArrow[data-previous] { left: -16px; --nudge: -3px; }
+.carouselArrow[data-next] { right: -16px; --nudge: 3px; }
+.carouselArrow svg { width: 21px; transition: transform .22s; }
+@media (hover: hover) {
+  .carouselArrow:hover { transform: translateY(-50%) scale(1.07); background-color: #fffcf8eb; box-shadow: 0 9px 24px #08182733; }
+  .carouselArrow:hover svg { transform: translateX(var(--nudge)); }
+}
 .professional {
   --tilt: -3deg;
   position: relative;
@@ -364,8 +417,8 @@
   box-shadow: 0 11px 25px #412c2a20;
   transition: transform .24s, box-shadow .24s;
 }
-.professional:nth-child(2n) { --tilt: 3deg; margin-top: 0; }
-.professional:nth-child(3n) { --tilt: 4deg; margin-top: 12px; }
+.slide:nth-child(2n) .professional { --tilt: 3deg; margin-top: 0; }
+.slide:nth-child(3n) .professional { --tilt: 4deg; margin-top: 12px; }
 .professional:hover, .professional:focus-within { z-index: 1; transform: translateY(-3px) rotate(0); box-shadow: 0 14px 27px #412c2a30; }
 .professionalPhoto { position: relative; display: grid; place-items: center; overflow: hidden; aspect-ratio: 1.33; border-radius: 11px; color: var(--light-copper); background: radial-gradient(ellipse at 62% 13%, #42617e, var(--midnight) 73%); }
 .professionalPhoto img { object-fit: cover; object-position: center 30%; }
@@ -448,9 +501,13 @@
   .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 21px 13px; }
   .steps li:nth-child(even) .stepLine { display: none; }
   .professionals { grid-template-columns: minmax(0, 1fr); }
-  .professionalsGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .carousel { width: min(100%, 390px); justify-self: center; }
+  .professionalStage::before { height: calc((min(100cqi, 390px) - 10px) / 1.33 + 165px); }
+  .professionalsGrid { grid-template-columns: minmax(0, 1fr); }
+  .slide:only-child { width: 100%; }
+  .carouselArrow { width: 44px; height: 44px; }
   .professional { --tilt: -2deg; }
-  .professional:nth-child(2n), .professional:nth-child(3n) { --tilt: 2deg; }
+  .slide:nth-child(2n) .professional, .slide:nth-child(3n) .professional { --tilt: 2deg; }
   .finalCall { min-height: 312px; }
   .finalPhoto { inset: 0; }
   .finalPhoto::after { background: linear-gradient(90deg, #081827f5, #081827bc 71%, #08182757), linear-gradient(0deg, #08182791, transparent 70%); }

@@ -57,12 +57,16 @@ const featuredRanking = Prisma.sql`
       FROM completed
       GROUP BY "professionalId", "specialtyId"
     ), metrics AS (
-      SELECT c.id, c.name, c."serviceCity", c."specialtyId", c.specialty, a.completed,
+      SELECT c.id, c.name, c."serviceCity", c."specialtyId", c.specialty, COALESCE(a.completed, 0) AS completed,
         COALESCE(p.net, 0) - COALESCE(d.total, 0) AS net
       FROM candidates c
-      JOIN activity a ON a."professionalId" = c.id AND a."specialtyId" = c."specialtyId"
+      LEFT JOIN activity a ON a."professionalId" = c.id AND a."specialtyId" = c."specialtyId"
       LEFT JOIN paymentTotals p ON p."professionalId" = c.id AND p."specialtyId" = c."specialtyId"
       LEFT JOIN deductions d ON d."professionalId" = c.id AND d."specialtyId" = c."specialtyId"
+      -- Only use inactive candidates as a fallback, preserving existing ranks even for negative net earnings.
+      WHERE a.completed IS NOT NULL OR NOT EXISTS (
+        SELECT 1 FROM activity other WHERE other."specialtyId" = c."specialtyId"
+      )
     ), ranks AS (
       SELECT *,
         DENSE_RANK() OVER (PARTITION BY "specialtyId" ORDER BY completed DESC) +

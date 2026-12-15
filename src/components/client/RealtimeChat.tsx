@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Check, CheckCheck, MapPin, Paperclip, Send, MessageSquare, X } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Check, CheckCheck, ChevronDown, FileText, LoaderCircle, Search, MapPin, Paperclip, Send, MessageSquare, X } from "lucide-react";
 import type { WorkspaceData } from "@/app/lib/client-workspace";
 import type { ChatMessage } from "@/lib/chat-types";
 import { chatCommand, getChatSocket, uploadChatAttachment } from "@/lib/chat-socket";
@@ -12,12 +12,38 @@ import InterventionComposer from "./InterventionComposer";
 import ConversationInterventions from "./ConversationInterventions";
 import ChatBookingOffer from "./ChatBookingOffer";
 
+import { tunisDay, tunisTime } from "@/lib/availability";
+import styles from "./RealtimeChat.module.css";
+
 type Thread = WorkspaceData["requests"][number] & { client?: { name: string } };
 const merge = (old: ChatMessage[], next: ChatMessage[]) => Array.from(new Map([...old, ...next].map((m) => [m.id, m])).values()).sort((a, b) => a.id - b.id);
+const dayLabel = new Intl.DateTimeFormat("fr-TN", { dateStyle: "long", timeZone: "Africa/Tunis" });
+const shortDay = new Intl.DateTimeFormat("fr-TN", { day: "numeric", month: "short", timeZone: "Africa/Tunis" });
+const messageText = (m: ChatMessage) => formatBookingChatText(formatInterventionStatusMessage(m.text).replace(/^Intervention\s*#\d+\s*[\u00b7?]\s*/, "").replace("Le rendez-vous sera confirm\u00e9 apr\u00e8s accord sur le devis.", "").trim());
+const searchable = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("fr");
+
+function Avatar({ thread, name, professional }: { thread: Thread; name: string; professional: boolean }) {
+  return <span className={styles.avatar} aria-hidden="true">
+    {name.trim()[0]?.toUpperCase()}
+    {!professional && thread.professional.profilePhotoMime && <span style={{ backgroundImage: `url(/api/client/professionnels/${thread.professionalId}/photo)` }}/>}
+  </span>;
+}
+
+type Preview = Pick<ChatMessage, "id" | "text" | "createdAt" | "senderId" | "readAt">;
+function remember(previous: Record<number, Preview>, m: ChatMessage) {
+  const last = previous[m.requestId];
+  if (last && last.id > m.id) return previous;
+  const text = messageText(m) || m.attachments[0]?.name || (m.quote ? "Devis" : m.latitude !== null ? "Position partagée" : "Message");
+  return { ...previous, [m.requestId]: { id: m.id, senderId: m.senderId, createdAt: m.createdAt, text,
+    readAt: m.readAt || (last?.id === m.id ? last.readAt : null) } };
+}
+
 export default function RealtimeChat({ requests, selected, professional = false, address = "" }: { requests: Thread[]; selected?: number; professional?: boolean; address?: string }) {
   const conversations = Array.from(new Map(requests.filter((r) => r.kind === "MESSAGE" || !r.conversationId).map((r) => [r.id, r])).values());
   const selectedThread = requests.find((r) => r.id === selected)?.conversationId ?? selected;
   const [activeId, setActiveId] = useState(selectedThread || conversations[0]?.id);
+  const [query, setQuery] = useState("");
+  const [previews, setPreviews] = useState<Record<number, Preview>>({});
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [interventions, setInterventions] = useState<WorkspaceData["requests"]>([]);
   const [actorId, setActorId] = useState(0);
@@ -26,7 +52,7 @@ export default function RealtimeChat({ requests, selected, professional = false,
   const [connected, setConnected] = useState(false); const [online, setOnline] = useState(false); const [typing, setTyping] = useState(false);
   const [file, setFile] = useState<File | null>(null); const [preview, setPreview] = useState("");
   const [mobileOpen, setMobileOpen] = useState(Boolean(selected));
-  const end = useRef<HTMLDivElement>(null); const viewport = useRef<HTMLDivElement>(null);
+  const viewport = useRef<HTMLDivElement>(null);
   const activeRef = useRef(activeId); activeRef.current = activeId;
   const liveMessages = useRef(messages); liveMessages.current = messages;
   const typingAt = useRef(0); const pending = useRef<{ signature: string; nonce: string } | null>(null);
@@ -48,6 +74,8 @@ export default function RealtimeChat({ requests, selected, professional = false,
         if (data.messages.length < 100) break;
         cursor = data.messages[data.messages.length - 1].id;
       }
+      const latest = all.at(-1);
+      if (latest) setPreviews(old => remember(old, latest));
       // Keep messages that arrived while the history was being fetched.
       setMessages((old) => merge(old, all)); setError("");
     } catch (e) { if (activeRef.current === activeId) setError(e instanceof Error ? e.message : "Historique indisponible."); }
@@ -65,9 +93,14 @@ export default function RealtimeChat({ requests, selected, professional = false,
         if (disposed) return; setOnline(result.online); setActorId(result.actorId); await reload();
       } catch (e) { if (!disposed) setError(e instanceof Error ? e.message : "Conversation indisponible."); }
     };
-    const receive = (m: ChatMessage) => { if (m.requestId === activeId) { setMessages((old) => merge(old, [m])); if (m.quote) void reload(); } };
+    const receive = (m: ChatMessage) => { setPreviews(old => remember(old, m)); if (m.requestId === activeId) { setMessages((old) => merge(old, [m])); if (m.quote) void reload(); } };
     const updated = (m: ChatMessage) => { receive(m); if (m.requestId === activeId) void reload(); };
     const receipts = (data: { requestId: number; messages: Pick<ChatMessage, "id" | "deliveredAt" | "readAt">[] }) => {
+      setPreviews(old => {
+        const last = old[data.requestId];
+        const readAt = last && data.messages.find(m => m.id === last.id)?.readAt;
+        return readAt ? { ...old, [data.requestId]: { ...last, readAt } } : old;
+      });
       if (data.requestId === activeId) setMessages((old) => old.map((m) => ({ ...m, ...data.messages.find((r) => r.id === m.id) })));
     };
     const presence = (data: { online: boolean }) => setOnline(data.online);
@@ -91,7 +124,7 @@ export default function RealtimeChat({ requests, selected, professional = false,
     acknowledge(); document.addEventListener("visibilitychange", acknowledge); window.addEventListener("focus", acknowledge);
     return () => { document.removeEventListener("visibilitychange", acknowledge); window.removeEventListener("focus", acknowledge); };
   }, [activeId, actorId, connected, messages, mobileOpen]);
-  useEffect(() => { const box = viewport.current; if (messages.length && (firstScroll.current || !box || box.scrollHeight - box.scrollTop - box.clientHeight < 350 || messages.at(-1)?.senderId === actorId)) { end.current?.scrollIntoView({ behavior: firstScroll.current ? "instant" : "smooth", block: "nearest" }); firstScroll.current = false; } }, [messages.length, loading, actorId]);
+  useEffect(() => { const box = viewport.current; if (messages.length && (firstScroll.current || !box || box.scrollHeight - box.scrollTop - box.clientHeight < 350 || messages.at(-1)?.senderId === actorId)) { box?.scrollTo({ top: box.scrollHeight, behavior: firstScroll.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" }); firstScroll.current = false; } }, [messages.length, loading, actorId]);
   async function send(gps?: { latitude: number; longitude: number }) {
     if (!activeId || busy) return;
     setBusy(true); setError(""); const requestId = activeId;
@@ -105,6 +138,7 @@ export default function RealtimeChat({ requests, selected, professional = false,
         if (activeRef.current === requestId) { setFile(null); setText(""); }
       } else {
         const message = await chatCommand<ChatMessage>("chat:send", { requestId, nonce: pending.current.nonce, text: value, ...gps });
+        setPreviews(old => remember(old, message));
         if (activeRef.current === requestId) { setMessages((old) => merge(old, [message])); if (!gps) setText(""); }
       }
       pending.current = null;
@@ -112,15 +146,110 @@ export default function RealtimeChat({ requests, selected, professional = false,
     } catch (e) { setError(e instanceof Error ? e.message : "Envoi non confirmé. Réessayez : aucun doublon ne sera créé."); }
     finally { setBusy(false); }
   }
-  if (!conversations.length) return <section className="cx-empty"><MessageSquare size={34}/><h2>Le premier échange commence ici.</h2><p>{professional ? "Vos échanges avec les clients apparaîtront ici." : "Contactez un professionnel pour démarrer une conversation privée."}</p>{!professional && <Link href="/dashboard/professionnels" className="cx-btn">Trouver un professionnel</Link>}</section>;
-  return <div className={`cx-chat rt-chat ${mobileOpen ? "rt-thread-open" : ""}`}><aside className="cx-conversations"><div className="cx-panel-title"><h2>Conversations</h2><span className="cx-count">{conversations.length}</span></div>{conversations.map((r) => <button key={r.id} className={r.id === activeId ? "is-active" : ""} onClick={() => { setActiveId(r.id); setMobileOpen(true); }}><span className="cx-person-avatar">{name(r)[0]}</span><span><strong>{name(r)}</strong><small>Conversation privée</small></span></button>)}</aside>
-    <section className="cx-chat-main"><header><button className="rt-back" onClick={() => setMobileOpen(false)} aria-label="Retour aux conversations">←</button><span className="cx-person-avatar">{active ? name(active)[0] : ""}</span><div><h2>{active ? name(active) : "Conversation"}</h2><p><i className={`rt-presence ${online ? "online" : ""}`}/>{connected ? online ? "En ligne" : "Hors ligne" : "Reconnexion en cours…"}</p></div>{!professional && <Link href={`/dashboard/professionnels/${active?.professionalId}`} className="cx-text-btn">Voir le profil</Link>}</header>
-      <div className="flow-chat-toolbar">{!professional && active && <InterventionComposer key={activeId} professionalId={active.professionalId} conversationId={activeId} address={address} onCreated={() => void reload()}/>}<details className="flow-chat-projects"><summary>Interventions et devis ({interventions.length})</summary><ConversationInterventions requests={interventions} professional={professional} onChange={() => void reload()}/></details></div>
-      <div ref={viewport} className="cx-messages" aria-live="polite" aria-busy={loading}>{active?.message && <div className="cx-chat-context"><small>DEMANDE INITIALE</small><p>{active.message}</p></div>}{loading && <p>Chargement de la conversation…</p>}{!loading && !messages.length && <p className="rt-start">Présentez votre problème, ajoutez une photo et échangez directement.</p>}{messages.map((m, index) => <div className="rt-message-row" key={m.id}>{(!index || new Date(messages[index - 1].createdAt).toDateString() !== new Date(m.createdAt).toDateString()) && <div className="rt-day">{new Date(m.createdAt).toLocaleDateString("fr-TN", { dateStyle: "long" })}</div>}<article className={`cx-message ${m.senderId === actorId ? "outgoing" : "incoming"}`}><p>{formatBookingChatText(formatInterventionStatusMessage(m.text).replace(/^Intervention\s*#\d+\s*[\u00b7?]\s*/, "").replace("Le rendez-vous sera confirm\u00e9 apr\u00e8s accord sur le devis.", "").trim())}</p>{m.quote && <ChatBookingOffer quote={m.quote} professional={professional} onChange={() => void reload()}/>} {m.latitude !== null && m.longitude !== null && <div className="rt-location"><iframe title="Position partagée" loading="lazy" referrerPolicy="strict-origin-when-cross-origin" src={`https://www.openstreetmap.org/export/embed.html?bbox=${m.longitude - .003},${m.latitude - .002},${m.longitude + .003},${m.latitude + .002}&layer=mapnik&marker=${m.latitude},${m.longitude}`}/><a className="cx-gps" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${m.latitude},${m.longitude}`)}`} target="_blank" rel="noreferrer"><MapPin size={18}/><span>Position partagée<strong>{m.latitude.toFixed(6)}, {m.longitude.toFixed(6)}</strong>Ouvrir la carte ↗</span></a></div>}{m.attachments.map((f) => <a className="cx-attachment rt-attachment" key={f.id} href={`/api/client/fichiers/${f.id}`} target="_blank" rel="noreferrer">{f.mime.startsWith("image/") ? <img src={`/api/client/fichiers/${f.id}`} alt={f.name} loading="lazy"/> : <Paperclip size={16}/>}<span>{f.name}</span></a>)}<small><time dateTime={m.createdAt} title={dateLabel(m.createdAt)}>{new Date(m.createdAt).toLocaleTimeString("fr-TN", { hour: "2-digit", minute: "2-digit" })}</time>{m.senderId === actorId && <span className={m.readAt ? "rt-read" : ""} title={m.readAt ? "Lu" : m.deliveredAt ? "Délivré" : "Envoyé"}>{m.deliveredAt || m.readAt ? <CheckCheck size={15}/> : <Check size={15}/>}</span>}</small></article></div>)}<div ref={end}/></div>
-      <div className="rt-typing" role="status">{typing && "En train d’écrire…"}</div>{error && <p className="cx-feedback is-error" role="alert">{error}</p>}
-      {file && <div className="rt-preview">{preview && <img src={preview} alt="Aperçu de la photo à envoyer"/>}<span>{file.name}<small>{(file.size / 1024 / 1024).toFixed(1)} Mo</small></span><button type="button" aria-label="Retirer la photo" disabled={busy} onClick={() => setFile(null)}><X size={18}/></button></div>}
-      <form className="cx-chat-compose" onSubmit={(e) => { e.preventDefault(); if (text.trim() || file) void send(); }}><label className="cx-file-button" title="Ajouter une photo"><Paperclip size={19}/><input type="file" aria-label="Ajouter une photo" accept="image/jpeg,image/png,image/webp" disabled={busy || !connected} onChange={(e) => { const chosen = e.target.files?.[0]; e.target.value = ""; if (!chosen) return; if (chosen.size > 8 * 1024 * 1024 || !["image/jpeg", "image/png", "image/webp"].includes(chosen.type)) { setError("Choisissez une photo JPEG, PNG ou WebP de 8 Mo maximum."); return; } setFile(chosen); setError(""); }}/></label>
+  useEffect(() => {
+    if (mobileOpen && viewport.current) viewport.current.scrollTop = viewport.current.scrollHeight;
+  }, [mobileOpen]);
+
+  if (!conversations.length) return <section className={styles.empty}>
+    <MessageSquare size={32}/><h2>Le premier échange commence ici.</h2>
+    <p>{professional ? "Vos échanges avec les clients apparaîtront ici." : "Contactez un professionnel pour démarrer une conversation privée."}</p>
+    {!professional && <Link href="/dashboard/professionnels" className="cx-btn">Trouver un professionnel</Link>}
+  </section>;
+
+  const search = searchable(query.trim());
+  const today = tunisDay(new Date());
+  const visible = conversations.filter(r => searchable([name(r), r.title, r.message, previews[r.id]?.text,
+    professional ? "" : r.professional.specialty].join(" ")).includes(search));
+
+  return <div className={styles.workspace} data-open={mobileOpen}>
+    <aside className={styles.inbox}>
+      <div className={styles.listTitle}><h2>Conversations</h2><span>{visible.length}</span></div>
+      <label className={styles.search}><Search size={16}/>
+        <input type="search" aria-label="Rechercher une conversation" placeholder="Rechercher…" value={query} onChange={e => setQuery(e.target.value)}/>
+      </label>
+      <div className={styles.threads}>
+        {!visible.length && <div className={styles.notice}>Aucune conversation trouvée.
+          <button onClick={() => setQuery("")}>Effacer la recherche</button>
+        </div>}
+        {visible.map(r => {
+          const last = previews[r.id];
+          const unread = last && !last.readAt && last.senderId === (professional ? r.clientId : r.professionalId);
+          const initial = r.kind !== "MESSAGE" && r.message;
+          const date = last?.createdAt || (initial ? r.createdAt : null);
+          return <button key={r.id} aria-current={r.id === activeId} onClick={() => { setActiveId(r.id); setMobileOpen(true); }}>
+            <Avatar thread={r} name={name(r)} professional={professional}/>
+            <span className={styles.summary}>
+              <strong>{name(r)}</strong>
+              {date && <time dateTime={date} title={dateLabel(date)}>{tunisDay(date) === today ? tunisTime(date) : shortDay.format(new Date(date))}</time>}
+              <small>{last ? (last.senderId === actorId ? "Vous · " : "") + last.text : initial || (!professional && r.professional.specialty) || "Conversation privée"}</small>
+              {unread && <span className={styles.unread} role="img" aria-label="Message non lu"/>}
+            </span>
+          </button>;
+        })}
+      </div>
+    </aside>
+    <section className={styles.main}>
+      <header className={styles.head}>
+        <button className={styles.back} onClick={() => setMobileOpen(false)} aria-label="Retour aux conversations"><ArrowLeft size={20}/></button>
+        {active && <Avatar thread={active} name={name(active)} professional={professional}/>}
+        <div><h2>{active ? name(active) : "Conversation"}</h2>
+          <p><i data-online={connected && online}/>{connected ? online ? "En ligne" : "Hors ligne" : "Reconnexion en cours…"}</p>
+        </div>
+        {!professional && active && <Link href={`/dashboard/professionnels/${active.professionalId}`} aria-label="Voir le profil"><span>Voir le profil</span><ArrowUpRight size={17}/></Link>}
+      </header>
+      <div className={styles.tools}>
+        {!professional && active && <InterventionComposer key={activeId} professionalId={active.professionalId} conversationId={activeId} address={address} onCreated={() => void reload()}/>}
+        <details className={styles.projects}>
+          <summary><FileText size={15}/>Interventions et devis ({interventions.length})<ChevronDown size={14}/></summary>
+          {interventions.length ? <ConversationInterventions requests={interventions} professional={professional} onChange={() => void reload()}/> :
+            <p>{loading ? "Chargement…" : "Aucune intervention liée à cette conversation."}</p>}
+        </details>
+      </div>
+      <div ref={viewport} className={styles.messages} aria-live="polite" aria-busy={loading}>
+        {active?.message && <div className={styles.context}><small>Demande initiale</small><p>{active.message}</p></div>}
+        {loading && <div role="status" className={styles.notice}><LoaderCircle className="cx-spin" size={20}/>Chargement de la conversation…</div>}
+        {!loading && !messages.length && !error && <div className={styles.notice}><MessageSquare size={26}/>
+          {professional ? "Échangez avec votre client ou envoyez une photo." : "Présentez votre problème, ajoutez une photo et échangez directement."}
+        </div>}
+        {messages.map((m, index) => {
+          const mine = m.senderId === actorId;
+          const day = tunisDay(m.createdAt);
+          const receipt = m.readAt ? "Lu" : m.deliveredAt ? "Délivré" : "Envoyé";
+          const body = messageText(m);
+          return <div className={styles.row} key={m.id}>
+            {(!index || tunisDay(messages[index - 1].createdAt) !== day) &&
+              <time className={styles.day} dateTime={day}>{day === today ? "Aujourd’hui" : dayLabel.format(new Date(m.createdAt))}</time>}
+            <article className={styles.bubble} data-mine={mine}>
+              {body && <p>{body}</p>}
+              {m.quote && <ChatBookingOffer quote={m.quote} professional={professional} onChange={() => void reload()}/>}
+              {m.latitude !== null && m.longitude !== null && <div className={styles.location}>
+                <iframe title="Position partagée" loading="lazy" referrerPolicy="strict-origin-when-cross-origin" src={`https://www.openstreetmap.org/export/embed.html?bbox=${m.longitude - .003},${m.latitude - .002},${m.longitude + .003},${m.latitude + .002}&layer=mapnik&marker=${m.latitude},${m.longitude}`}/>
+                <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${m.latitude},${m.longitude}`)}`} target="_blank" rel="noreferrer">
+                  <MapPin size={17}/><span>Ouvrir la carte<strong>{m.latitude.toFixed(6)}, {m.longitude.toFixed(6)}</strong></span><ArrowUpRight size={16}/>
+                </a>
+              </div>}
+              {m.attachments.map(f => <a className={styles.attachment} key={f.id} href={`/api/client/fichiers/${f.id}`} target="_blank" rel="noreferrer">
+                {f.mime.startsWith("image/") ? <img src={`/api/client/fichiers/${f.id}`} alt={f.name} loading="lazy"/> : <Paperclip size={16}/>}
+                <span>{f.name}</span>
+              </a>)}
+              <small className={styles.stamp}>
+                <time dateTime={m.createdAt} title={dateLabel(m.createdAt)}>{tunisTime(m.createdAt)}</time>
+                {mine && <span data-read={Boolean(m.readAt)} title={receipt} aria-label={receipt} role="img">
+                  {m.deliveredAt || m.readAt ? <CheckCheck size={15}/> : <Check size={15}/>}
+                </span>}
+              </small>
+            </article>
+          </div>;
+        })}
+      </div>
+      <div className={styles.typing} role="status">{typing && <><i/><i/><i/>En train d’écrire…</>}</div>
+      {error && <p className="cx-feedback is-error" role="alert">{error}</p>}
+      {file && <div className="rt-preview">{preview && <img src={preview} alt="Aperçu de la photo à envoyer"/>}
+        <span>{file.name}<small>{(file.size / 1024 / 1024).toFixed(1)} Mo</small></span>
+        <button type="button" aria-label="Retirer la photo" disabled={busy} onClick={() => setFile(null)}><X size={18}/></button>
+      </div>}
+      <form className={styles.compose} onSubmit={(e) => { e.preventDefault(); if (text.trim() || file) void send(); }}><label className={styles.fileButton} title="Ajouter une photo"><Paperclip size={19}/><input type="file" aria-label="Ajouter une photo" accept="image/jpeg,image/png,image/webp" disabled={busy || !connected} onChange={(e) => { const chosen = e.target.files?.[0]; e.target.value = ""; if (!chosen) return; if (chosen.size > 8 * 1024 * 1024 || !["image/jpeg", "image/png", "image/webp"].includes(chosen.type)) { setError("Choisissez une photo JPEG, PNG ou WebP de 8 Mo maximum."); return; } setFile(chosen); setError(""); }}/></label>
         {!professional && <button type="button" aria-label="Partager ma position exacte" title="Partager volontairement ma position" disabled={busy || !connected} onClick={() => { if (!navigator.geolocation) { setError("Géolocalisation indisponible."); return; } if (!window.confirm("Partager votre position GPS exacte avec ce professionnel ? La carte utilisera OpenStreetMap pour l’afficher.")) return; setBusy(true); navigator.geolocation.getCurrentPosition((position) => { setBusy(false); void send({ latitude: position.coords.latitude, longitude: position.coords.longitude }); }, () => { setBusy(false); setError("Position inaccessible. Vérifiez l’autorisation GPS du navigateur."); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }); }}><MapPin size={19}/></button>}
-        <input aria-label="Votre message" placeholder="Écrivez votre message…" maxLength={3000} value={text} disabled={busy} onChange={(e) => { setText(e.target.value); if (activeId && connected && Date.now() - typingAt.current > 1000) { typingAt.current = Date.now(); void chatCommand("chat:typing", { requestId: activeId, typing: Boolean(e.target.value) }).catch(() => {}); } }}/><button className="cx-send" disabled={busy || !connected || (!text.trim() && !file)} type="submit" aria-label="Envoyer le message"><Send size={18}/></button></form>
+        <input aria-label="Votre message" placeholder="Écrivez votre message…" maxLength={3000} value={text} disabled={busy} onChange={(e) => { setText(e.target.value); if (activeId && connected && Date.now() - typingAt.current > 1000) { typingAt.current = Date.now(); void chatCommand("chat:typing", { requestId: activeId, typing: Boolean(e.target.value) }).catch(() => {}); } }}/><button className={styles.send} disabled={busy || !connected || (!text.trim() && !file)} type="submit" aria-label="Envoyer le message">{busy ? <LoaderCircle size={18} className="cx-spin"/> : <Send size={18}/>}</button></form>
     </section></div>;
 }

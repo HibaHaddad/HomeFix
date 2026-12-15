@@ -15,6 +15,14 @@ const prompts = [
   { icon: Wind, label: "Une clim en panne", text: "Mon climatiseur ne refroidit plus. Quelles sont les causes possibles ?" },
   { icon: Zap, label: "Un souci électrique", text: "Mon disjoncteur saute régulièrement. Que dois-je faire en toute sécurité ?" },
 ];
+
+const workspacePrompts = [
+  { icon: Droplets, label: "Plomberie", text: "D’où vient la fuite sous mon évier ?" },
+  { icon: Zap, label: "Électricité", text: "Pourquoi mon disjoncteur saute-t-il ?" },
+  { icon: Wind, label: "Climatisation", text: "Pourquoi ma clim ne refroidit-elle plus ?" },
+  { icon: Wrench, label: "Entretien", text: "Quand faire réviser mon chauffe-eau ?" },
+];
+
 function Recommendation({ p }: { p: AssistantProfessional }) {
   return <article className={styles.proCard}>
     <div className={styles.proTop}><span className={styles.avatar} aria-hidden="true">{p.name.split(/\s+/).slice(0, 2).map((s) => s[0]).join("")}{p.hasPhoto && <img src={`/api/client/professionnels/${p.id}/photo`} alt="" loading="lazy" onError={(e) => { e.currentTarget.hidden = true; }}/>}</span><div><h3>{p.businessName || p.name}</h3>{p.businessName && <small>{p.name}</small>}<span>{p.specialty}</span></div><ShieldCheck size={18} aria-label="Professionnel approuvé"/></div>
@@ -132,26 +140,33 @@ export default function AssistantChat({ compact = false, active = true }: { comp
       window.removeEventListener("resize", update);
     };
   }, [compact]);
+  const welcomeScreen = !compact && !thread.messages.length && !pending;
   useLayoutEffect(() => {
     const area = viewport.current;
     if (!area || loading) return;
+    if (welcomeScreen) {
+      area.scrollTop = 0;
+      restorePosition.current = null;
+      pinned.current = true;
+      return;
+    }
     if (restorePosition.current !== null) {
       area.scrollTop = restorePosition.current === "bottom" ? area.scrollHeight : restorePosition.current;
       restorePosition.current = null;
       pinned.current = area.scrollHeight - area.scrollTop - area.clientHeight < 80;
     } else if (pinned.current) area.scrollTop = area.scrollHeight;
     setShowJump(area.scrollHeight - area.scrollTop - area.clientHeight >= 80);
-  }, [thread.id, thread.messages.length, pending, loading, active]);
+  }, [thread.id, thread.messages.length, pending, loading, active, welcomeScreen]);
   useEffect(() => {
     const content = messageContent.current;
-    if (!content) return;
+    if (!content || welcomeScreen) return;
     const observer = new ResizeObserver(() => {
       const area = viewport.current;
       if (area && pinned.current) area.scrollTop = area.scrollHeight;
     });
     observer.observe(content);
     return () => observer.disconnect();
-  }, []);
+  }, [welcomeScreen]);
   useEffect(() => {
     if (editing && !editDialog.current?.open) editDialog.current?.showModal();
   }, [editing]);
@@ -249,46 +264,49 @@ export default function AssistantChat({ compact = false, active = true }: { comp
       <header className={styles.header}>
         <button type="button" className={styles.mobileToggle} aria-label="Ouvrir les conversations" aria-haspopup="dialog" onClick={() => mobileHistory.current?.showModal()}><PanelLeft size={19}/></button>
         <span className={styles.mark}><Sparkles size={19}/></span>
-        <div className={styles.headerTitle}><TitleTag>Assistant IA <span>HomeFix TN</span></TitleTag><p>{thread.title || "Votre allié maison"}</p></div>
-        <span className={styles.online}><i/> À votre écoute</span>
+        <div className={styles.headerTitle}><TitleTag>{compact ? <>Assistant IA <span>HomeFix TN</span></> : <>HomeFix Assistant <span>IA</span></>}</TitleTag><p>{thread.title || "Votre allié maison"}</p></div>
+        {(compact || (thread.enabled && !loading && !error)) && <span className={styles.online}><i/> À votre écoute</span>}
       </header>
       <div ref={viewport} className={styles.messages} role="log" aria-label="Historique des échanges" aria-live="polite" aria-busy={busy || loading} onScroll={() => {
         const area = viewport.current;
-        if (!area) return;
+        if (!area || welcomeScreen) return;
         pinned.current = area.scrollHeight - area.scrollTop - area.clientHeight < 80;
         setShowJump(!pinned.current);
       }}>
         <div ref={messageContent} className={styles.messageContent}>
           {loading ? <div className={styles.loading}><LoaderCircle size={20} className={styles.spin}/> Chargement de la conversation…</div> : <>
             {!thread.messages.length && !pending && <div className={styles.welcome}>
-              <span className={styles.orb}><Sparkles size={27}/></span><h2>Comment va votre maison ?</h2><p>Décrivez votre problème. Comprenons-le ensemble et trouvons le bon professionnel dans votre ville.</p>
-              <div className={styles.prompts}>{prompts.map(({ icon: Icon, label, text }) => <button key={label} type="button" disabled={controlsDisabled} onClick={() => { setDraft(text); input.current?.focus({ preventScroll: true }); }}><Icon size={17}/><span>{label}</span><ArrowUpRight size={14}/></button>)}</div>
+              <span className={styles.orb}><Sparkles size={27}/></span>
+              <h2>{compact ? "Comment va votre maison ?" : "Comment puis-je vous aider aujourd’hui ?"}</h2>
+              <p>{compact ? "Décrivez votre problème. Comprenons-le ensemble et trouvons le bon professionnel dans votre ville." : "Décrivez votre problème ou choisissez une question pour commencer."}</p>
+              <div className={styles.prompts}>{(compact ? prompts : workspacePrompts).map(({ icon: Icon, label, text }) => <button key={label} type="button" disabled={controlsDisabled} onClick={() => { setDraft(text); input.current?.focus({ preventScroll: true }); }}><Icon size={17}/><span>{label}{!compact && <small>{text}</small>}</span><ArrowUpRight size={14}/></button>)}</div>
               <p className={styles.safetyNote}><ShieldCheck size={14}/> Gaz, fumée ou danger électrique : éloignez-vous et contactez les secours depuis un endroit sûr.</p>
             </div>}
             {thread.messages.map((m, i) => {
               const key = `${m.createdAt}-${i}`;
               return <article key={key} className={`${styles.message} ${m.role === "user" ? styles.user : styles.assistant}`}>
                 <span className={styles.speaker}>{m.role === "user" ? "Vous" : <><Sparkles size={13}/> HomeFix Assistant</>}</span><div className={styles.bubble}>{m.text}</div>
-                {m.analysis && <>
+                {m.analysis && <div className={compact ? undefined : styles.analysisCard}>
+                  {!compact && <strong><Sparkles size={15}/> Analyse de la demande</strong>}
                   <div className={styles.tags}><span>{m.analysis.category}</span><span className={m.analysis.urgency === "URGENT" ? styles.urgent : ""}>{m.analysis.urgency === "URGENT" ? "Urgent · sécurité prioritaire" : m.analysis.urgency === "SOON" ? "À prévoir rapidement" : "Sans urgence identifiée"}</span></div>
-                  <details className={styles.analysis}><summary>Description améliorée</summary><p>{m.analysis.description}</p><button type="button" onClick={() => void copyDescription(m.analysis!.description, key)}>{copied === key ? <Check size={13}/> : <Copy size={13}/>} {copied === key ? "Copiée" : "Copier la description"}</button></details>
-                </>}
+                  <details open={!compact} className={styles.analysis}><summary>Description améliorée</summary><p>{m.analysis.description}</p><button type="button" onClick={() => void copyDescription(m.analysis!.description, key)}>{copied === key ? <Check size={13}/> : <Copy size={13}/>} {copied === key ? "Copiée" : "Copier la description"}</button></details>
+                </div>}
                 {!!m.professionals?.length && <><p className={styles.resultsLabel}><CheckCheck size={15}/> Professionnels approuvés · données actualisées</p><div className={styles.results}>{m.professionals.map((p) => <Recommendation key={p.id} p={p}/>)}</div></>}
                 {m.searched && !m.professionals?.length && <p className={styles.noResults}>Aucun profil de cette recherche n’est actuellement visible. <Link href="/dashboard/professionnels">Consulter l’annuaire</Link></p>}
               </article>;
             })}
-            {pending && <><article className={`${styles.message} ${styles.user}`}><span className={styles.speaker}>Vous</span><div className={styles.bubble}>{pending}</div></article><div className={styles.thinking}><LoaderCircle size={15} className={styles.spin}/><span>Je regarde cela avec vous…</span></div></>}
+            {pending && <><article className={`${styles.message} ${styles.user}`}><span className={styles.speaker}>Vous</span><div className={styles.bubble}>{pending}</div></article><div className={styles.thinking} role="status"><LoaderCircle size={15} className={styles.spin}/><span>Je regarde cela avec vous…</span></div></>}
           </>}
         </div>
       </div>
       <div className={styles.composerWrap}>
-        {showJump && <button type="button" className={styles.jump} onClick={jumpToLatest}><ArrowDown size={15}/> Derniers messages</button>}
+        {!welcomeScreen && showJump && <button type="button" className={styles.jump} onClick={jumpToLatest}><ArrowDown size={15}/> Derniers messages</button>}
         {error && <div className={styles.error} role="alert">{error}<button type="button" onClick={() => void load(thread.id || undefined)} disabled={controlsDisabled}>Recharger</button></div>}
         {!loading && !thread.enabled && <p className={styles.notice}>L’assistant attend sa configuration. <Link href="/dashboard/professionnels">Consulter les professionnels</Link></p>}
         <form className={styles.composer} onSubmit={(e) => { e.preventDefault(); void send(); }}>
           <label className={styles.srOnly} htmlFor={inputId}>Votre message à l’assistant</label>
           <textarea ref={input} id={inputId} rows={2} maxLength={3000} value={draft} disabled={controlsDisabled} onChange={(e) => setDraft(e.target.value)} placeholder="Posez votre question à HomeFix…" onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }}/>
-          <div className={styles.composerBottom}><small>{cooldown ? `Nouvel envoi dans ${cooldown} s` : "Entrée pour envoyer · Maj + Entrée pour une nouvelle ligne"}</small><span>{draft.length}/3000</span><button type="submit" aria-label="Envoyer le message" disabled={controlsDisabled || !draft.trim() || !!cooldown}>{busy ? <LoaderCircle size={18} className={styles.spin}/> : <ArrowUp size={19}/>}</button></div>
+          <div className={styles.composerBottom}><small data-cooldown={cooldown || undefined}>{cooldown ? `Nouvel envoi dans ${cooldown} s` : "Entrée pour envoyer · Maj + Entrée pour une nouvelle ligne"}</small><span>{draft.length}/3000</span><button type="submit" aria-label="Envoyer le message" disabled={controlsDisabled || !draft.trim() || !!cooldown}>{busy ? <LoaderCircle size={18} className={styles.spin}/> : <ArrowUp size={19}/>}</button></div>
         </form>
         <p className={styles.privacy}>HomeFix IA peut se tromper. Messages transmis à Google Gemini : évitez les données personnelles.</p>
       </div>

@@ -1,5 +1,5 @@
 import { prisma } from "./prisma";
-import { emitChatEvent } from "./chat-events";
+import { emitChatEvent, publishChatEvents } from "./chat-events";
 
 export const messageSelect = { id: true, requestId: true, senderId: true, clientNonce: true, text: true, latitude: true, longitude: true, deliveredAt: true, readAt: true, createdAt: true, attachments: { select: { id: true, name: true, mime: true, size: true } }, quote: { select: { id: true, requestId: true, amountMillimes: true, status: true, validUntil: true, request: { select: { status: true, booking: { select: { status: true, startsAt: true, endsAt: true } } } } } } } as const;
 export async function chatParticipant(userId: number, requestId: number) {
@@ -12,8 +12,19 @@ export async function chatParticipant(userId: number, requestId: number) {
 }
 async function broadcastMessage(messageId: number, event: "chat:message" | "chat:message-updated") {
   const message = await prisma.chatMessage.findUniqueOrThrow({ where: { id: messageId }, select: messageSelect });
-  const thread = await prisma.serviceRequest.findUniqueOrThrow({ where: { id: message.requestId }, select: { clientId: true, professionalId: true } });
-  await emitChatEvent([thread.clientId, thread.professionalId], event, message);
+  const thread = await prisma.serviceRequest.findUniqueOrThrow({
+    where: { id: message.requestId },
+    select: { clientId: true, professionalId: true, client: { select: { notificationEnabled: true } } },
+  });
+  if (event === "chat:message" && message.senderId !== thread.clientId && !thread.client.notificationEnabled) {
+    // Keep message delivery and receipts working without sharing the client's preference with the sender.
+    await publishChatEvents([
+      { userIds: [thread.clientId], event, payload: { ...message, silent: true } },
+      { userIds: [thread.professionalId], event, payload: message },
+    ]);
+  } else {
+    await emitChatEvent([thread.clientId, thread.professionalId], event, message);
+  }
   return message;
 }
 export const publishMessage = (messageId: number) => broadcastMessage(messageId, "chat:message");

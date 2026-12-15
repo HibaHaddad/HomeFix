@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, Wrench } from "lucide-react";
+import { CalendarCheck, ChevronLeft, ChevronRight, CircleCheck, RotateCcw, Search, Wrench } from "lucide-react";
 import type { WorkspaceData } from "@/app/lib/client-workspace";
 import { getChatSocket } from "@/lib/chat-socket";
 import { statusLabels } from "@/lib/client-domain";
@@ -54,18 +54,52 @@ export default function ClientInterventions({ requests, selected }: { requests: 
     window.addEventListener("focus", refresh);
     return () => { controller.abort(); clearTimeout(timer); socket.off("connect", connect); socket.off("chat:message", refresh); socket.off("chat:message-updated", refresh); socket.off("intervention:updated", refresh); window.removeEventListener("focus", refresh); };
   }, [selected]);
-  return <>{error && <p className="cx-feedback is-error" role="status">{error}</p>}{!items.length ? <section className="cx-empty"><Wrench size={32}/><h2>Votre prochain projet commence ici.</h2><p>Retrouvez ici le parcours de vos interventions.</p><Link className="cx-btn" href="/dashboard/messagerie">Ouvrir la messagerie</Link></section> : <>
-    <section className="cx-panel flow-request-filters" aria-label="Filtres des interventions">
-      <div className="cx-form"><div className="cx-fields">
-        <label>Rechercher<input value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} placeholder="Un problème, une description…"/></label>
-        <label>Statut<select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}><option value="">Tous les statuts</option>{[...new Set(items.map((r) => r.status))].map((value) => <option key={value} value={value}>{statusLabels[value] || value}</option>)}</select></label>
-        <label>Professionnel<select value={professionalId} onChange={(e) => { setProfessionalId(e.target.value); setPage(1); }}><option value="">Tous les professionnels</option>{professionals.map((p) => <option key={p.id} value={p.id}>{p.businessName || p.name}</option>)}</select></label>
-        <label>Date de l’intervention<input type="date" value={day} onChange={(e) => { setDay(e.target.value); setPage(1); }}/></label>
-      </div></div>
-      <div className="cx-panel-title"><button type="button" className="cx-text-btn" onClick={resetFilters}>Réinitialiser les filtres</button></div>
-    </section>
-    <div className="ij-list">{visibleItems.map((request) => <InterventionTrackingCard key={request.id} request={request} selected={selected === request.id}/>)}</div>
-    {!filtered.length && <section className="cx-empty"><Wrench size={32}/><h2>Aucune intervention ne correspond aux filtres.</h2><p>Modifiez les critères pour retrouver vos interventions.</p></section>}
-    {pageCount > 1 && <nav className="flow-request-pagination" aria-label="Pagination des interventions"><button type="button" className="cx-btn secondary" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}><ChevronLeft size={16}/> Précédent</button><span aria-live="polite">Page {currentPage} sur {pageCount}</span><button type="button" className="cx-btn secondary" disabled={currentPage === pageCount} onClick={() => setPage(currentPage + 1)}>Suivant <ChevronRight size={16}/></button></nav>}
-  </>}</>;
+  const stats = [
+    { label: "En cours", icon: Wrench, statuses: ["EN_ROUTE", "IN_PROGRESS"] },
+    { label: "Programmées", icon: CalendarCheck, statuses: ["BOOKED"] },
+    { label: "Terminées", icon: CircleCheck, statuses: ["COMPLETED"] },
+  ];
+  return <div className="ij-workspace">
+    <dl className="ij-stats" aria-label="Interventions de cette liste">
+      {stats.map(({ label, icon: Icon, statuses }) => <div key={label}>
+        <dt><Icon size={19} aria-hidden="true"/>{label}</dt>
+        <dd>{items.filter(item => statuses.includes(item.status)).length}</dd>
+      </div>)}
+    </dl>
+    {error && <p className="cx-feedback is-error" role="status">{error}</p>}
+    {!items.length ? <section className="ij-empty">
+      <Wrench size={28}/><h2>Votre prochain projet commence ici.</h2>
+      <p>Retrouvez ici le parcours de vos interventions.</p>
+      <Link className="cx-btn" href="/dashboard/messagerie">Ouvrir la messagerie</Link>
+    </section> : <>
+      <section className="ij-filters" aria-label="Filtres des interventions">
+        <label><Search size={17}/><input type="search" aria-label="Rechercher dans les titres et descriptions" value={query}
+          onChange={e => { setQuery(e.target.value); setPage(1); }} placeholder="Titre ou description…"/></label>
+        <select aria-label="Statut" value={status} onChange={e => { setStatus(e.target.value); setPage(1); }}>
+          <option value="">Tous les statuts</option>
+          {[...new Set(items.map(r => r.status))].map(value => <option key={value} value={value}>{statusLabels[value] || value}</option>)}
+        </select>
+        <select aria-label="Professionnel" value={professionalId} onChange={e => { setProfessionalId(e.target.value); setPage(1); }}>
+          <option value="">Tous les professionnels</option>
+          {professionals.map(p => <option key={p.id} value={p.id}>{p.businessName || p.name}</option>)}
+        </select>
+        <input aria-label="Date de l’intervention" title="Date de l’intervention" type="date" value={day}
+          onChange={e => { setDay(e.target.value); setPage(1); }}/>
+        <button type="button" onClick={resetFilters} title="Réinitialiser les filtres" aria-label="Réinitialiser les filtres"><RotateCcw size={16}/></button>
+      </section>
+      <div className="ij-list">
+        {visibleItems.map(request => <InterventionTrackingCard key={request.id} request={request} selected={selected === request.id}/>)}
+      </div>
+      {!filtered.length && <section className="ij-empty" role="status">
+        <Search size={26}/><h2>Aucune intervention ne correspond aux filtres.</h2>
+        <p>Modifiez les critères pour retrouver vos interventions.</p>
+        <button className="cx-btn" type="button" onClick={resetFilters}>Réinitialiser les filtres</button>
+      </section>}
+      {pageCount > 1 && <nav className="flow-request-pagination" aria-label="Pagination des interventions">
+        <button type="button" className="cx-btn secondary" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}><ChevronLeft size={16}/> Précédent</button>
+        <span aria-live="polite">Page {currentPage} sur {pageCount}</span>
+        <button type="button" className="cx-btn secondary" disabled={currentPage === pageCount} onClick={() => setPage(currentPage + 1)}>Suivant <ChevronRight size={16}/></button>
+      </nav>}
+    </>}
+  </div>;
 }

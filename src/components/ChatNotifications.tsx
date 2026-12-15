@@ -51,11 +51,11 @@ export default function ChatNotifications({ userId, professional = false }: { us
         }
       } catch { /* Reconnection runs synchronization again. */ }
     };
-    const receive = (message: ChatMessage) => {
+    const receive = (message: ChatMessage & { silent?: boolean }) => {
       if (message.senderId === userId || seen.has(message.id)) return;
       seen.add(message.id); if (seen.size > 1000) seen.delete(seen.values().next().value!);
       void chatCommand("chat:delivered", { requestId: message.requestId, ids: [message.id] }).catch(() => {});
-      setNotice((old) => ({ kind: "message", id: message.requestId, count: (old?.kind === "message" ? old.count : 0) + 1, title: "Nouveau message", type: message.attachments.length ? "ATTACHMENT" : "MESSAGE", href: `${professional ? "/professionnel" : "/dashboard"}/messagerie?demande=${message.requestId}` }));
+      if (!message.silent) setNotice((old) => ({ kind: "message", id: message.requestId, count: (old?.kind === "message" ? old.count : 0) + 1, title: "Nouveau message", type: message.attachments.length ? "ATTACHMENT" : "MESSAGE", href: `${professional ? "/professionnel" : "/dashboard"}/messagerie?demande=${message.requestId}` }));
       // Coalesce a workflow's message burst into one completed route refresh.
       scheduleRefresh();
     };

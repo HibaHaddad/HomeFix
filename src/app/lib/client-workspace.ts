@@ -51,8 +51,8 @@ export async function clientReviewHistory(clientId: number, before?: number) {
   const rows = await prisma.professionalReview.findMany({
     where: { clientId, ...(before ? { id: { lt: before } } : {}) },
     orderBy: { id: "desc" }, take: pageSize + 1,
-    select: { id: true, rating: true, comment: true, createdAt: true,
-      professional: { select: { id: true, name: true, businessName: true } } },
+    select: { id: true, rating: true, comment: true, createdAt: true, published: true,
+      professional: { select: { id: true, name: true, businessName: true, profilePhotoMime: true } } },
   });
   const now = Date.now();
   const reviews = rows.slice(0, pageSize).map(review => ({

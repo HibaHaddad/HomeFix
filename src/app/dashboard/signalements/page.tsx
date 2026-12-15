@@ -10,9 +10,16 @@ export default async function ClientReportsPage({ searchParams }: PageProps<"/da
   if (!client) return null;
   const { signalement } = await searchParams;
   const id = typeof signalement === "string" && /^\d+$/.test(signalement) ? Number(signalement) : 0;
-  const history = await clientComplaintHistory(client.id, undefined, id > 0 && id <= 2147483647 ? id : undefined, true);
-  return <div className="client-dashboard-heading">
-    <h1>Mes signalements</h1>
-    <ClientComplaintHistory key={JSON.stringify(history.items.map(item => [item.id, item.updatedAt]))} initialPage={JSON.parse(JSON.stringify(history)) as ClientSupportPage} reports/>
-  </div>;
+  // The history cursor covers 20 records. Filters and totals need the complete list.
+  const history = await clientComplaintHistory(client.id, undefined, undefined, true);
+  while (history.nextCursor) {
+    const next = await clientComplaintHistory(client.id, history.nextCursor, undefined, true);
+    history.items.push(...next.items);
+    history.nextCursor = next.nextCursor;
+  }
+  return <ClientComplaintHistory
+    key={JSON.stringify([id, history.items.map(item => [item.id, item.updatedAt])])}
+    initialPage={JSON.parse(JSON.stringify(history)) as ClientSupportPage}
+    reports selectedId={id}
+  />;
 }

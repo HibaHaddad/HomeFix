@@ -148,7 +148,13 @@ export async function emitComplaintNotification(notification: { id: number; user
   if (notification) await emitChatEvent(notification.userId, "notification:new", { ...notification, createdAt: notification.createdAt.toISOString() });
 }
 
-export function notifyReportClient(tx: Prisma.TransactionClient, clientId: number, id: number, title: string) {
+export async function notifyReportClient(
+  tx: Prisma.TransactionClient,
+  { clientId, client }: { clientId: number; client: { notificationEnabled: boolean } },
+  id: number,
+  title: string,
+) {
+  if (!client.notificationEnabled) return null;
   return tx.clientNotification.create({
     data: { userId: clientId, title, type: "INFO", href: reportHref(id) },
     select: { id: true, userId: true, title: true, href: true, type: true, createdAt: true },
@@ -165,7 +171,7 @@ export async function sendAdminComplaintResponse(id: number, rawResponse: unknow
 
   const result = await prisma.$transaction(async (tx) => {
     if (information) {
-      const report = await tx.complaint.findFirst({ where: { id, reportReason: { not: null } }, select: { clientId: true, status: true, closedAt: true } });
+      const report = await tx.complaint.findFirst({ where: { id, reportReason: { not: null } }, select: { clientId: true, status: true, closedAt: true, client: { select: { notificationEnabled: true } } } });
       if (!report) throw new AdminComplaintError("Signalement introuvable.", 404);
       if (!reportCanReceiveInformation(report.status, report.closedAt)) throw new AdminComplaintError("La décision a déjà été rendue.", 409);
       if (await tx.complaintInformationRequest.findFirst({ where: { complaintId: id, reply: null }, select: { id: true } })) {
@@ -173,7 +179,7 @@ export async function sendAdminComplaintResponse(id: number, rawResponse: unknow
       }
       const question = await tx.complaintInformationRequest.create({ data: { complaintId: id, message: response } });
       await audit(tx, access.admin, "REPORT_INFORMATION", `complaint:${id}`, undefined, { questionId: question.id });
-      const notification = await notifyReportClient(tx, report.clientId, id, "HomeFix demande des informations complémentaires sur votre signalement.");
+      const notification = await notifyReportClient(tx, report, id, "HomeFix demande des informations complémentaires sur votre signalement.");
       return { complaintId: id, notification };
     }
     const updated = await tx.complaint.updateMany({
@@ -192,7 +198,7 @@ export async function sendAdminComplaintResponse(id: number, rawResponse: unknow
     });
     await audit(tx, access.admin, "COMPLAINT_RESPONSE", `complaint:${id}`, undefined, { responseLength: response.length });
     const notification = complaint.reportReason
-      ? await notifyReportClient(tx, complaint.clientId, id, "HomeFix a répondu à votre signalement.")
+      ? await notifyReportClient(tx, complaint, id, "HomeFix a répondu à votre signalement.")
       : complaint.client.notificationEnabled
       ? await tx.clientNotification.create({
         data: {

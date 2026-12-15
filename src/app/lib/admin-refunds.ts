@@ -41,9 +41,11 @@ export async function reconcileRefund(refundId: string, stripe = stripeClient())
     if (state === "SUCCEEDED") {
       const currentPayment = await tx.checkoutPayment.findUniqueOrThrow({ where: { id: payment.id } });
       await accountRefund(tx, currentPayment, remote!);
-      const invoice = await tx.clientInvoice.findUniqueOrThrow({ where: { id: payment.invoiceId }, include: { quote: { select: { requestId: true, request: { select: { clientId: true, professionalId: true } } } } } });
+      const invoice = await tx.clientInvoice.findUniqueOrThrow({ where: { id: payment.invoiceId }, include: { quote: { select: { requestId: true, request: { select: { clientId: true, professionalId: true, client: { select: { notificationEnabled: true } } } } } } } });
       await tx.requestEvent.create({ data: { requestId: invoice.quote.requestId, actorId: record.actorId, status: "REFUNDED", description: "Remboursement intégral du paiement Stripe Test confirmé" } });
-      await tx.clientNotification.createMany({ data: [invoice.quote.request.clientId, invoice.quote.request.professionalId].map(userId => ({ userId, title: "Un paiement a été remboursé en mode Stripe Test", href: userId === invoice.quote.request.clientId ? `/dashboard/paiements/${invoice.quote.requestId}` : "/professionnel/revenus", type: "INFO" })) });
+      const { clientId, professionalId, client } = invoice.quote.request;
+      const recipients = client.notificationEnabled ? [clientId, professionalId] : [professionalId];
+      await tx.clientNotification.createMany({ data: recipients.map(userId => ({ userId, title: "Un paiement a été remboursé en mode Stripe Test", href: userId === clientId ? `/dashboard/paiements/${invoice.quote.requestId}` : "/professionnel/revenus", type: "INFO" })) });
     }
   });
   return { status: state, stripeRefundId: remote.id };

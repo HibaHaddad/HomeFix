@@ -4,7 +4,7 @@ import { LoaderCircle, Star } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { workspaceAction } from "./WorkspaceForm";
 
-type Review = { id: number; rating: number | null; comment: string };
+type Review = { id: number; rating: number | null; comment: string; published: boolean };
 type Props = { professionalId: number; review?: never; editable?: never } | { review: Review; editable: boolean; professionalId?: never };
 
 export default function ReviewEditor({ professionalId, review, editable }: Props) {
@@ -56,10 +56,13 @@ export default function ReviewEditor({ professionalId, review, editable }: Props
     const savedRating = review.rating;
     return <div className="hf-review">
       <div className="hf-review-stars" aria-label={savedRating ? `${savedRating} sur 5` : "Avis sans note"}>
-        {savedRating ? [1, 2, 3, 4, 5].map(n => <Star key={n} size={20} fill={n <= savedRating ? "currentColor" : "none"}/>) : <span>Avis écrit</span>}
+        {savedRating ? [1, 2, 3, 4, 5].map(n => <Star key={n} size={20} fill={n <= savedRating ? "currentColor" : "none"}/>) : <span>Sans note</span>}
       </div>
-      {review.comment && <p className="cx-pre-wrap">{review.comment}</p>}
-      <div className="cx-actions"><span className="cx-badge">Avis publié</span>{editable && <button type="button" className="cx-text-btn" onClick={startEdit}>Modifier mon avis</button>}</div>
+      {review.comment.trim() ? <p className="cx-pre-wrap">{review.comment}</p> : <small>Sans commentaire</small>}
+      <div className="cx-actions">
+        <span className="cx-badge" data-published={review.published}>{review.published ? "Publié" : "Non publié"}</span>
+        {editable && <button type="button" className="cx-text-btn" onClick={startEdit}>Modifier mon avis</button>}
+      </div>
     </div>;
   }
 

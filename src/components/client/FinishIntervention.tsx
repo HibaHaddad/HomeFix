@@ -19,7 +19,10 @@ export async function prepareCardPayment(requestId: number, signal?: AbortSignal
 export async function openCardPayment(requestId: number) {
   window.location.assign(`/dashboard/paiements/${requestId}?carte=1`);
 }
-export default function FinishIntervention({ requestId, paid = false, confirmed = false, testPaid = false }: { requestId: number; paid?: boolean; confirmed?: boolean; testPaid?: boolean }) {
+export default function FinishIntervention({ requestId, paid = false, confirmed = false, testPaid = false, neutralNotices = false }: { requestId: number; paid?: boolean; confirmed?: boolean; testPaid?: boolean; neutralNotices?: boolean }) {
+  const notice = (text: string) => neutralNotices && /stripe/i.test(text)
+    ? "Le service de paiement est indisponible. Vérifiez votre règlement avant de réessayer."
+    : text;
   const dialog = useRef<HTMLDialogElement>(null), trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false), [data, setData] = useState<PaymentSummary | null>(null), [error, setError] = useState(""), [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -34,8 +37,8 @@ export default function FinishIntervention({ requestId, paid = false, confirmed 
   return <><button ref={trigger} type="button" className="cx-btn" onClick={() => { setOpen(true); dialog.current?.showModal(); }}><ShieldCheck size={16}/>{confirmed ? "Régler l’intervention" : "Confirmer la fin de l’intervention"}</button>
     <dialog ref={dialog} className="hf-finish-dialog" onCancel={(e) => { if (busy) e.preventDefault(); else setOpen(false); }} onClick={(e) => { if (e.target === dialog.current) close(); }} onClose={() => setOpen(false)}>
       <div className="hf-finish-content"><button className="hf-close" aria-label="Fermer" type="button" onClick={close} disabled={busy}><X size={20}/></button><span className="hf-finish-icon"><ShieldCheck size={30}/></span><small>PAIEMENT SÉCURISÉ</small><h2>Tout est terminé ?</h2><p>Confirmez la fin du travail, puis réglez votre intervention par carte directement dans HomeFix.</p>
-      {data ? <><div className="hf-payment-summary"><div><strong>{data.title}</strong><span>{data.professional}</span></div><b>{data.totalMillimes !== undefined ? money(data.totalMillimes) : "Prix à vérifier"}</b></div>{!data.available && data.status !== "PAID" && <p className="hf-payment-notice" role="status">{data.reason}</p>}
+      {data ? <><div className="hf-payment-summary"><div><strong>{data.title}</strong><span>{data.professional}</span></div><b>{data.totalMillimes !== undefined ? money(data.totalMillimes) : "Prix à vérifier"}</b></div>{!data.available && data.status !== "PAID" && <p className="hf-payment-notice" role="status">{notice(data.reason)}</p>}
       {data.status === "PAID" ? <Link className="cx-btn" href={`/dashboard/paiements/${requestId}`}>Voir le reçu</Link> : <button type="button" className="cx-btn" disabled={busy || !data.available || data.totalMillimes === undefined} onClick={async () => { setBusy(true); setError(""); try { await openCardPayment(requestId); } catch (e) { setError(e instanceof Error ? e.message : "Connexion impossible."); setBusy(false); } }}>{busy ? <LoaderCircle className="cx-spin" size={16}/> : <CreditCard size={17}/>}Confirmer et payer</button>}</> : !error && <p role="status"><LoaderCircle className="cx-spin" size={18}/> Vérification du paiement…</p>}
-      {error && <p className="cx-feedback is-error" role="alert">{error}</p>}<button type="button" className="cx-text-btn" disabled={busy} onClick={close}>Revenir à l’intervention</button><small className="hf-payment-security"><ShieldCheck size={13}/>Le prix accepté est vérifié côté serveur.</small></div>
+      {error && <p className="cx-feedback is-error" role="alert">{notice(error)}</p>}<button type="button" className="cx-text-btn" disabled={busy} onClick={close}>Revenir à l’intervention</button><small className="hf-payment-security"><ShieldCheck size={13}/>Le prix accepté est vérifié côté serveur.</small></div>
     </dialog></>;
 }
