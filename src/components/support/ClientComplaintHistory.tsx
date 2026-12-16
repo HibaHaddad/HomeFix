@@ -39,7 +39,7 @@ function InformationReply({ complaintId, questionId, onSent }: { complaintId: nu
   </form>;
 }
 
-export default function ClientComplaintHistory({ initialPage, reports = false, selectedId }: { initialPage: ClientSupportPage; reports?: boolean; selectedId?: number }) {
+export default function ClientComplaintHistory({ initialPage, professional = false, reports = false, selectedId }: { initialPage: ClientSupportPage; professional?: boolean; reports?: boolean; selectedId?: number }) {
   const [sentReplies, setSentReplies] = useState<Record<number, string>>({});
   const [filter, setFilter] = useState("all");
   const [page, setPage] = useState(() => {
@@ -53,8 +53,8 @@ export default function ClientComplaintHistory({ initialPage, reports = false, s
       <header><h3>{reports ? item.reportedName : item.subject}</h3><span className={`${styles.status} ${styles[`status_${item.status}`] ?? ""}`}>{(reports ? reportStatuses as Record<string, string> : statusLabels)[item.status] ?? item.status}</span></header>
       <small className={styles.historyDate}><Clock3 size={12}/>{date(item.createdAt)}</small>
       {reports && <p className={styles.relatedIntervention}><strong>Motif</strong> · {item.subject}{item.closedAt && ` · Clôturé le ${date(item.closedAt)}`}</p>}
-      {item.request && <p className={styles.relatedIntervention}><strong>{item.request.title}</strong> · {item.request.professional.businessName || item.request.professional.name}</p>}
-      <details><summary>{reports ? "Voir mon signalement" : "Voir ma demande"} <ChevronDown size={13}/></summary><p className={styles.originalMessage}>{item.message}</p>{item.attachments.length > 0 && <ul className={styles.attachedFiles}>{item.attachments.map(file => <li key={file.id}><a href={`/api/client/reclamations/${item.id}/attachments/${file.id}`}><Download size={13}/>{file.name} <small>({Math.ceil(file.size / 1024)} Ko)</small></a></li>)}</ul>}</details>
+      {item.request && <p className={styles.relatedIntervention}><strong>{item.request.title}</strong>{!professional && <> · {item.request.professional.businessName || item.request.professional.name}</>}</p>}
+      <details><summary>{reports ? "Voir mon signalement" : "Voir ma demande"} <ChevronDown size={13}/></summary><p className={styles.originalMessage}>{item.message}</p>{item.attachments.length > 0 && <ul className={styles.attachedFiles}>{item.attachments.map(file => <li key={file.id}><a href={`/api/${professional ? "professionnel" : "client"}/reclamations/${item.id}/attachments/${file.id}`}><Download size={13}/>{file.name} <small>({Math.ceil(file.size / 1024)} Ko)</small></a></li>)}</ul>}</details>
       {reports && item.informationRequests.map((question: ComplaintInformation) => <section key={question.id} className={styles.adminReply}><strong><MessageSquare size={15}/>Informations complémentaires</strong><small>{date(question.createdAt)}</small><p>{question.message}</p>
         {question.reply || sentReplies[question.id] ? <p><b>Votre réponse</b><br/>{question.reply ?? sentReplies[question.id]}</p> : reportCanReceiveInformation(item.status, item.closedAt) && <InformationReply complaintId={item.id} questionId={question.id} onSent={reply => setSentReplies(current => ({ ...current, [question.id]: reply }))}/>}
       </section>)}

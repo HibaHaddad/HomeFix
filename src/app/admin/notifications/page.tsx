@@ -1,17 +1,26 @@
 import Link from "next/link";
-import { ArrowUpRight, Bell, BellOff, Clock3, Flag, MessageSquareText, MessageSquareWarning, ShieldAlert, UserRoundCheck } from "lucide-react";
+import { CheckCheck, ChevronRight, Bell, BellOff, Clock3, Flag, MessageSquareText, MessageSquareWarning, ShieldAlert, UserRoundCheck } from "lucide-react";
 import { requireAdminPage } from "@/app/lib/admin-access";
 import { prisma } from "@/app/lib/prisma";
 import { REVIEW_REPORT_NOTIFICATION_TITLE } from "@/app/lib/review-report-notifications";
-import { AdminSection, AdminPagination } from "@/components/admin/AdminWorkspace";
+import styles from "@/components/notifications/NotificationsCenter.module.css";
+import { Filters, Pagination } from "./Navigation";
 import AdminAction from "@/components/admin/AdminAction";
 import { adminPage } from "@/lib/admin-validation";
 import { NOTIFICATIONS_PAGE_SIZE } from "@/lib/notification-types";
 import "./notifications.css";
 
-const dayLabel = new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeZone: "Africa/Tunis" });
+const dayLabel = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "Africa/Tunis" });
 const timeLabel = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Tunis" });
 const legacyReviewReportTitle = /^L’avis #\d+ a été signalé et (?:doit être vérifié|attend une modération)$/;
+function category(href: string) {
+  return href.startsWith("/admin/signalements") ? { icon: Flag, label: "Signalement", tone: "orange" }
+    : href.includes("reclamations") ? { icon: MessageSquareWarning, label: "Réclamation", tone: "orange" }
+    : href.includes("sanctions") ? { icon: ShieldAlert, label: "Sanction", tone: "red" }
+    : href.includes("professionnels") || href.includes("utilisateurs") ? { icon: UserRoundCheck, label: "Professionnel", tone: "green" }
+    : href.includes("avis") ? { icon: MessageSquareText, label: "Modération", tone: "orange" } : { icon: Bell, label: "Information", tone: "green" };
+}
+
 export default async function NotificationsPage({ searchParams }: PageProps<"/admin/notifications">) {
   const admin = await requireAdminPage();
   const settings = await prisma.adminSetting.findUnique({ where: { key: "GENERAL" } });
@@ -26,24 +35,79 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
     prisma.reviewReport.count({ where: { status: "OPEN" } }),
     prisma.complaint.count({ where: { reportReason: null, status: { in: ["OPEN", "IN_PROGRESS"] }, createdAt: { lt: overdueBefore } } }),
   ]);
-  const page = Math.min(adminPage((await searchParams).page), Math.max(1, Math.ceil(total / NOTIFICATIONS_PAGE_SIZE)));
-  const rows = await prisma.clientNotification.findMany({ where: { userId: admin.id }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: (page - 1) * NOTIFICATIONS_PAGE_SIZE, take: NOTIFICATIONS_PAGE_SIZE });
-  const metrics = [
-    { label: "Notifications non lues", value: unread, detail: "Votre activité à consulter", icon: Bell, tone: "green" },
-    { label: "Professionnels à valider", value: pending, detail: "Inscriptions en attente", icon: UserRoundCheck, tone: "sage" },
-    { label: "Signalements ouverts", value: reports, detail: "Avis à examiner", icon: Flag, tone: "rose" },
-    { label: "Réclamations en retard", value: overdue, detail: `Délai de traitement supérieur à ${hours} h`, icon: Clock3, tone: "peach" },
-  ];
-  return <div className="admin-notifications-page"><AdminSection title="Notifications" description="Retrouvez votre activité et les dossiers qui nécessitent votre attention." actions={unread > 0 ? <AdminAction label="Tout marquer comme lu" endpoint="/api/admin/notifications" method="PATCH"/> : undefined}>
-    <section className="admin-kpi-grid an-kpis" aria-label="Résumé des notifications">{metrics.map(({ label, value, detail, icon: Icon, tone }) => <article className="admin-kpi-card" key={label}><span className={`admin-kpi-icon tone-${tone}`}><Icon size={20} strokeWidth={1.8} aria-hidden="true"/></span><span className="admin-kpi-label">{label}</span><strong className="admin-kpi-value">{new Intl.NumberFormat("fr-FR").format(value)}</strong><small className="admin-kpi-detail">{detail}</small></article>)}</section>
-    <section className="an-activity" aria-labelledby="an-activity-title"><header className="an-list-heading"><div><span className="an-heading-icon"><Bell size={18}/></span><div><h2 id="an-activity-title">Activité récente</h2><p>Vos notifications, de la plus récente à la plus ancienne.</p></div></div>{unread > 0 && <span className="an-unread-count"><i/>{unread} non lue{unread > 1 ? "s" : ""}</span>}</header>
-      {rows.length ? <div className="an-list">{rows.map(notification => {
-        const href = notification.href.startsWith("/admin/") && !notification.href.startsWith("//") ? notification.href : "/admin";
-        const title = href.startsWith("/admin/avis?") && legacyReviewReportTitle.test(notification.title) ? REVIEW_REPORT_NOTIFICATION_TITLE : notification.title;
-        const kind = href.startsWith("/admin/signalements") ? { icon: Flag, label: "Signalement", tone: "orange" } : href.includes("reclamations") ? { icon: MessageSquareWarning, label: "Réclamation", tone: "orange" } : href.includes("sanctions") ? { icon: ShieldAlert, label: "Sanction", tone: "red" } : href.includes("professionnels") || href.includes("utilisateurs") ? { icon: UserRoundCheck, label: "Professionnel", tone: "green" } : href.includes("avis") ? { icon: MessageSquareText, label: "Modération", tone: "orange" } : { icon: Bell, label: "Information", tone: "green" };
-        return <article key={notification.id} className={`an-notification${notification.readAt ? "" : " is-unread"}`}><span className={`an-notification-icon ${kind.tone}`}><kind.icon size={20} strokeWidth={1.7} aria-hidden="true"/></span><div className="an-notification-body"><div className="an-notification-meta"><span>{kind.label}</span><span className={notification.readAt ? "an-read" : "an-unread"}><i/>{notification.readAt ? "Lue" : "Non lue"}</span></div><h3><Link href={href}>{title}</Link></h3><Link className="an-open" href={href}>Consulter le dossier<ArrowUpRight size={13}/></Link></div><time className="an-time" dateTime={notification.createdAt.toISOString()}>{dayLabel.format(notification.createdAt)}<small>{timeLabel.format(notification.createdAt)}</small></time></article>;
-      })}</div> : <div className="an-empty"><span><BellOff size={29} strokeWidth={1.5}/></span><h3>Aucune notification pour le moment</h3><p>Les nouvelles activités et les dossiers à examiner apparaîtront ici.</p></div>}
-      {total > NOTIFICATIONS_PAGE_SIZE && <div className="an-pagination"><AdminPagination page={page} total={total} query={{}} pageSize={NOTIFICATIONS_PAGE_SIZE}/></div>}
+  const query = await searchParams;
+  const onlyUnread = query.unread === "1";
+  const pages = Math.max(1, Math.ceil((onlyUnread ? unread : total) / NOTIFICATIONS_PAGE_SIZE));
+  const page = Math.min(adminPage(query.page), pages);
+  const rows = await prisma.clientNotification.findMany({
+    where: { userId: admin.id, ...(onlyUnread && { readAt: null }) },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    skip: (page - 1) * NOTIFICATIONS_PAGE_SIZE,
+    take: NOTIFICATIONS_PAGE_SIZE,
+  });
+  const days = new Map<string, typeof rows>();
+  for (const row of rows) {
+    const day = dayLabel.format(row.createdAt);
+    const group = days.get(day);
+    if (group) group.push(row);
+    else days.set(day, [row]);
+  }
+  const now = new Date();
+  const today = dayLabel.format(now);
+  const yesterday = dayLabel.format(now.getTime() - 86400000);
+
+  return <div className="admin-notifications-page">
+    <section className={styles.center} aria-label="Notifications">
+      <header className={styles.hero}>
+        <div>
+          <span>NE MANQUEZ RIEN</span>
+          <h1>Notifications</h1>
+          <p>Retrouvez votre activité et les dossiers qui nécessitent votre attention.</p>
+        </div>
+        <div className={styles.bell} aria-hidden="true"><Bell size={32} strokeWidth={1.6}/></div>
+      </header>
+      <div className={styles.toolbar}>
+        <Filters unread={unread} onlyUnread={onlyUnread}/>
+        {unread ? <div className="an-action">
+          <CheckCheck size={17} aria-hidden="true"/>
+          <AdminAction label="Tout marquer comme lu" endpoint="/api/admin/notifications" method="PATCH"/>
+        </div> : <button className={styles.markAll} disabled><CheckCheck size={17}/>Tout marquer comme lu</button>}
+      </div>
+      {!rows.length && <div className="an-empty" role="status">
+        {onlyUnread ? <CheckCheck size={26}/> : <BellOff size={26}/>}
+        <h2>{onlyUnread ? "Vous avez tout lu" : "Aucune notification pour le moment"}</h2>
+        {onlyUnread ? <Link href="/admin/notifications">Voir toutes les notifications</Link>
+          : <p>Les nouvelles activités et les dossiers à examiner apparaîtront ici.</p>}
+      </div>}
+      {Array.from(days, ([day, records]) => <section key={day} className={styles.day}>
+        <h2>{day === today ? "Aujourd’hui" : day === yesterday ? "Hier" : day}</h2>
+        <div className={styles.list}>
+          {records.map(notification => {
+            const href = notification.href.startsWith("/admin/") ? notification.href : "/admin";
+            const title = href.startsWith("/admin/avis?") && legacyReviewReportTitle.test(notification.title)
+              ? REVIEW_REPORT_NOTIFICATION_TITLE : notification.title;
+            const { icon: Icon, label, tone } = category(href);
+            return <article key={notification.id} className={styles.row} data-unread={!notification.readAt}>
+              <span className={styles.icon + " an-icon " + tone}><Icon size={22} strokeWidth={1.6} aria-hidden="true"/></span>
+              <Link href={href}><strong>{label}</strong>{title}</Link>
+              <div className={styles.meta}>
+                <time dateTime={notification.createdAt.toISOString()}>{timeLabel.format(notification.createdAt)}</time>
+                <span>{notification.readAt ? "Lue" : "Non lue"}</span>
+              </div>
+              <ChevronRight size={17} aria-hidden="true"/>
+            </article>;
+          })}
+        </div>
+      </section>)}
+      {pages > 1 && <Pagination page={page} pages={pages} onlyUnread={onlyUnread}/>}
     </section>
-  </AdminSection></div>;
+    <details className="an-summary">
+      <summary>Dossiers à suivre</summary>
+      <div>
+        <span><UserRoundCheck size={17}/>Professionnels à valider <b>{pending}</b></span>
+        <span><Flag size={17}/>Signalements ouverts sur les avis <b>{reports}</b></span>
+        <span><Clock3 size={17}/>Réclamations en retard (&gt; {hours} h) <b>{overdue}</b></span>
+      </div>
+    </details>
+  </div>;
 }

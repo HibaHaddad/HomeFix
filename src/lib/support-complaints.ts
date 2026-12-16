@@ -2,6 +2,13 @@ export const supportTopics = {
   intervention: "Intervention ou réservation", payment: "Paiement ou facture", profile: "Mon compte",
   review: "Avis", technical: "Problème technique", other: "Autre sujet",
 };
+export const professionalTopics = { ...supportTopics, payment: "Paiement ou revenus", profile: "Profil professionnel", review: "Avis client" };
+
+export function supportHref(id: number, role: string) {
+  const path = role === "PROFESSIONAL" ? "/professionnel/aide" : "/dashboard/reclamations";
+  return `${path}?reclamation=${id}#reclamation-${id}`;
+}
+
 export const reportReasons = {
   behavior: "Comportement inapproprié", delay: "Retard", absence: "Absence",
   quality: "Mauvaise prestation", fraud: "Fraude", other: "Autre",
@@ -18,7 +25,7 @@ export class SupportComplaintError extends Error {
   status: number;
   constructor(message: string, status = 400) { super(message); this.status = status; }
 }
-export type SupportIntervention = { id: number; title: string; professional: string; createdAt: string };
+export type SupportIntervention = { id: number; title: string; professional?: string; client?: string; createdAt: string };
 export type ClientSupportComplaint = {
   id: number; subject: string; message: string; status: string; response: string | null; createdAt: string; updatedAt: string;
   request: { title: string; professional: { name: string; businessName: string | null } } | null;
@@ -48,7 +55,7 @@ export function validateProfessionalReport(input: Record<string, unknown>) {
   const reportReason = reason as keyof typeof reportReasons;
   return { professionalId, reportReason, subject: reportReasons[reportReason], message };
 }
-export function validateSupportComplaint(value: unknown) {
+export function validateSupportComplaint(value: unknown, professional = false) {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new SupportComplaintError("Demande invalide.");
   const input = value as Record<string, unknown>;
   if (Object.keys(input).some(key => !["type", "category", "requestId", "subject", "message"].includes(key))) throw new SupportComplaintError("Champs non autorisés.");
@@ -65,6 +72,6 @@ export function validateSupportComplaint(value: unknown) {
     requestId = Number(input.requestId);
     if (!Number.isSafeInteger(requestId) || requestId < 1 || requestId > 2147483647) throw new SupportComplaintError("Intervention invalide.");
   }
-  if (type === "complaint" && category === "intervention" && !requestId) throw new SupportComplaintError("Sélectionnez l’intervention et le professionnel concernés.");
-  return { requestId, subject, message: input.type !== undefined || input.category !== undefined ? `${type === "help" ? "Demande d’aide" : "Réclamation"} · ${supportTopics[category as keyof typeof supportTopics]}\n\n${message}` : message };
+  if (!professional && type === "complaint" && category === "intervention" && !requestId) throw new SupportComplaintError("Sélectionnez l’intervention et le professionnel concernés.");
+  return { requestId, subject, message: input.type !== undefined || input.category !== undefined ? `${type === "help" ? "Demande d’aide" : "Réclamation"} · ${(professional ? professionalTopics : supportTopics)[category as keyof typeof supportTopics]}\n\n${message}` : message };
 }

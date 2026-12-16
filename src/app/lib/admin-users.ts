@@ -16,6 +16,7 @@ export type AdminUserFilters = {
 };
 
 const PAGE_SIZE = 20;
+export const ADMIN_USER_LIST_SIZE = 8;
 export const MAX_ADMIN_USER_PAGE = 100_000;
 const validRoles: UserRoleFilter[] = ["ALL", "CLIENT", "PROFESSIONAL", "ADMIN"];
 const validAccounts: AccountFilter[] = ["ALL", "ACTIVE", "SUSPENDED"];
@@ -82,18 +83,19 @@ function whereFor(filters: AdminUserFilters) {
   };
 }
 
-export async function getAdminUserList(filters: AdminUserFilters) {
+export async function getAdminUserList(filters: AdminUserFilters, excludedEmails: string[] = []) {
   if (!Number.isSafeInteger(filters.page) || filters.page < 1 || filters.page > MAX_ADMIN_USER_PAGE) {
     throw new RangeError("Invalid admin users page");
   }
-  if (filters.pageSize !== PAGE_SIZE) throw new RangeError("Invalid admin users page size");
+  if (filters.pageSize !== PAGE_SIZE && filters.pageSize !== ADMIN_USER_LIST_SIZE) throw new RangeError("Invalid admin users page size");
 
-  const where = whereFor(filters);
+  const scope = excludedEmails.length ? { NOT: { email: { in: excludedEmails } } } : {};
+  const where = { ...scope, ...whereFor(filters) };
   const [total, clients, professionals, suspended, matching] = await Promise.all([
-    prisma.user.count(),
-    prisma.user.count({ where: { role: "CLIENT" } }),
-    prisma.user.count({ where: { role: "PROFESSIONAL" } }),
-    prisma.user.count({ where: { isSuspended: true } }),
+    prisma.user.count({ where: scope }),
+    prisma.user.count({ where: { ...scope, role: "CLIENT" } }),
+    prisma.user.count({ where: { ...scope, role: "PROFESSIONAL" } }),
+    prisma.user.count({ where: { ...scope, isSuspended: true } }),
     prisma.user.count({ where }),
   ]);
   const pageCount = Math.ceil(matching / filters.pageSize);

@@ -3,7 +3,7 @@ import { prisma } from "@/app/lib/prisma";
 import { audit } from "@/app/lib/admin-audit";
 import { adminId, adminObject, adminText, AdminActionError } from "@/lib/admin-validation";
 import { complaintPriorities, complaintStatuses } from "@/lib/admin-complaint-filters";
-import { reportStatuses } from "@/lib/support-complaints";
+import { supportHref, reportStatuses } from "@/lib/support-complaints";
 import { emitComplaintNotification, notifyReportClient } from "@/app/lib/admin-complaints";
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -15,7 +15,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (body.close !== undefined && body.close !== true) throw new AdminActionError("Action de clôture invalide.");
     if (body.priority !== undefined && !Object.keys(complaintPriorities).includes(String(body.priority))) throw new AdminActionError("Priorité invalide.");
     const notification = await prisma.$transaction(async tx => {
-      const complaint = await tx.complaint.findUnique({ where: { id }, select: { status: true, priority: true, response: true, clientId: true, reportReason: true, closedAt: true, client: { select: { notificationEnabled: true } } } });
+      const complaint = await tx.complaint.findUnique({ where: { id }, select: { status: true, priority: true, response: true, clientId: true, reportReason: true, closedAt: true, client: { select: { notificationEnabled: true, role: true } } } });
       if (!complaint) throw new AdminActionError("Réclamation introuvable.", 404);
       const report = Boolean(complaint.reportReason);
       if (!Object.hasOwn(report ? reportStatuses : complaintStatuses, status)) throw new AdminActionError("Statut invalide.");
@@ -44,7 +44,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         await audit(tx, admin, "COMPLAINT_STATUS", `complaint:${id}`, reason, { previous: complaint.status, status });
         if (!report && !complaint.client.notificationEnabled) return null;
         if (report) return notifyReportClient(tx, complaint, id, `Votre signalement a changé de statut · ${reportStatuses[status as keyof typeof reportStatuses]}`);
-        await tx.clientNotification.create({ data: { userId: complaint.clientId, title: "Le suivi de votre réclamation a été mis à jour", type: "INFO", href: `/dashboard/reclamations?reclamation=${id}#reclamation-${id}` } });
+        await tx.clientNotification.create({ data: { userId: complaint.clientId, title: "Le suivi de votre réclamation a été mis à jour", type: "INFO", href: supportHref(id, complaint.client.role) } });
       }
       return null;
     }, { isolationLevel: "Serializable" });

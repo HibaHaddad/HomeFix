@@ -5,7 +5,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { emitChatEvent } from "@/app/lib/chat-events";
 import { audit } from "./admin-audit";
 import { complaintStatuses, complaintDateRange, type AdminComplaintFilters } from "@/lib/admin-complaint-filters";
-import { reportCanReceiveInformation, reportHref, reportStatuses } from "@/lib/support-complaints";
+import { supportHref, reportCanReceiveInformation, reportHref, reportStatuses } from "@/lib/support-complaints";
 export { parseAdminComplaintFilters } from "@/lib/admin-complaint-filters";
 export type { AdminComplaintFilters } from "@/lib/admin-complaint-filters";
 
@@ -194,7 +194,7 @@ export async function sendAdminComplaintResponse(id: number, rawResponse: unknow
 
     const complaint = await tx.complaint.findUniqueOrThrow({
       where: { id },
-      select: { id: true, subject: true, reportReason: true, clientId: true, client: { select: { notificationEnabled: true } } },
+      select: { id: true, subject: true, reportReason: true, clientId: true, client: { select: { notificationEnabled: true, role: true } } },
     });
     await audit(tx, access.admin, "COMPLAINT_RESPONSE", `complaint:${id}`, undefined, { responseLength: response.length });
     const notification = complaint.reportReason
@@ -205,7 +205,7 @@ export async function sendAdminComplaintResponse(id: number, rawResponse: unknow
           userId: complaint.clientId,
           title: `Une réponse à votre réclamation « ${complaint.subject} » est disponible.`,
           type: "INFO",
-          href: `/dashboard/reclamations?reclamation=${id}#reclamation-${id}`,
+          href: supportHref(id, complaint.client.role),
         },
         select: { id: true, userId: true, title: true, href: true, type: true, createdAt: true },
       })

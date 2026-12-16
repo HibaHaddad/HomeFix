@@ -4,6 +4,7 @@ import { prisma } from "./prisma";
 import { emitChatEvent } from "./chat-events";
 import { validateSupportComplaint, validateProfessionalReport, SupportComplaintError, SUPPORT_FILE_LIMIT, SUPPORT_TOTAL_LIMIT } from "@/lib/support-complaints";
 import { detectSanctions } from "./sanctions";
+import { approvedProfessional } from "./contract-access";
 import { visibleProfessional } from "./professional-directory";
 
 export type SupportFile = { name: string; mime: string; data: Uint8Array<ArrayBuffer> };
@@ -21,11 +22,16 @@ export async function supportFiles(files: File[]): Promise<SupportFile[]> {
   }));
 }
 
-export async function storeClientComplaint(tx: Prisma.TransactionClient, clientId: number, value: unknown, files: SupportFile[] = [], report?: ReturnType<typeof validateProfessionalReport>) {
-  const input = report ?? validateSupportComplaint(value);
-  const client = await tx.user.findFirst({ where: { id: clientId, role: "CLIENT", status: "ACTIVE", isSuspended: false }, select: { name: true } });
-  if (!client) throw new SupportComplaintError("Connexion client requise.", 403);
-  if ("requestId" in input && input.requestId && !await tx.serviceRequest.findFirst({ where: { id: input.requestId, clientId, kind: { not: "MESSAGE" } }, select: { id: true } })) throw new SupportComplaintError("Cette intervention ne vous appartient pas ou n’est pas disponible.", 404);
+export async function storeClientComplaint(tx: Prisma.TransactionClient, clientId: number, value: unknown, files: SupportFile[] = [], report?: ReturnType<typeof validateProfessionalReport>, professional = false) {
+  // Complaint.clientId identifies the author. professionalId is reserved for the target of a report.
+  const input = report ?? validateSupportComplaint(value, professional);
+  const access = professional ? approvedProfessional : { role: "CLIENT", status: "ACTIVE", isSuspended: false };
+  const client = await tx.user.findFirst({ where: { id: clientId, ...access }, select: { name: true, businessName: true } });
+  if (!client || (professional && report)) throw new SupportComplaintError("Accès non autorisé.", 403);
+  const owner = professional ? { professionalId: clientId } : { clientId };
+  if ("requestId" in input && input.requestId && !await tx.serviceRequest.findFirst({
+    where: { id: input.requestId, ...owner, kind: { not: "MESSAGE" } }, select: { id: true },
+  })) throw new SupportComplaintError("Cette intervention ne vous appartient pas ou n’est pas disponible.", 404);
   let reportedName: string | undefined;
   if (report) {
     const professional = await tx.user.findFirst({ where: { ...visibleProfessional, id: report.professionalId }, select: { name: true, businessName: true } });
@@ -43,14 +49,23 @@ export async function storeClientComplaint(tx: Prisma.TransactionClient, clientI
   if (await tx.complaint.count({ where: { clientId, createdAt: { gte: new Date(Date.now() - 60000) } } }) >= 5) throw new SupportComplaintError("Veuillez patienter une minute avant d’envoyer une nouvelle demande.", 429);
   const complaint = await tx.complaint.create({ data: { clientId, ...input, reportedName, attachments: { create: files.map(file => ({ name: file.name, mime: file.mime, size: file.data.byteLength, data: file.data })) } }, select: { id: true, requestId: true } });
   const admins = await tx.user.findMany({ where: { role: "ADMIN", isSuspended: false, notificationEnabled: true }, select: { id: true } });
-  const notifications = admins.length ? await tx.clientNotification.createManyAndReturn({ data: admins.map(admin => ({ userId: admin.id, title: `${report ? "Nouveau signalement" : "Nouvelle réclamation"} de ${client.name} · ${input.subject}`, type: "INFO", href: `/admin/${report ? "signalements" : "reclamations"}/${complaint.id}` })), select: { id: true, userId: true, title: true, href: true, type: true, createdAt: true } }) : [];
+  const authorName = professional ? client.businessName || client.name : client.name;
+  const event = report ? "Nouveau signalement"
+    : professional && input.message.startsWith("Demande d’aide · ") ? "Nouvelle demande d’aide" : "Nouvelle réclamation";
+  const notifications = admins.length ? await tx.clientNotification.createManyAndReturn({
+    data: admins.map(admin => ({
+      userId: admin.id, title: `${event} de ${authorName} · ${input.subject}`, type: "INFO",
+      href: `/admin/${report ? "signalements" : "reclamations"}/${complaint.id}`,
+    })),
+    select: { id: true, userId: true, title: true, href: true, type: true, createdAt: true },
+  }) : [];
   return { complaint, notifications };
 }
 
-export async function createClientComplaint(clientId: number, input: unknown, files: SupportFile[]) {
-  const result = await prisma.$transaction(tx => storeClientComplaint(tx, clientId, input, files), { isolationLevel: "Serializable" });
+export async function createClientComplaint(clientId: number, input: unknown, files: SupportFile[], professional = false) {
+  const result = await prisma.$transaction(tx => storeClientComplaint(tx, clientId, input, files, undefined, professional), { isolationLevel: "Serializable" });
   for (const notification of result.notifications) await emitChatEvent(notification.userId, "notification:new", { ...notification, createdAt: notification.createdAt.toISOString() });
-  if (result.complaint.requestId) { try { await detectSanctions(result.complaint.requestId); } catch (error) { console.error("Sanction detection deferred", error instanceof Error ? error.name : "Unknown"); } }
+  if (!professional && result.complaint.requestId) { try { await detectSanctions(result.complaint.requestId); } catch (error) { console.error("Sanction detection deferred", error instanceof Error ? error.name : "Unknown"); } }
   return { id: result.complaint.id };
 }
 
@@ -91,4 +106,15 @@ export async function clientComplaintHistory(clientId: number, before?: number, 
     if (item) items.unshift(item);
   }
   return { items, nextCursor };
+}
+
+// Both dashboards filter and paginate the full history, including links to older cases.
+export async function supportHistory(authorId: number) {
+  const history = await clientComplaintHistory(authorId);
+  while (history.nextCursor) {
+    const next = await clientComplaintHistory(authorId, history.nextCursor);
+    history.items.push(...next.items);
+    history.nextCursor = next.nextCursor;
+  }
+  return history;
 }

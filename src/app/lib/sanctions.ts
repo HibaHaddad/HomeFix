@@ -13,7 +13,7 @@ export async function detectSanctions(requestId?: number) {
     const requests = await prisma.serviceRequest.findMany({
       where: { kind: { not: "MESSAGE" }, id: requestId ?? { gt: cursor }, booking: { startsAt: { lt: now } } },
       orderBy: { id: "asc" }, take: 200,
-      select: { id: true, professionalId: true, status: true, contractVersion: { select: { penaltyRules: true } }, booking: { select: { status: true, startsAt: true, endsAt: true, reason: true } }, events: { where: { status: { in: ["BOOKED","EN_ROUTE","IN_PROGRESS","COMPLETED","CANCELLED","REJECTED"] } }, orderBy: { createdAt: "asc" }, select: { actorId: true, status: true, createdAt: true, description: true } }, complaints: { select: { id: true, subject: true, message: true, status: true, createdAt: true } } },
+      select: { id: true, professionalId: true, status: true, contractVersion: { select: { penaltyRules: true } }, booking: { select: { status: true, startsAt: true, endsAt: true, reason: true } }, events: { where: { status: { in: ["BOOKED","EN_ROUTE","IN_PROGRESS","COMPLETED","CANCELLED","REJECTED"] } }, orderBy: { createdAt: "asc" }, select: { actorId: true, status: true, createdAt: true, description: true } }, complaints: { where: { client: { role: "CLIENT" } }, select: { id: true, subject: true, message: true, status: true, createdAt: true } } },
     });
     for (const r of requests) {
       const booking = r.booking!;

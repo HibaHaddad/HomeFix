@@ -1,7 +1,7 @@
 import Link from "next/link";
 import {
   ArrowRight, ArrowUpRight, CalendarCheck, CalendarClock, CalendarDays, CheckCircle2,
-  ClipboardList, Clock3, FileText, Handshake, Star, Wallet, Wrench,
+  Banknote, CalendarPlus, ClipboardList, Clock3, FileText, Handshake, Star, UserRound, Wallet, Wrench,
 } from "lucide-react";
 import { professionalOverview } from "@/app/lib/professional-overview";
 import { tunisTime } from "@/lib/availability";
@@ -23,6 +23,23 @@ function SectionLink({ to, children }: { to: string; children: React.ReactNode }
   return <Link className={styles.sectionLink} href={`${base}/${to}`}>{children}<ArrowUpRight size={14} aria-hidden="true"/></Link>;
 }
 
+function RevenueArtwork() {
+  return <svg className={styles.artwork} viewBox="0 0 260 150" fill="none" aria-hidden="true">
+    <circle cx="207" cy="77" r="46" fill="currentColor"/>
+    {[61, 78, 95, 112, 129].map(r => <circle key={r} cx="207" cy="77" r={r} stroke="currentColor" opacity=".22"/>)}
+    <path d="M0 141Q80 75 158 111T260 85V150H0Z" fill="#304965"/>
+    <g stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" fill="#152c45">
+      <path d="M206 79V49h14v40M203 49h20v-5h-20z"/>
+      <path d="M135 151V94l50-39 50 39v57"/>
+      <path d="M122 98l63-51 63 51-5 6-58-47-58 47z" fill="#203b59"/>
+      <path d="M174 151v-39h22v39M170 112h30v-5h-30z" fill="#203b59"/>
+      <circle cx="191" cy="133" r="1" fill="currentColor"/>
+      {[146, 206].map(x => <path key={x} d={`M${x} 108h18v22h-18z m9 0v22m-9-11h18`} fill="#304965"/>)}
+      <path d="M178 80h14v14h-14zM185 80v14M178 87h14M104 141h31m100 0h25"/>
+    </g>
+  </svg>;
+}
+
 function RevenueChart({ months }: { months: Awaited<ReturnType<typeof professionalOverview>>["months"] }) {
   const high = Math.max(...months.map(month => month.amount), 0);
   const low = Math.min(...months.map(month => month.amount), 0);
@@ -30,12 +47,16 @@ function RevenueChart({ months }: { months: Awaited<ReturnType<typeof profession
   const zero = high || low ? high / range * 100 : 100;
 
   return <figure className={styles.chart}>
-    <figcaption>Gains nets · 6 derniers mois</figcaption>
-    <ol className={styles.chartMonths}>
+    <figcaption>Gains nets · 6 derniers mois
+      {(high !== 0 || low !== 0) && <span className={styles.chartHint}>Sélectionnez un mois pour voir le montant.</span>}
+    </figcaption>
+    <ol className={styles.chartMonths} data-empty={high === 0 && low === 0}>
       {months.map(({ key, from, amount }, index) => {
         const height = Math.abs(amount) / range * 100;
         const label = monthLabel.format(from);
-        return <li key={key}>
+        const amountLabel = financeMoney(amount);
+        return <li key={key} tabIndex={0} aria-label={`${label} · ${amountLabel}`}>
+          <span className={styles.tooltip} aria-hidden="true">{label}<strong>{amountLabel}</strong></span>
           <div className={styles.plot}>
             <span aria-hidden="true" className={styles.zeroLine} style={{ top: `${zero}%` }}/>
             <span
@@ -45,7 +66,7 @@ function RevenueChart({ months }: { months: Awaited<ReturnType<typeof profession
             />
           </div>
           <span className={styles.monthName} aria-hidden="true">{chartLabel.format(from).replace(".", "")}</span>
-          <span className={styles.chartValue}><span className="sr-only">{label} · </span>{financeMoney(amount)}</span>
+          <span className={styles.chartValue} aria-hidden="true">{amountLabel}</span>
         </li>;
       })}
     </ol>
@@ -77,7 +98,7 @@ export default async function ProfessionalOverview({ professionalId, name }: { p
     <header className={styles.heading}>
       <div>
         <p className={styles.date}><CalendarDays size={15} aria-hidden="true"/><time dateTime={now.toISOString()}>{dateLabel.format(now)}</time></p>
-        <h1>Bonjour, {name}</h1>
+        <h1>Bonjour{name.trim() && <>, <span>{name}</span></>}</h1>
         <p className={styles.subtitle}>Pilotez vos revenus, vos rendez-vous et vos interventions.</p>
       </div>
       <Link className={styles.agendaButton} href={`${base}/reservations`}><CalendarDays size={17} aria-hidden="true"/>Ouvrir mon agenda<ArrowRight size={15} aria-hidden="true"/></Link>
@@ -85,7 +106,8 @@ export default async function ProfessionalOverview({ professionalId, name }: { p
 
     <section className={styles.kpis} aria-label="Indicateurs essentiels">
       <Link className={styles.revenue} href={`${base}/revenus?periode=month`}>
-        <span className={styles.revenueTop}><span className={styles.revenueIcon}><Wallet size={20} aria-hidden="true"/></span><span className={styles.monthBadge}>{monthLabel.format(now)}</span></span>
+        <RevenueArtwork/>
+        <span className={styles.revenueTop}><span className={styles.revenueIcon}><Banknote size={22} aria-hidden="true"/></span><span className={styles.monthBadge}>{monthLabel.format(now)}</span></span>
         <span className={styles.revenueLabel}>Revenus du mois</span>
         <strong>{financeMoney(data.monthNet)}</strong>
         <span className={styles.revenueNote}>Net après commission, remboursements et pénalités</span>
@@ -94,13 +116,13 @@ export default async function ProfessionalOverview({ professionalId, name }: { p
       <Link className={`${styles.kpi} ${styles.balance}`} href={`${base}/revenus`}>
         <span className={styles.kpiTitle}><Wallet size={17} aria-hidden="true"/>Solde disponible</span>
         <strong>{financeMoney(data.balance)}</strong>
-        <small>Gains nets confirmés · Stripe en mode test</small>
+        <small>Gains nets confirmés</small>
       </Link>
       <Link className={`${styles.kpi} ${styles.rating}`} href={`${base}/avis`}>
         <span className={styles.kpiTitle}><Star size={17} aria-hidden="true"/>Note moyenne</span>
         <strong>{data.rating === null ? "—" : <>{decimal.format(data.rating)} <small>/ 5</small></>}</strong>
         <small>{data.reviewCount} avis publié{data.reviewCount > 1 ? "s" : ""}</small>
-        {data.ratingChange !== null && <small>{signedDecimal.format(data.ratingChange)} pt · avis vs mois précédent</small>}
+        {data.ratingChange !== null && <small>{signedDecimal.format(data.ratingChange)} pt par rapport au mois précédent</small>}
       </Link>
       {stats.map(({ label, value, to, icon: Icon }) => <Link key={label} className={styles.kpi} href={`${base}/${to}`}>
         <span className={styles.kpiTitle}><Icon size={17} aria-hidden="true"/>{label}</span>
@@ -118,10 +140,15 @@ export default async function ProfessionalOverview({ professionalId, name }: { p
               <strong>{new Intl.DateTimeFormat("fr-TN", { ...tunis, day: "2-digit" }).format(next.startsAt)}</strong>
               <span>{chartLabel.format(next.startsAt)}</span>
             </time>
-            <div><span className={styles.confirmed}>Confirmé</span><h3>{next.request.title}</h3><p>{next.request.client.name}</p><p>{dateLabel.format(next.startsAt)} · {tunisTime(next.startsAt)} – {tunisTime(next.endsAt)}</p></div>
+            <div>
+              <span className={styles.confirmed}>Confirmé</span>
+              <h3>{next.request.title}</h3>
+              <p><UserRound size={14} aria-hidden="true"/>{next.request.client.name}</p>
+              <p><Clock3 size={14} aria-hidden="true"/>{dateLabel.format(next.startsAt)} · {tunisTime(next.startsAt)} – {tunisTime(next.endsAt)}</p>
+            </div>
           </div>
           <Link className={styles.detailButton} href={interventionHref(next.requestId)}>Voir les détails <ArrowRight size={16} aria-hidden="true"/></Link>
-        </> : <div className={styles.empty}><p>Aucun rendez-vous confirmé à venir.</p><SectionLink to="reservations">Gérer mes disponibilités</SectionLink></div>}
+        </> : <div className={styles.empty}><CalendarPlus size={24} aria-hidden="true"/><p>Aucun rendez-vous confirmé à venir.</p><SectionLink to="reservations">Gérer mes disponibilités</SectionLink></div>}
       </section>
 
       <section className={styles.panel} aria-labelledby="pro-priorities">
@@ -145,7 +172,7 @@ export default async function ProfessionalOverview({ professionalId, name }: { p
         <div className={styles.panelHeading}><h2 id="pro-performance">Mes performances</h2><span className={styles.lightBadge}>Ce mois-ci</span></div>
         <ul className={styles.performance}>{metrics.map(({ label, note, value, icon: Icon }) => <li key={label}>
           <div><Icon size={16} aria-hidden="true"/><strong>{label}</strong><b>{value === null ? "—" : percent.format(value)}</b></div>
-          <span className={styles.progress} aria-hidden="true"><i style={{ width: `${(value ?? 0) * 100}%` }}/></span>
+          {value !== null && <span className={styles.progress} aria-hidden="true"><i style={{ width: `${value * 100}%` }}/></span>}
           <small>{value === null ? "Données insuffisantes" : note}</small>
         </li>)}</ul>
       </section>
@@ -156,7 +183,7 @@ export default async function ProfessionalOverview({ professionalId, name }: { p
           <div>
             <h3><Handshake size={17} aria-hidden="true"/>Réservations confirmées</h3>
             {data.agendaAppointments.length ? <ul className={styles.agendaList}>{data.agendaAppointments.map(booking => <li key={booking.requestId}>
-              <Link href={interventionHref(booking.requestId)}><time dateTime={booking.startsAt.toISOString()}>{shortDate.format(booking.startsAt)} · {tunisTime(booking.startsAt)}</time><span>{booking.request.title}<small>{booking.request.client.name}</small></span><ArrowRight size={14} aria-hidden="true"/></Link>
+              <Link href={interventionHref(booking.requestId)}><time dateTime={booking.startsAt.toISOString()}>{shortDate.format(booking.startsAt)}<strong>{tunisTime(booking.startsAt)}</strong></time><span>{booking.request.title}<small>{booking.request.client.name}</small></span><ArrowRight size={14} aria-hidden="true"/></Link>
             </li>)}</ul> : <p className={styles.agendaEmpty}>Aucune réservation confirmée sur cette période.</p>}
           </div>
           <div>

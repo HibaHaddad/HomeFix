@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { CalendarDays, Check, ChevronLeft, ChevronRight, Clock3, LoaderCircle, Pencil, Plus, X } from "lucide-react";
-import { availabilityState, blockingBookingStatuses, tunisDay, tunisTime } from "@/lib/availability";
+import { CalendarCheck, CalendarDays, MessageCircle, ShieldCheck, Check, ChevronLeft, ChevronRight, Clock3, LoaderCircle, Pencil, Plus, X } from "lucide-react";
+import styles from "./AvailabilityCalendar.module.css";
+import { availabilityHours, availabilityState, blockingBookingStatuses, tunisDay, tunisTime } from "@/lib/availability";
 import { money, statusLabels } from "@/lib/client-domain";
 import { workspaceAction } from "@/components/client/WorkspaceForm";
 import { getChatSocket } from "@/lib/chat-socket";
@@ -111,49 +112,155 @@ export default function AvailabilityCalendar() {
   const totalDays = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
   const monthLabel = new Date(`${month}-01T12:00:00Z`).toLocaleDateString("fr-TN", { month: "long", year: "numeric", timeZone: "Africa/Tunis" });
 
-  return <>
-    {error && <p className="cx-feedback is-error" role="alert">{error}<button className="cx-text-btn" onClick={() => { setLoading(true); void reload().catch((e) => { setError(e.message); setLoading(false); }); }}>Réessayer</button></p>}
-    {saved && <p className="agenda-success" role="status"><Check size={16}/>{saved}</p>}
-    <section className="pro-calendar-layout agenda-layout" aria-label="Disponibilités et réservations" aria-busy={loading}>
-      <div className="pro-panel pro-calendar-panel"><div className="pro-calendar-toolbar"><div><span className="pro-calendar-eyebrow">VOTRE TEMPS, VOTRE ORGANISATION</span><h2>{monthLabel}</h2></div><div className="pro-calendar-controls"><button type="button" disabled={busy || confirmingId !== null} aria-label="Mois précédent" onClick={() => moveMonth(-1)}><ChevronLeft size={17}/></button><button type="button" disabled={busy || confirmingId !== null} onClick={showToday}>Aujourd’hui</button><button type="button" disabled={busy || confirmingId !== null} aria-label="Mois suivant" onClick={() => moveMonth(1)}><ChevronRight size={17}/></button></div></div>
-        <p className="agenda-hint"><Clock3 size={14}/>Cliquez sur une date pour organiser votre journée · heure de Tunis</p>
-        <div className="pro-calendar-grid" role="grid" aria-label={monthLabel}>
-          {["Lun.", "Mar.", "Mer.", "Jeu.", "Ven.", "Sam.", "Dim."].map((day) => <div className="pro-calendar-weekday" role="columnheader" key={day}>{day}</div>)}
-          {Array.from({ length: Math.ceil((offset + totalDays) / 7) * 7 }, (_, i) => {
-            const number = i - offset + 1;
-            if (number < 1 || number > totalDays) return <span role="gridcell" key={i} aria-hidden="true"/>;
-            const key = `${month}-${String(number).padStart(2, "0")}`;
-            const slots = agenda.slots.filter((s) => tunisDay(s.startsAt) === key);
-            const bookings = agenda.appointments.filter((a) => held(a) && tunisDay(a.startsAt) <= key && tunisDay(new Date(+new Date(a.endsAt) - 1)) >= key);
-            const available = slots.some((s) => availabilityState(s, now) !== "past" && !bookings.some((a) => overlaps(s, a)));
+  const locked = busy || confirmingId !== null;
+  const disabled = loading || Boolean(error) || locked;
+  const days = useMemo(() => {
+    const slotsByDay = new Map<string, Slot[]>();
+    for (const slot of agenda.slots) {
+      const date = tunisDay(slot.startsAt);
+      if (!slotsByDay.has(date)) slotsByDay.set(date, []);
+      slotsByDay.get(date)!.push(slot);
+    }
+    const ranges = agenda.appointments.filter(held).map(a => ({
+      booking: a, first: tunisDay(a.startsAt), last: tunisDay(new Date(+new Date(a.endsAt) - 1))
+    }));
+    return Array.from({ length: totalDays }, (_, i) => {
+      const key = `${month}-${String(i + 1).padStart(2, "0")}`;
+      const bookings = ranges.filter(r => r.first <= key && r.last >= key).map(r => r.booking);
+      const slots = slotsByDay.get(key) ?? [];
+      return { key, bookings, slots, label: labelDay(key) };
+    });
+  }, [agenda, month, totalDays]);
+
+  return <div className={styles.agenda}>
+    <header className={styles.hero}>
+      <span><CalendarDays size={26}/></span>
+      <div><small>Planning professionnel</small><h1>Agenda & disponibilités</h1></div>
+      <div className={styles.zone}><Clock3 size={15}/>Heure de Tunis</div>
+    </header>
+    {error && <p className={styles.error} role="alert">{error} <button onClick={() => { setLoading(true); void reload().catch((e) => { setError(e.message); setLoading(false); }); }}>Réessayer</button></p>}
+    {saved && <p className={styles.success} role="status"><Check size={17}/>{saved}</p>}
+    <section className={styles.layout} aria-label="Disponibilités et réservations" aria-busy={loading}>
+      <div className={styles.panel}>
+        <div className={styles.toolbar}>
+          <h2 aria-live="polite">{monthLabel}</h2>
+          <div className={styles.controls}>
+            <button disabled={locked} aria-label="Mois précédent" onClick={() => moveMonth(-1)}><ChevronLeft size={17}/></button>
+            <button disabled={locked} onClick={showToday}>Aujourd’hui</button>
+            <button disabled={locked} aria-label="Mois suivant" onClick={() => moveMonth(1)}><ChevronRight size={17}/></button>
+          </div>
+        </div>
+        <div className={styles.grid} key={month} role="group" aria-label={monthLabel}>
+          {["Lun.", "Mar.", "Mer.", "Jeu.", "Ven.", "Sam.", "Dim."].map(day => <small key={day}>{day}</small>)}
+          {Array.from({length: offset}, (_, i) => <span key={i}/>)}
+          {days.map(({key, slots, bookings, label}, i) => {
+            const available = slots.some(s => availabilityState(s, now) !== "past" && !bookings.some(a => overlaps(s, a)));
             const full = !available && bookings.some(a => +new Date(a.endsAt) > now) && key >= today;
-            const state = key < today ? "past" : available ? "available" : full ? "full" : "unavailable";
-            return <div role="gridcell" className="pro-calendar-cell" key={key}><button type="button" disabled={loading || Boolean(error) || busy || confirmingId !== null} className={`pro-calendar-day agenda-day is-${state}${key === today ? " is-today" : ""}${selected === key ? " is-selected" : ""}`} aria-pressed={selected === key} aria-label={`${labelDay(key)} : ${available ? "disponible" : full ? "complet" : "sans disponibilité"}`} onClick={() => selectDay(key)}><span>{number}</span><i/>{bookings.length > 0 && <small className="pro-day-booking-count">{bookings.length}</small>}</button></div>;
+            const count = bookings.filter(confirmed).length;
+            const pending = bookings.length - count;
+            const state = key < today ? "past" : available ? "free" : full ? "full" : "empty";
+            return <button key={key} disabled={disabled} data-state={state}
+              aria-current={key === today ? "date" : undefined} aria-pressed={selected === key}
+              aria-label={`${label}, ${available ? "disponible" : full ? "complet" : "sans disponibilité"}, ${count} confirmées, ${pending} en attente`}
+              onClick={() => selectDay(key)}>
+              {i + 1}
+              <span>
+                {!available && !bookings.length && key >= today && <i/>}
+                {available && <i data-tone="free"/>}
+                {count > 0 && <i data-tone="confirmed"/>}
+                {pending > 0 && <i data-tone="pending"/>}
+                {bookings.length > 0 && <b>{bookings.length}</b>}
+              </span>
+            </button>;
           })}
-        </div><div className="agenda-legend"><span><i className="available"/>Disponible</span><span><i className="full"/>Complet / en attente</span><span><i/>Sans disponibilité</span></div>
+        </div>
+        <div className={styles.legend}>
+          <span><i data-tone="free"/>Disponible</span><span><i data-tone="confirmed"/>Confirmée</span>
+          <span><i data-tone="pending"/>En attente</span><span><i/>Sans disponibilité</span>
+          <span><i className={styles.today}/>Aujourd’hui</span>
+        </div>
+        <p className={styles.note}>Sélectionnez une date pour gérer vos horaires. Les réservations sont synchronisées avec la messagerie.</p>
       </div>
-      <aside className="pro-panel pro-calendar-day-panel agenda-day-panel"><div className="pro-calendar-day-date"><span className="pro-calendar-day-icon"><CalendarDays size={20}/></span><div><small>VOTRE JOURNÉE</small><h3>{selected ? labelDay(selected) : "Sélectionnez une date"}</h3></div></div>
-        {loading ? <p className="agenda-hint" role="status"><LoaderCircle className="cx-spin" size={16}/>Chargement de l’agenda…</p> : selected && <>
-          <div className="agenda-day-summary"><div><strong>{free.length}</strong><span>créneau{free.length > 1 ? "x" : ""} libre{free.length > 1 ? "s" : ""}</span></div><div><strong>{occupied.length}</strong><span>réservation{occupied.length > 1 ? "s" : ""}</span></div></div>
-          {selected >= today && <div className="agenda-editor-actions"><button type="button" className="cx-btn secondary agenda-edit" disabled={Boolean(error) || busy || confirmingId !== null} onClick={() => openEditor(selected, "add")}><Plus size={15}/>Ajouter une plage horaire</button>{daySlots.length > 0 && <button type="button" className="cx-text-btn agenda-edit" disabled={Boolean(error) || busy || confirmingId !== null} onClick={() => openEditor(selected, "replace")}><Pencil size={15}/>Modifier les horaires de la journée</button>}</div>}
-          <div className="agenda-section-title"><h4>Disponibilités</h4><small>Créneaux de 1 h</small></div>
-          {daySlots.length ? <div className="agenda-hours">{daySlots.map((s) => { const booking = occupied.find((a) => overlaps(s, a)); const state = availabilityState(s, now); return <div key={s.id} className={`agenda-hour ${booking ? confirmed(booking) ? "confirmed" : "pending" : state === "past" ? "past" : state === "ongoing" ? "ongoing" : "free"}`}><strong>{tunisTime(s.startsAt)} – {tunisTime(s.endsAt)}</strong><small>{booking ? confirmed(booking) ? "Confirmé" : "En attente" : state === "past" ? "Passé" : state === "ongoing" ? "En cours" : "Libre"}</small></div>; })}</div> : <p className="agenda-empty">Aucun horaire publié pour cette date.</p>}
-          <div className="agenda-section-title"><h4>Réservations</h4><small>{dayAppointments.length}</small></div>
-          {dayAppointments.length ? <div className="agenda-bookings">{dayAppointments.map((a) => <article key={a.id} className={`agenda-booking ${confirmed(a) ? "confirmed" : held(a) ? "pending" : "cancelled"}`} ><div><strong>{tunisTime(a.startsAt)} – {tunisTime(a.endsAt)}</strong><span>{confirmed(a) ? "Confirmée" : a.status === "ACCEPTED" ? "Confirmation client attendue" : statusLabels[a.status] || a.status}</span></div><h5>{a.request.client.name}</h5><p>{a.request.title}</p>{a.status === "ACCEPTED" && a.request.quotes[0]?.status === "PENDING" && <p>Prix envoyé : <strong>{money(a.request.quotes[0].amountMillimes)}</strong></p>}<div className="agenda-booking-actions">{["PROPOSED", "ACCEPTED"].includes(a.status) && !a.request.quotes.some((q) => q.status === "ACCEPTED") && !(a.status === "ACCEPTED" && a.request.quotes.some((q) => q.status === "PENDING")) && +new Date(a.endsAt) > now && <form className="agenda-price-form" onSubmit={(event) => { event.preventDefault(); void confirmAppointment(a, String(new FormData(event.currentTarget).get("amount"))); }}><label>Prix de l’intervention (TND)<input type="number" name="amount" required min="1" max="1000000" step="0.001" defaultValue={a.request.quotes[0] ? a.request.quotes[0].amountMillimes / 1000 : ""} placeholder="Ex. 80" disabled={confirmingId !== null || busy}/></label><button type="submit" className="cx-btn agenda-confirm" disabled={confirmingId !== null || busy}>{confirmingId === a.id ? <LoaderCircle size={15} className="cx-spin"/> : <Check size={15}/>} {confirmingId === a.id ? "Envoi…" : "Confirmer et envoyer le prix"}</button></form>}<Link href={`/professionnel/messagerie?demande=${a.request.conversationId ?? a.requestId}`}>Voir la conversation ↗</Link></div>{confirmationError?.id === a.id && <p className="cx-feedback is-error" role="alert">{confirmationError.message}</p>}</article>)}</div> : <p className="agenda-empty">Aucune réservation ce jour.</p>}
+      <aside className={styles.panel} key={selected}>
+        <small>Votre journée</small>
+        <h2 aria-live="polite">{selected ? labelDay(selected) : "Sélectionnez une date"}</h2>
+        {loading ? <p className={styles.empty} role="status"><LoaderCircle className="cx-spin" size={18}/>Chargement de l’agenda…</p> : !selected ?
+          <p className={styles.empty}><CalendarDays size={20}/>Choisissez un jour dans le calendrier pour consulter vos créneaux et réservations.</p> : <>
+          <div className={styles.stats}>
+            <div data-tone="free"><Clock3 size={19}/><strong>{free.length}</strong><span>Créneau{free.length > 1 ? "x" : ""} libre{free.length > 1 ? "s" : ""}</span></div>
+            <div data-tone="confirmed"><CalendarCheck size={19}/><strong>{occupied.length}</strong><span>Réservation{occupied.length > 1 ? "s" : ""}</span></div>
+          </div>
+          {selected >= today && <button className={styles.primary} disabled={disabled} onClick={() => openEditor(selected)}><Plus size={17}/>Ajouter une plage horaire</button>}
+          <h3>Disponibilités <span>Créneaux de 1 h</span></h3>
+          {daySlots.length ? <>
+            <div className={styles.hours}>{daySlots.map(s => {
+              const booking = occupied.find(a => overlaps(s, a));
+              const state = availabilityState(s, now);
+              const tone = booking ? confirmed(booking) ? "confirmed" : "pending" : state === "upcoming" ? "free" : state;
+              return <div key={s.id} data-tone={tone}>
+                <strong>{tunisTime(s.startsAt)} – {tunisTime(s.endsAt)}</strong>
+                <span><i/>{{confirmed: "Confirmé", pending: "En attente", past: "Passé", ongoing: "En cours", free: "Libre"}[tone]}</span>
+              </div>;
+            })}</div>
+            {selected >= today && <button className={styles.edit} disabled={disabled} onClick={() => openEditor(selected, "replace")}><Pencil size={14}/>Modifier les horaires de la journée</button>}
+          </> : <p className={styles.empty}><Clock3 size={18}/>Aucun horaire publié pour cette date.</p>}
+          <h3>Réservations <span>{dayAppointments.length}</span></h3>
+          {dayAppointments.length ? dayAppointments.map(a => <article key={a.id} className={styles.booking}>
+            <div className={styles.client}>
+              <span aria-hidden="true">{a.request.client.name.trim().split(/\s+/).slice(0,2).map(word => word[0]).join("").toUpperCase()}</span>
+              <div><strong>{a.request.client.name}</strong><p>{a.request.title}</p></div>
+            </div>
+            <div className={styles.timing}>
+              <strong>{tunisTime(a.startsAt)} – {tunisTime(a.endsAt)}</strong>
+              <span data-tone={confirmed(a) ? "confirmed" : held(a) ? "pending" : "past"}>{confirmed(a) ? "Confirmée" : a.status === "ACCEPTED" ? "Confirmation client attendue" : statusLabels[a.status] || a.status}</span>
+            </div>
+            {a.status === "ACCEPTED" && a.request.quotes[0]?.status === "PENDING" && <p>Prix envoyé <strong>{money(a.request.quotes[0].amountMillimes)}</strong></p>}
+            {["PROPOSED", "ACCEPTED"].includes(a.status) && !a.request.quotes.some((q) => q.status === "ACCEPTED") && !(a.status === "ACCEPTED" && a.request.quotes.some((q) => q.status === "PENDING")) && +new Date(a.endsAt) > now &&
+              <form className={styles.price} onSubmit={(event) => { event.preventDefault(); void confirmAppointment(a, String(new FormData(event.currentTarget).get("amount"))); }}>
+                <label>Prix de l’intervention (TND)<input type="number" name="amount" required min="1" max="1000000" step="0.001" defaultValue={a.request.quotes[0] ? a.request.quotes[0].amountMillimes / 1000 : ""} placeholder="Ex. 80" disabled={locked}/></label>
+                <button type="submit" className={styles.primary} disabled={locked}>{confirmingId === a.id ? <LoaderCircle size={15} className="cx-spin"/> : <Check size={15}/>} {confirmingId === a.id ? "Envoi…" : "Confirmer et envoyer le prix"}</button>
+              </form>}
+            <Link href={`/professionnel/messagerie?demande=${a.request.conversationId ?? a.requestId}`}><MessageCircle size={15}/>Voir la conversation</Link>
+            {confirmationError?.id === a.id && <p className={styles.error} role="alert">{confirmationError.message}</p>}
+          </article>) : <p className={styles.empty}><CalendarCheck size={18}/>Aucune réservation ce jour.</p>}
+          <p className={styles.note}>Les demandes en attente bloquent leur créneau. Le client confirme le créneau et le prix directement depuis le message reçu.</p>
         </>}
-        <p className="pro-calendar-note">Les demandes en attente bloquent leur créneau. Le client confirme le créneau et le prix directement depuis le message reçu.</p>
       </aside>
     </section>
-    <dialog ref={dialog} className="agenda-dialog" aria-labelledby={dialogTitle} onCancel={(e) => { if (busy) e.preventDefault(); }}><div className="agenda-dialog-heading"><span className="agenda-dialog-icon"><Clock3 size={23}/></span><button type="button" aria-label="Fermer" disabled={busy || confirmingId !== null} onClick={() => dialog.current?.close()}><X size={20}/></button></div><span className="pro-calendar-eyebrow">VOS DISPONIBILITÉS</span><h2 id={dialogTitle}>{editorMode === "add" ? "Ajouter une plage horaire" : "Modifier les horaires"}</h2><p className="agenda-dialog-date">{selected && labelDay(selected)}</p>
-      <form className="cx-form" onSubmit={async (event) => {
-        event.preventDefault(); if (busy) return; setBusy(true); setSaveError("");
+    <dialog ref={dialog} className={styles.dialog} aria-labelledby={dialogTitle}
+      onCancel={e => { if (busy) e.preventDefault(); }}
+      onClick={e => {
+        if (busy || e.target !== e.currentTarget) return;
+        const box = e.currentTarget.getBoundingClientRect();
+        if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom) e.currentTarget.close();
+      }}>
+      <header><Clock3 size={23}/><h2 id={dialogTitle}>{editorMode === "add" ? "Ajouter une plage horaire" : "Modifier les horaires"}</h2>
+        <button aria-label="Fermer" disabled={locked} onClick={() => dialog.current?.close()}><X size={19}/></button>
+      </header>
+      <form onSubmit={async (event) => {
+        event.preventDefault();
+        if (busy) return;
+        setBusy(true); setSaveError("");
         try {
+          availabilityHours(selected, start, end, now);
           await workspaceAction(editorMode === "add" ? "availability.add" : "availability.save", { day: selected, start, end }, true);
           await reload(); setSaved("Disponibilités enregistrées. Vos réservations existantes sont conservées."); dialog.current?.close();
         } catch (e) { setSaveError(e instanceof Error ? e.message : "Enregistrement impossible."); }
         finally { setBusy(false); }
-      }}><div className="agenda-time-fields"><label>Heure de début<input type="time" step="900" required value={start} onChange={(e) => setStart(e.target.value)} disabled={busy || confirmingId !== null}/></label><span>—</span><label>Heure de fin<input type="time" step="900" required value={end} onChange={(e) => setEnd(e.target.value)} disabled={busy || confirmingId !== null}/></label></div><p className="agenda-dialog-info">{editorMode === "add" ? "Cette plage sera ajoutée aux horaires existants de la journée. " : "Cette modification remplacera les disponibilités publiées pour toute la journée. "}Votre plage sera découpée en créneaux réservables d’une heure. Exemple : 09:00–17:00 donne 8 créneaux.</p>{occupied.length > 0 && <p className="agenda-dialog-preserve"><ShieldNotice/>Les réservations déjà enregistrées gardent leurs horaires, même en dehors de la nouvelle plage.</p>}{saveError && <p className="cx-feedback is-error" role="alert">{saveError}</p>}<button type="submit" className="cx-btn" disabled={busy || confirmingId !== null}>{busy ? <LoaderCircle size={17} className="cx-spin"/> : <Check size={17}/>} {busy ? "Enregistrement…" : "Enregistrer la disponibilité"}</button></form>
+      }}>
+        <strong>{selected && labelDay(selected)} · Heure de Tunis</strong>
+        <div className={styles.fields}>
+          <label>Heure de début<input type="time" step="900" required value={start} onChange={e => {setStart(e.target.value); setSaveError("");}} disabled={locked}/></label>
+          <label>Heure de fin<input type="time" step="900" required value={end} onChange={e => {setEnd(e.target.value); setSaveError("");}} disabled={locked}/></label>
+        </div>
+        <p>{editorMode === "add" ? "Cette plage s’ajoute aux horaires existants." : "Cette plage remplace les horaires publiés pour toute la journée."} Elle sera divisée en créneaux d’une heure.</p>
+        {occupied.length > 0 && <p className={styles.success}><ShieldCheck size={18}/>Les réservations conservent leurs horaires, même en dehors de cette plage.</p>}
+        {saveError && <p className={styles.error} role="alert">{saveError}</p>}
+        <div className={styles.actions}>
+          <button type="button" disabled={locked} onClick={() => dialog.current?.close()}>Annuler</button>
+          <button type="submit" className={styles.primary} disabled={locked}>{busy ? <LoaderCircle size={17} className="cx-spin"/> : <Check size={17}/>} {busy ? "Enregistrement…" : "Enregistrer"}</button>
+        </div>
+      </form>
     </dialog>
-  </>;
+  </div>;
 }
-function ShieldNotice() { return <Check size={16} aria-hidden="true"/>; }

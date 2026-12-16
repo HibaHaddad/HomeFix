@@ -22,21 +22,30 @@ function PasswordField({ name, label }: { name: string; label: string }) {
   </div>;
 }
 
-export default function ClientAccountSecurity({ onClose }: { onClose: (changed: boolean) => void }) {
+export default function ClientAccountSecurity({ onClose, professional = false }: {
+  onClose: (changed: boolean) => void;
+  professional?: boolean;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const closing = useRef(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => { dialog.current?.showModal(); }, []);
 
-  function close(changed: boolean) {
+  async function close(changed: boolean) {
+    if (closing.current) return;
+    closing.current = true;
+    if (professional && dialog.current && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      await dialog.current.animate([{ opacity: 1 }, { opacity: 0, transform: "translateY(6px)" }], 140).finished.catch(() => {});
+    }
     dialog.current?.close();
     onClose(changed);
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || closing.current) return;
     const form = event.currentTarget;
     const values = Object.fromEntries(new FormData(form).entries());
     if (values.password !== values.confirmPassword) {
@@ -50,11 +59,14 @@ export default function ClientAccountSecurity({ onClose }: { onClose: (changed: 
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(values),
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Modification impossible.");
+      if (!response.ok || !result.ok) {
+        setError(result.error || "Modification impossible.");
+        return;
+      }
       form.reset();
-      close(true);
-    } catch (error) {
-      setError(error instanceof Error ? error.message : "Modification impossible.");
+      await close(true);
+    } catch {
+      setError("Modification impossible. Vérifiez votre connexion et réessayez.");
     } finally {
       setBusy(false);
     }
@@ -78,7 +90,10 @@ export default function ClientAccountSecurity({ onClose }: { onClose: (changed: 
       <p id="password-rules">Au moins 12 caractères, dans la limite de 72 octets.</p>
       <PasswordField name="confirmPassword" label="Confirmer le nouveau mot de passe"/>
       {error && <p role="alert">{error}</p>}
-      <button type="submit" className="cx-btn" disabled={busy}>{busy ? "Mise à jour…" : "Mettre à jour le mot de passe"}</button>
+      {professional ? <footer>
+        <button type="button" disabled={busy} onClick={() => close(false)}>Annuler</button>
+        <button type="submit" className="cx-btn" disabled={busy}>{busy ? "Enregistrement…" : "Enregistrer le mot de passe"}</button>
+      </footer> : <button type="submit" className="cx-btn" disabled={busy}>{busy ? "Mise à jour…" : "Mettre à jour le mot de passe"}</button>}
     </form>
   </dialog>;
 }

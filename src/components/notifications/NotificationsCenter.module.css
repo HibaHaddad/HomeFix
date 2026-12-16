@@ -95,7 +95,7 @@
 .row .icon:global(.tone-rose) { color: #a04343; }
 .row .icon:global(.tone-sage) { color: var(--green); background: var(--sage); border-color: #d4e8dd; }
 .row .icon[data-notification-type="MESSAGE"] { color: #5b5299; background: #efecfc; border-color: #e3def8; }
-.row a { font-size: 13px; color: var(--muted); text-decoration: none; }
+.row a, .row .message { font-size: 13px; color: var(--muted); text-decoration: none; }
 .row a::after { content: ""; position: absolute; inset: 0; }
 .row strong { display: block; color: var(--navy); font-size: 14px; font-weight: 550; margin-bottom: 2px; }
 .row > svg { justify-self: center; color: var(--hf-brand-muted); }
@@ -104,7 +104,7 @@
 .meta span { justify-content: flex-end; gap: 6px; font-size: 11px; margin-top: 3px; }
 .row[data-unread=true] { background: #fff5ec; }
 .row[data-unread=true] strong { font-weight: 750; }
-.row[data-unread=true] a { font-weight: 550; color: var(--hf-brand-secondary); }
+.row[data-unread=true] a, .row[data-unread=true] .message { font-weight: 550; color: var(--hf-brand-secondary); }
 .row[data-unread=true] .meta span { color: var(--accent); font-weight: 650; }
 .row[data-unread=true] .meta span::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--hf-brand-copper); }
 .pages { justify-content: center; gap: 6px; margin-top: 20px; }

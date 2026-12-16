@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowUpRight, Bell, Check, CheckCheck, ChevronLeft, ChevronRight, LoaderCircle } from "lucide-react";
+import { ArrowUpRight, Bell, Check, CheckCheck, ShieldAlert, ChevronLeft, ChevronRight, LoaderCircle } from "lucide-react";
 import styles from "./NotificationsCenter.module.css";
 import type { NotificationsPageData } from "@/lib/notification-types";
 import { dateLabel } from "@/lib/client-domain";
@@ -15,6 +15,13 @@ type NotificationsRequest = { filter: "all" | "unread"; page: number };
 const timeZone = "Africa/Tunis";
 const dayFormat = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone });
 const hourFormat = new Intl.DateTimeFormat("fr-TN", { timeStyle: "short", timeZone });
+
+const professionalHour = new Intl.DateTimeFormat("fr-FR", { timeStyle: "short", hourCycle: "h23", timeZone });
+
+function paymentTitle(item: NotificationsPageData["notifications"][number]) {
+  if (item.type !== "PAYMENT_RECEIVED" && item.href?.split("?")[0] !== "/professionnel/revenus") return item.title;
+  return item.title.replace(/\b(?:en mode )?Stripe Test\b/gi, "en mode test").replace(/\bStripe\s*/gi, "").trim();
+}
 
 function groupedDays(items: NotificationsPageData["notifications"]) {
   const today = new Date();
@@ -40,10 +47,11 @@ function pageNumbers(page: number, count: number) {
 
 type CenterProps = {
   reminders?: Reminder[];
-  info?: { title: string; description: string; eyebrow: string };
+  professional?: boolean;
+  info: { title: string; description: string; eyebrow: string };
 };
 
-export default function NotificationsCenter({ reminders = [], info }: CenterProps) {
+export default function NotificationsCenter({ reminders = [], info, professional = false }: CenterProps) {
   const { unread, revision, updateCount, markRead } = useNotifications();
   const [listing, setListing] = useState<NotificationsPageData | null>(null);
   const [request, setRequest] = useState<NotificationsRequest>({ filter: "all", page: 1 });
@@ -89,16 +97,7 @@ export default function NotificationsCenter({ reminders = [], info }: CenterProp
   }
   const maintenance = reminders.length > 0 && <div className="nx-reminders"><h3>Rappels d’entretien</h3>{reminders.map((reminder) => <Link className="nx-reminder" href="/dashboard/logement" key={reminder.id}><NotificationIcon type="REMINDER"/><div><strong>{reminder.title}</strong><p>{reminder.equipmentName} · {dateLabel(reminder.dueAt)}</p></div><ArrowUpRight size={15}/></Link>)}</div>;
 
-  if (info) return <section className={styles.center} aria-label={info.title}>
-    <header className={styles.hero}>
-      <div>
-        <span>{info.eyebrow}</span>
-        <h1>{info.title}</h1>
-        <p>{info.description}</p>
-      </div>
-      <div className={styles.bell} aria-hidden="true"><Bell size={32} strokeWidth={1.6}/></div>
-    </header>
-    <div className={styles.toolbar}>
+  const toolbar = <div className={styles.toolbar}>
       <div className={styles.filters} role="group" aria-label="Filtrer les notifications">
         <button type="button" aria-pressed={filter === "all"} onClick={() => changeFilter("all")}>Toutes</button>
         <button type="button" aria-pressed={filter === "unread"} onClick={() => changeFilter("unread")}>
@@ -108,35 +107,54 @@ export default function NotificationsCenter({ reminders = [], info }: CenterProp
       <button type="button" className={styles.markAll} disabled={!unread || busy !== null} onClick={() => void read()}>
         <CheckCheck size={17}/>{busy === "all" ? "Enregistrement…" : "Tout marquer comme lu"}
       </button>
-    </div>
+    </div>;
+
+  const recordsByDate = professional ? [...items].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)) : items;
+  const clock = professional ? professionalHour : hourFormat;
+  return <section className={styles.center} aria-label={info.title}>
+    <header className={styles.hero}>
+      <div>
+        <span>{info.eyebrow}</span>
+        <h1>{info.title}</h1>
+        <p>{info.description}</p>
+      </div>
+      <div className={styles.bell} aria-hidden="true"><Bell size={32} strokeWidth={1.6}/></div>
+    </header>
+    {toolbar}
     {error && <p className="nx-error" role="alert">{error}</p>}
     {loading && !items.length && <div className="nx-loading" role="status" aria-label="Chargement des notifications"><span/><span/><span/></div>}
     {!loading && !error && !items.length && <div className="nx-empty" role="status">
       <span>{filter === "unread" ? <CheckCheck size={28}/> : <Bell size={26}/>}</span>
-      <h2>{filter === "unread" ? "Vous avez tout lu" : "Aucune notification pour le moment"}</h2>
+      <h2>{professional
+        ? (filter === "unread" ? "Vous êtes à jour ! Aucune notification non lue." : "Vous n'avez aucune notification.")
+        : (filter === "unread" ? "Vous avez tout lu" : "Aucune notification pour le moment")}</h2>
       {filter === "unread" ? <button type="button" onClick={() => changeFilter("all")}>Voir toutes les notifications</button>
         : <p>Vos prochains messages et les mises à jour de vos interventions apparaîtront ici.</p>}
     </div>}
     <div aria-busy={loading}>
-      {groupedDays(items).map(({ day, label, records }) => <section key={day} className={styles.day}>
+      {groupedDays(recordsByDate).map(({ day, label, records }) => <section key={day} className={styles.day}>
         <h2>{label}</h2>
         <div className={styles.list}>
-          {records.map((item) => <article key={item.id} className={styles.row} data-unread={!item.readAt}>
-            <NotificationIcon type={item.type} className={styles.icon}/>
-            <Link href={item.href} onClick={() => { if (!item.readAt) void markRead(item.id).catch(() => {}); }}>
-              <strong>{notificationPresentation(item.type).label}</strong>
-              {item.title}
-            </Link>
-            <div className={styles.meta}>
-              <time dateTime={item.createdAt}>{hourFormat.format(new Date(item.createdAt))}</time>
-              <span>{item.readAt ? "Lue" : "Non lue"}</span>
-            </div>
-            {item.readAt ? <ChevronRight size={17} aria-hidden="true"/> :
-              <button type="button" disabled={busy !== null} onClick={() => void read(item.id)}
-                title="Marquer comme lue" aria-label={`Marquer comme lue : ${item.title}`}>
-                {busy === item.id ? <LoaderCircle size={16} className="cx-spin"/> : <Check size={17}/>}
-              </button>}
-          </article>)}
+          {records.map((item) => {
+            const title = professional ? paymentTitle(item) : item.title;
+            const sanction = professional && item.type === "SANCTION";
+            const message = <><strong>{sanction ? "Sanction" : notificationPresentation(item.type).label}</strong>{title}</>;
+            return <article key={item.id} className={styles.row} data-unread={!item.readAt}>
+              {sanction ? <span className={`nx-icon tone-rose ${styles.icon}`} aria-hidden="true"><ShieldAlert size={22} strokeWidth={1.6}/></span>
+                : <NotificationIcon type={item.type} className={styles.icon}/>}
+              {item.href ? <Link href={item.href} onClick={() => { if (!item.readAt) void markRead(item.id).catch(() => {}); }}>{message}</Link>
+                : <span className={styles.message}>{message}</span>}
+              <div className={styles.meta}>
+                <time dateTime={item.createdAt}>{clock.format(new Date(item.createdAt))}</time>
+                <span>{item.readAt ? "Lue" : "Non lue"}</span>
+              </div>
+              {item.readAt ? (item.href ? <ChevronRight size={17} aria-hidden="true"/> : <span/>) :
+                <button type="button" disabled={busy !== null} onClick={() => void read(item.id)}
+                  title="Marquer comme lue" aria-label={`Marquer comme lue : ${title}`}>
+                  {busy === item.id ? <LoaderCircle size={16} className="cx-spin"/> : <Check size={17}/>}
+                </button>}
+            </article>;
+          })}
         </div>
       </section>)}
     </div>
@@ -146,21 +164,6 @@ export default function NotificationsCenter({ reminders = [], info }: CenterProp
         aria-label={`Page ${page} sur ${listing.pageCount}`} aria-current={listing.page === page ? "page" : undefined}
         disabled={loading} onClick={() => { if (page !== listing.page) changePage(page); }}>{page}</button>)}
       <button type="button" aria-label="Page suivante" disabled={loading || listing.page === listing.pageCount} onClick={() => changePage(listing.page + 1)}><ChevronRight size={17}/></button>
-    </nav>}
-    {maintenance}
-  </section>;
-
-  return <section className="nx-center" aria-label="Centre de notifications"><header className="nx-center-heading"><div><span className="nx-eyebrow">VOTRE FIL D’ACTUALITÉ</span><h2>Gardons le fil.<span>{unread > 0 ? `${unread} non lue${unread > 1 ? "s" : ""}` : "Tout est à jour"}</span></h2></div><button type="button" className="nx-mark-all" disabled={!unread || busy !== null} onClick={() => void read()}><CheckCheck size={16}/>{busy === "all" ? "Enregistrement…" : "Tout marquer comme lu"}</button></header>
-    <div className="nx-tabs" role="group" aria-label="Filtrer les notifications"><button aria-pressed={filter === "all"} className={filter === "all" ? "is-active" : ""} onClick={() => changeFilter("all")}>Toutes</button><button aria-pressed={filter === "unread"} className={filter === "unread" ? "is-active" : ""} onClick={() => changeFilter("unread")}>Non lues{unread > 0 && <span>{unread}</span>}</button><span className="nx-color-legend"><i/>Non lue<b/>Lue</span></div>
-    {error && <p className="nx-error" role="alert">{error}</p>}
-    {loading && !items.length ? <div className="nx-loading" role="status" aria-label="Chargement des notifications"><span/><span/><span/></div> : !items.length ? <div className="nx-empty"><span><Bell size={28} strokeWidth={1.5}/></span><h3>{filter === "unread" ? "Vous avez tout lu." : "Votre fil est à jour."}</h3><p>Les nouvelles de vos conversations et interventions apparaîtront ici.</p></div> : <div className="nx-list" aria-busy={loading}>{items.map((notification) => <article className={`nx-card ${notification.readAt ? "is-read" : "is-unread"}`} key={notification.id}>
-      <NotificationIcon type={notification.type}/><div className="nx-card-body"><div className="nx-card-meta"><span className="nx-kind">{notificationPresentation(notification.type).label}</span><span className="nx-read-status">{notification.readAt ? <><Check size={11}/>Lue</> : <><i/>Non lue</>}</span></div><Link className="nx-card-link" href={notification.href} onClick={() => { if (!notification.readAt) void markRead(notification.id).catch(() => {}); }}>{notification.title}<ArrowUpRight size={13}/></Link><time dateTime={notification.createdAt}>{dateLabel(notification.createdAt)}</time></div>
-      {!notification.readAt && <button className="nx-mark-one" disabled={busy !== null} onClick={() => void read(notification.id)} title="Marquer comme lue" aria-label={`Marquer comme lue : ${notification.title}`}>{busy === notification.id ? <LoaderCircle size={16} className="cx-spin"/> : <Check size={17}/>}</button>}
-    </article>)}</div>}
-    {listing && listing.pageCount > 1 && <nav className="nx-pagination" aria-label="Pagination des notifications">
-      <button type="button" disabled={loading || listing.page === 1} onClick={() => changePage(listing.page - 1)}><ChevronLeft size={16}/>Précédent</button>
-      <span aria-live="polite">Page {listing.page} sur {listing.pageCount}</span>
-      <button type="button" disabled={loading || listing.page === listing.pageCount} onClick={() => changePage(listing.page + 1)}>Suivant<ChevronRight size={16}/></button>
     </nav>}
     {maintenance}
   </section>;

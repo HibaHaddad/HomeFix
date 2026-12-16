@@ -186,3 +186,695 @@
 @media (prefers-reduced-motion: reduce) {
   .admin-users-skeleton { animation: none; }
 }
+
+/* =========================================================
+   HOMEFIX — PREMIUM USERS DASHBOARD
+   ========================================================= */
+
+.admin-app .admin-users-page {
+  --u-navy: #102438;
+  --u-copper: #e5ad80;
+  --u-line: #e4e9ee;
+  --u-muted: #64748b;
+  min-width: 0;
+}
+
+/* =========================================================
+   1. EN-TÊTE PREMIUM
+   ========================================================= */
+
+.admin-app .admin-users-page .admin-users-heading {
+  display: flex;
+  align-items: center;
+  min-height: 150px;
+  padding: 28px 32px;
+  margin-bottom: 20px;
+  border: 1px solid #263e53;
+  border-radius: 22px;
+  background:
+    radial-gradient(
+      ellipse at 90% 10%,
+      #456079 0%,
+      transparent 55%
+    ),
+    linear-gradient(120deg, #0b1928, #203b51);
+  box-shadow: 0 12px 28px #10243820;
+}
+
+.admin-app .admin-users-page .admin-users-heading::after {
+  width: 260px;
+  height: 260px;
+  right: -30px;
+  top: -100px;
+  border: 1px solid #ffffff26;
+  box-shadow:
+    0 0 0 32px #ffffff09,
+    0 0 0 64px #ffffff06;
+}
+
+.admin-app .admin-users-page .admin-users-heading h1 {
+  color: #ffffff;
+  font-size: clamp(25px, 3vw, 36px);
+  font-weight: 750;
+  margin: 10px 0 7px;
+}
+
+.admin-app .admin-users-page .admin-users-heading p {
+  color: #d0dce8;
+  font-size: 13px;
+  margin: 0;
+}
+
+.admin-app .admin-users-page .admin-eyebrow {
+  color: #f4c59f;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+}
+
+.admin-app .admin-users-page .admin-eyebrow > span {
+  background: var(--u-copper);
+}
+
+/* =========================================================
+   2. CARTES STATISTIQUES
+   ========================================================= */
+
+.admin-app .admin-users-page .admin-users-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
+.admin-app .admin-users-page .admin-users-stat {
+  --stat-color: #285a8a;
+  --stat-bg: #eaf2fc;
+
+  position: relative;
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  gap: 7px 14px;
+  min-height: 100px;
+  padding: 18px;
+  border: 1px solid var(--u-line);
+  border-radius: 17px;
+  background: linear-gradient(145deg, #ffffff, #f8fafc);
+  box-shadow: 0 5px 18px #10243809;
+  isolation: isolate;
+  overflow: hidden;
+  animation: hf-users-enter 0.4s ease both;
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease,
+    border-color 0.25s ease;
+}
+
+.admin-app .admin-users-page .admin-users-stat:nth-child(2) {
+  --stat-color: #7650a5;
+  --stat-bg: #f1ebfa;
+  animation-delay: 45ms;
+}
+
+.admin-app .admin-users-page .admin-users-stat:nth-child(3) {
+  --stat-color: #167579;
+  --stat-bg: #e3f4f3;
+  animation-delay: 90ms;
+}
+
+.admin-app .admin-users-page .admin-users-stat:nth-child(4) {
+  --stat-color: #b84b60;
+  --stat-bg: #fcebef;
+  animation-delay: 135ms;
+}
+
+.admin-app .admin-users-page .admin-users-stat::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 100px;
+  height: 100px;
+  right: -48px;
+  bottom: -55px;
+  border: 18px solid var(--stat-bg);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.admin-app .admin-users-page .admin-users-stat:hover {
+  transform: translateY(-4px);
+  border-color: var(--stat-color);
+  box-shadow: 0 12px 26px #10243815;
+}
+
+.admin-app .admin-users-page .admin-users-stat-icon {
+  grid-row: 1 / 3;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 15px;
+  background: var(--stat-bg);
+  color: var(--stat-color);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 5px 10px #1024380d;
+}
+
+.admin-app .admin-users-page .admin-users-stat-icon svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: 1.8;
+  transition: transform 0.25s ease;
+}
+
+.admin-app .admin-users-page .admin-users-stat:hover
+.admin-users-stat-icon svg {
+  transform: scale(1.12) rotate(-5deg);
+}
+
+.admin-app .admin-users-page
+.admin-users-stat > span:nth-child(2) {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--u-muted);
+  white-space: normal;
+  line-height: 1.3;
+  align-self: end;
+}
+
+.admin-app .admin-users-page .admin-users-stat > strong {
+  font-size: 30px;
+  font-weight: 750;
+  color: var(--u-navy);
+  align-self: start;
+  letter-spacing: -1px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* =========================================================
+   3. CONTENEUR PRINCIPAL
+   ========================================================= */
+
+.admin-app .admin-users-page .admin-users-card {
+  min-width: 0;
+  border: 1px solid var(--u-line);
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 8px 30px #10243809;
+  overflow: hidden;
+}
+
+/* =========================================================
+   4. RECHERCHE ET FILTRES
+   ========================================================= */
+
+.admin-app .admin-users-page .admin-users-filters {
+  display: grid;
+  grid-template-columns:
+    minmax(200px, 2fr)
+    repeat(3, minmax(115px, 1fr));
+  align-items: end;
+  gap: 12px;
+  padding: 18px;
+  border-radius: 0;
+  background: #ffffff;
+  border-bottom: 1px solid var(--u-line);
+}
+
+.admin-app .admin-users-page .admin-users-filters > label {
+  min-width: 0;
+  color: #526175;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.admin-app .admin-users-page .admin-users-filters select,
+.admin-app .admin-users-page .admin-users-search {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 43px;
+  border: 1px solid #dce3eb;
+  border-radius: 11px;
+  background: #f8fafc;
+  color: var(--u-navy);
+  font-size: 12px;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s,
+    background 0.2s;
+}
+
+.admin-app .admin-users-page .admin-users-filters select {
+  cursor: pointer;
+}
+
+.admin-app .admin-users-page .admin-users-search {
+  padding-inline: 13px;
+  gap: 10px;
+}
+
+.admin-app .admin-users-page .admin-users-search svg {
+  flex-shrink: 0;
+  color: #64748b;
+}
+
+.admin-app .admin-users-page .admin-users-search input {
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.admin-app .admin-users-page
+.admin-users-search input::placeholder {
+  color: #7b8798;
+}
+
+.admin-app .admin-users-page .admin-users-search:focus-within,
+.admin-app .admin-users-page .admin-users-filters select:focus {
+  background: #ffffff;
+  border-color: #a77550;
+  box-shadow: 0 0 0 3px #e5ad802e;
+  outline: none;
+}
+
+/* =========================================================
+   5. TABLEAU DES UTILISATEURS
+   ========================================================= */
+
+.admin-app .admin-users-page .admin-users-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+
+.admin-app .admin-users-page .admin-users-table {
+  width: 100%;
+  min-width: 850px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.admin-app .admin-users-page .admin-users-table th {
+  padding: 13px 14px;
+  background: #f1f5f9;
+  color: #526175;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.035em;
+}
+
+.admin-app .admin-users-page .admin-users-table td {
+  height: 62px;
+  padding: 10px 14px;
+  border-top: 1px solid #edf0f4;
+  background: #ffffff;
+  font-size: 12px;
+  line-height: 1.45;
+  transition: background 0.18s ease;
+}
+
+.admin-app .admin-users-page
+.admin-users-table tbody tr:hover td {
+  background: #f5f8fc;
+}
+
+.admin-app .admin-users-page
+.admin-users-table tbody tr:hover td:first-child {
+  box-shadow: inset 3px 0 #d99d70;
+}
+
+.admin-app .admin-users-page
+.admin-users-table td strong {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--u-navy);
+}
+
+.admin-app .admin-users-page
+.admin-users-table td small {
+  font-size: 11px;
+  color: var(--u-muted);
+}
+
+/* =========================================================
+   6. AVATARS ET IDENTITÉ
+   ========================================================= */
+
+.admin-app .admin-users-page .admin-user-identity {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 145px;
+}
+
+.admin-app .admin-users-page .admin-user-avatar {
+  width: 39px;
+  height: 39px;
+  flex-shrink: 0;
+  border: 1px solid #dce5ef;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #edf3fa, #dfe8f3);
+  color: #274866;
+  font-size: 12px;
+  font-weight: 750;
+  box-shadow: 0 2px 5px #1024380b;
+  transition: transform 0.2s ease;
+}
+
+.admin-app .admin-users-page .admin-user-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.admin-app .admin-users-page
+.admin-users-table tr:hover .admin-user-avatar {
+  transform: scale(1.05);
+}
+
+.admin-app .admin-users-page .admin-user-email {
+  font-weight: 600;
+}
+
+.admin-app .admin-users-page .admin-user-phone {
+  margin-top: 3px;
+}
+
+/* =========================================================
+   7. BADGES DES RÔLES
+   ========================================================= */
+
+.admin-app .admin-users-page .admin-role-badge,
+.admin-app .admin-users-page .admin-account-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 8px;
+  padding: 5px 9px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.admin-app .admin-users-page .role-client {
+  background: #eaf1ff;
+  color: #2856a0;
+  border: 1px solid #dbe7ff;
+}
+
+.admin-app .admin-users-page .role-professional {
+  background: #e5f3f4;
+  color: #17636b;
+  border: 1px solid #d5eaec;
+}
+
+.admin-app .admin-users-page .role-admin {
+  background: #f8eddf;
+  color: #875421;
+  border: 1px solid #f0dfca;
+}
+
+.admin-app .admin-users-page .admin-user-verification {
+  display: block;
+  margin-top: 5px;
+  font-size: 10px;
+  color: #64748b;
+}
+
+/* =========================================================
+   8. STATUTS DES COMPTES
+   ========================================================= */
+
+.admin-app .admin-users-page .admin-account-badge {
+  gap: 6px;
+}
+
+.admin-app .admin-users-page .admin-account-badge i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.admin-app .admin-users-page .admin-account-badge.is-active {
+  background: #e5f6ed;
+  color: #176c48;
+  border: 1px solid #d4eddf;
+}
+
+.admin-app .admin-users-page
+.admin-account-badge.is-active i {
+  box-shadow: 0 0 0 3px #176c4812;
+}
+
+.admin-app .admin-users-page
+.admin-account-badge.is-suspended {
+  background: #fcebef;
+  color: #a6374d;
+  border: 1px solid #f5d9e1;
+}
+
+.admin-app .admin-users-page .admin-user-date {
+  color: #64748b !important;
+  font-size: 11px;
+}
+
+/* =========================================================
+   9. BOUTON VOIR LE PROFIL
+   ========================================================= */
+
+.admin-app .admin-users-page .admin-user-detail-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 10px;
+  border: 1px solid #dce5ee;
+  border-radius: 9px;
+  background: #f5f8fc;
+  color: #23435f;
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: none;
+  transition:
+    background 0.2s,
+    color 0.2s,
+    transform 0.2s,
+    box-shadow 0.2s;
+}
+
+.admin-app .admin-users-page .admin-user-detail-link:hover {
+  background: #17334b;
+  color: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: 0 5px 12px #10243820;
+  text-decoration: none;
+}
+
+.admin-app .admin-users-page .admin-user-detail-link svg {
+  transition: transform 0.2s ease;
+}
+
+.admin-app .admin-users-page
+.admin-user-detail-link:hover svg {
+  transform: translateX(2px);
+}
+
+/* =========================================================
+   10. PAGINATION
+   ========================================================= */
+
+.admin-app .admin-users-page .admin-users-pagination {
+  min-height: 64px;
+  padding: 12px 18px;
+  background: #fafbfd;
+  border-top: 1px solid var(--u-line);
+  font-size: 11px;
+  color: var(--u-muted);
+}
+
+.admin-app .admin-users-page .admin-users-pagination a {
+  padding: 8px 10px;
+  border: 1px solid #dce5ee;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #23435f;
+  font-size: 11px;
+  font-weight: 650;
+  transition: background 0.2s ease;
+}
+
+.admin-app .admin-users-page
+.admin-users-pagination a:hover:not(.is-disabled) {
+  background: #eaf0f7;
+}
+
+.admin-app .admin-users-page
+.admin-users-pagination a.is-disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.admin-app .admin-users-page
+.admin-users-pagination > div > span {
+  padding: 7px 10px;
+  font-weight: 600;
+  color: #526175;
+}
+
+/* =========================================================
+   11. ÉTAT VIDE
+   ========================================================= */
+
+.admin-app .admin-users-page .admin-users-empty {
+  min-height: 300px;
+}
+
+.admin-app .admin-users-page .admin-users-empty > span {
+  width: 60px;
+  height: 60px;
+  border-radius: 18px;
+  background: #edf3fa;
+  color: #274866;
+  box-shadow: 0 5px 15px #1024380a;
+}
+
+.admin-app .admin-users-page .admin-users-empty h2 {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.admin-app .admin-users-page .admin-users-empty p {
+  font-size: 12px;
+}
+
+/* =========================================================
+   12. ACCESSIBILITÉ ET ANIMATIONS
+   ========================================================= */
+
+.admin-app .admin-users-page :is(a, select):focus-visible {
+  outline: 2px solid #a77550;
+  outline-offset: 3px;
+}
+
+@keyframes hf-users-enter {
+  from {
+    opacity: 0;
+    translate: 0 7px;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+/* =========================================================
+   13. RESPONSIVE — TABLETTE
+   ========================================================= */
+
+@media (max-width: 1150px) {
+  .admin-app .admin-users-page .admin-users-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-app .admin-users-page .admin-users-filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .admin-app .admin-users-page .admin-users-search {
+    grid-column: 1 / -1;
+  }
+}
+
+/* =========================================================
+   14. RESPONSIVE — MOBILE
+   ========================================================= */
+
+@media (max-width: 760px) {
+  .admin-app .admin-users-page .admin-users-heading {
+    padding: 22px;
+    min-height: 130px;
+  }
+
+  .admin-app .admin-users-page .admin-users-heading h1 {
+    font-size: 26px;
+  }
+
+  .admin-app .admin-users-page .admin-users-stats {
+    gap: 10px;
+  }
+
+  .admin-app .admin-users-page .admin-users-stat {
+    grid-template-columns: 36px minmax(0, 1fr);
+    padding: 12px;
+    gap: 5px 9px;
+    min-height: 85px;
+  }
+
+  .admin-app .admin-users-page .admin-users-stat-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+  }
+
+  .admin-app .admin-users-page .admin-users-stat > strong {
+    font-size: 25px;
+  }
+
+  .admin-app .admin-users-page .admin-users-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 14px;
+  }
+
+  .admin-app .admin-users-page
+  .admin-users-filters > label:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .admin-app .admin-users-page .admin-users-pagination {
+    padding: 12px;
+  }
+
+  .admin-app .admin-users-page
+  .admin-users-pagination > div {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+}
+
+@media (max-width: 380px) {
+  .admin-app .admin-users-page .admin-users-stat {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-app .admin-users-page .admin-users-stat-icon {
+    grid-row: auto;
+  }
+
+  .admin-app .admin-users-page .admin-users-filters {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* =========================================================
+   15. RÉDUCTION DES ANIMATIONS
+   ========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-app .admin-users-page *,
+  .admin-app .admin-users-page *::before,
+  .admin-app .admin-users-page *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .admin-app .admin-users-page .admin-users-stat:hover,
+  .admin-app .admin-users-page .admin-user-detail-link:hover,
+  .admin-app .admin-users-page .admin-user-detail-link:hover svg,
+  .admin-app .admin-users-page .admin-users-stat:hover svg,
+  .admin-app .admin-users-page
+  .admin-users-table tr:hover .admin-user-avatar {
+    transform: none;
+  }
+}

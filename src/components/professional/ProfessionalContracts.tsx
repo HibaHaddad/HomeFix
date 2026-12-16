@@ -9,12 +9,21 @@ import { commissionLabel } from "@/lib/payment-allocation";
 import { sanctionLabels, sanctionPenalty, validateSanctionRules } from "@/lib/sanctions";
 import { contractChangeNotice, contractDate, contractTerms } from "@/lib/professional-contracts";
 import HomeFixBrand from "../HomeFixBrand";
+import ContractHistory from "./ContractHistory";
 import ContractSignatureForm from "./ContractSignatureForm";
 import styles from "./ProfessionalContracts.module.css";
 
 const penaltyIcons = { LATE: Clock3, NO_SHOW: UserRoundX, UNPERFORMED: ClipboardX };
 
 type ContractView = { professionalId: number } & ({ standalone: true } | { standalone?: false; professionalName: string });
+
+const tunisDate = new Intl.DateTimeFormat("fr-FR", {
+  dateStyle: "long", timeStyle: "short", hourCycle: "h23", timeZone: "Africa/Tunis",
+});
+
+function DashboardTime({ date }: { date: Date }) {
+  return <time dateTime={date.toISOString()}>{tunisDate.format(date)}</time>;
+}
 
 function ContractTime({ date }: { date: Date }) {
   return <time dateTime={date.toISOString()}>{contractDate(date)}</time>;
@@ -111,6 +120,7 @@ export default async function ProfessionalContracts(props: ContractView) {
     const walletVersion = activeSignature?.version ?? candidate;
     const trackedVersion = candidate ?? (current?.signed && latest && latest.effectiveAt > now ? latest : walletVersion);
     const trackedSignature = signatures.find(signature => signature.versionId === trackedVersion?.id);
+    const published = trackedVersion && trackedVersion.publishedAt <= now;
     const effective = trackedVersion && trackedVersion.effectiveAt <= now;
 
     return (
@@ -134,9 +144,9 @@ export default async function ProfessionalContracts(props: ContractView) {
               <p>{props.professionalName}</p>
             </div>
             <dl className={styles.walletFacts}>
-              <div><dt>Version</dt><dd>{walletVersion.id}</dd></div>
-              <div><dt>Signature</dt><dd>{activeSignature ? <ContractTime date={activeSignature.signedAt}/> : "À signer"}</dd></div>
-              <div><dt>Entrée en vigueur</dt><dd><ContractTime date={walletVersion.effectiveAt}/></dd></div>
+              <div><dt>Version</dt><dd>V{walletVersion.id}</dd></div>
+              <div><dt>Signature</dt><dd>{activeSignature ? <DashboardTime date={activeSignature.signedAt}/> : "À signer"}</dd></div>
+              <div><dt>Entrée en vigueur</dt><dd><DashboardTime date={walletVersion.effectiveAt}/></dd></div>
             </dl>
             {activeSignature ? <a className={`${styles.primary} ${styles.walletAction}`} href={`/api/professionnel/contrats/${activeSignature.id}/pdf`}>
               <Download size={17} aria-hidden="true"/>Télécharger mon contrat
@@ -151,19 +161,19 @@ export default async function ProfessionalContracts(props: ContractView) {
               <div><h2 id="contract-progress-title">Suivi contractuel</h2><p>Version {trackedVersion.id} · Heure de Tunis</p></div>
             </div>
             <ol className={styles.timeline}>
-              <li data-state="done">
-                <span className={styles.stepIcon}><Check size={15} aria-hidden="true"/></span>
-                <div><strong>Publication du contrat</strong><p><ContractTime date={trackedVersion.publishedAt}/></p></div>
-                <span className={styles.stepStatus}>Terminée</span>
+              <li data-state={published ? "done" : "pending"}>
+                <span className={styles.stepIcon}>{published ? <FileCheck2 size={16} aria-hidden="true"/> : <Clock3 size={16} aria-hidden="true"/>}</span>
+                <div><strong>Publication du contrat</strong><p><DashboardTime date={trackedVersion.publishedAt}/></p></div>
+                <span className={styles.stepStatus}>{published ? "Publiée" : "Prévue"}</span>
               </li>
               <li data-state={trackedSignature ? "done" : "current"}>
                 <span className={styles.stepIcon}>{trackedSignature ? <Check size={15} aria-hidden="true"/> : <PenLine size={15} aria-hidden="true"/>}</span>
-                <div><strong>Signature du professionnel</strong><p>{trackedSignature ? <ContractTime date={trackedSignature.signedAt}/> : "Votre signature est attendue"}</p></div>
-                <span className={styles.stepStatus}>{trackedSignature ? "Terminée" : "À faire"}</span>
+                <div><strong>Signature du professionnel</strong><p>{trackedSignature ? <DashboardTime date={trackedSignature.signedAt}/> : "Votre signature est attendue"}</p></div>
+                <span className={styles.stepStatus}>{trackedSignature ? "Signé" : "À signer"}</span>
               </li>
-              <li data-state={effective ? "done" : "pending"}>
-                <span className={styles.stepIcon}>{effective ? <Check size={15} aria-hidden="true"/> : <CalendarDays size={15} aria-hidden="true"/>}</span>
-                <div><strong>Entrée en vigueur</strong><p><ContractTime date={trackedVersion.effectiveAt}/></p></div>
+              <li data-state={effective ? (trackedSignature ? "done" : "effective") : "pending"}>
+                <span className={styles.stepIcon}>{effective && trackedSignature ? <Check size={15} aria-hidden="true"/> : <CalendarDays size={15} aria-hidden="true"/>}</span>
+                <div><strong>Entrée en vigueur</strong><p><DashboardTime date={trackedVersion.effectiveAt}/></p></div>
                 <span className={styles.stepStatus}>{effective ? "Effective" : "Prévue"}</span>
               </li>
             </ol>
@@ -175,7 +185,7 @@ export default async function ProfessionalContracts(props: ContractView) {
             <span className={styles.dashboardIcon}><PenLine size={19} aria-hidden="true"/></span>
             <div>
               <h2 id="signing-version-title">{mandatory ? "Contrat à signer" : "Nouvelle version disponible"}</h2>
-              <p>Version {candidate.id} · {mandatory ? "En vigueur depuis le " : "Prendra effet le "}<ContractTime date={candidate.effectiveAt}/> (Tunis)</p>
+              <p>Version {candidate.id} · {mandatory ? "En vigueur depuis le " : "Prendra effet le "}<DashboardTime date={candidate.effectiveAt}/> (Tunis)</p>
             </div>
           </header>
           {contractDetails}
@@ -184,12 +194,12 @@ export default async function ProfessionalContracts(props: ContractView) {
         <section id="historique-contrats" className={`${styles.panel} ${styles.documentPanel}`} aria-labelledby="contract-history-title">
           <div className={styles.dashboardSectionHeading}>
             <span className={styles.dashboardIcon}><History size={19} aria-hidden="true"/></span>
-            <div><h2 id="contract-history-title">Historique des contrats</h2><p>Vos versions signées et leurs documents PDF.</p></div>
+            <div><h2 id="contract-history-title">Historique des contrats</h2><p>Versions signées, de la plus récente à la plus ancienne.</p></div>
           </div>
-          {signatures.length ? <ul className={styles.documents}>{signatures.map(signature => {
+          {signatures.length ? <ContractHistory key={signatures[0].id}>{signatures.map(signature => {
             const inForce = signature.versionId === current?.id;
             const upcoming = signature.version.effectiveAt > now;
-            return <li key={signature.id} className={styles.documentRow} data-active={inForce}>
+            return <li key={signature.id} className={styles.documentRow} data-active={inForce} data-upcoming={upcoming}>
               <div className={styles.documentIdentity}>
                 <span className={styles.documentIcon}><FileText size={19} aria-hidden="true"/></span>
                 <div>
@@ -198,14 +208,14 @@ export default async function ProfessionalContracts(props: ContractView) {
                 </div>
               </div>
               <dl className={styles.documentDates}>
-                <div><dt>Signature</dt><dd><ContractTime date={signature.signedAt}/></dd></div>
-                <div><dt>Date d’effet</dt><dd><ContractTime date={signature.version.effectiveAt}/></dd></div>
+                <div><dt>Signature</dt><dd><DashboardTime date={signature.signedAt}/></dd></div>
+                <div><dt>Date d’effet</dt><dd><DashboardTime date={signature.version.effectiveAt}/></dd></div>
               </dl>
               <a className={`${styles.secondary} ${styles.documentDownload}`} href={`/api/professionnel/contrats/${signature.id}/pdf`} aria-label={`Télécharger le PDF de la version ${signature.versionId}`}>
                 <Download size={16} aria-hidden="true"/>Télécharger le PDF
               </a>
             </li>;
-          })}</ul> : <div className={styles.documentEmpty}>
+          })}</ContractHistory> : <div className={styles.documentEmpty}>
             <span className={styles.dashboardIcon}><FolderOpen size={20} aria-hidden="true"/></span>
             <div><h3>Aucun contrat signé</h3><p>Vos documents apparaîtront ici après la signature.</p></div>
           </div>}

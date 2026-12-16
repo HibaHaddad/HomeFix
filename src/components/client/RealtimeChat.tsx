@@ -19,18 +19,22 @@ type Thread = WorkspaceData["requests"][number] & { client?: { name: string } };
 const merge = (old: ChatMessage[], next: ChatMessage[]) => Array.from(new Map([...old, ...next].map((m) => [m.id, m])).values()).sort((a, b) => a.id - b.id);
 const dayLabel = new Intl.DateTimeFormat("fr-TN", { dateStyle: "long", timeZone: "Africa/Tunis" });
 const shortDay = new Intl.DateTimeFormat("fr-TN", { day: "numeric", month: "short", timeZone: "Africa/Tunis" });
-const messageText = (m: ChatMessage) => formatBookingChatText(formatInterventionStatusMessage(m.text).replace(/^Intervention\s*#\d+\s*[\u00b7?]\s*/, "").replace("Le rendez-vous sera confirm\u00e9 apr\u00e8s accord sur le devis.", "").trim());
+const messageText = (m: Pick<ChatMessage, "text">) => formatBookingChatText(formatInterventionStatusMessage(m.text).replace(/^Intervention\s*#\d+\s*[\u00b7?]\s*/, "").replace("Le rendez-vous sera confirm\u00e9 apr\u00e8s accord sur le devis.", "").trim());
 const searchable = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("fr");
 
-function Avatar({ thread, name, professional }: { thread: Thread; name: string; professional: boolean }) {
+function Avatar({ thread, name, professional, photo }: { photo?: string; thread: Thread; name: string; professional: boolean }) {
   return <span className={styles.avatar} aria-hidden="true">
-    {name.trim()[0]?.toUpperCase()}
+    {professional ? name.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join("").toUpperCase() : name.trim()[0]?.toUpperCase()}
+    {professional && photo && <span style={{ backgroundImage: `url(${photo})` }}/>}
     {!professional && thread.professional.profilePhotoMime && <span style={{ backgroundImage: `url(/api/client/professionnels/${thread.professionalId}/photo)` }}/>}
   </span>;
 }
 
 type Preview = Pick<ChatMessage, "id" | "text" | "createdAt" | "senderId" | "readAt">;
-function remember(previous: Record<number, Preview>, m: ChatMessage) {
+type PreviewMessage = Preview & {
+  requestId: number; latitude: number | null; attachments: { name: string }[]; quote: { id: number } | null;
+};
+function remember(previous: Record<number, Preview>, m: PreviewMessage) {
   const last = previous[m.requestId];
   if (last && last.id > m.id) return previous;
   const text = messageText(m) || m.attachments[0]?.name || (m.quote ? "Devis" : m.latitude !== null ? "Position partagée" : "Message");
@@ -38,12 +42,12 @@ function remember(previous: Record<number, Preview>, m: ChatMessage) {
     readAt: m.readAt || (last?.id === m.id ? last.readAt : null) } };
 }
 
-export default function RealtimeChat({ requests, selected, professional = false, address = "" }: { requests: Thread[]; selected?: number; professional?: boolean; address?: string }) {
+export default function RealtimeChat({ requests, selected, professional = false, address = "", photos, initialMessages }: { photos?: Record<number, string>; initialMessages?: PreviewMessage[]; requests: Thread[]; selected?: number; professional?: boolean; address?: string }) {
   const conversations = Array.from(new Map(requests.filter((r) => r.kind === "MESSAGE" || !r.conversationId).map((r) => [r.id, r])).values());
   const selectedThread = requests.find((r) => r.id === selected)?.conversationId ?? selected;
   const [activeId, setActiveId] = useState(selectedThread || conversations[0]?.id);
   const [query, setQuery] = useState("");
-  const [previews, setPreviews] = useState<Record<number, Preview>>({});
+  const [previews, setPreviews] = useState<Record<number, Preview>>(() => initialMessages?.reduce<Record<number, Preview>>(remember, {}) ?? {});
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [interventions, setInterventions] = useState<WorkspaceData["requests"]>([]);
   const [actorId, setActorId] = useState(0);
@@ -161,9 +165,11 @@ export default function RealtimeChat({ requests, selected, professional = false,
   const visible = conversations.filter(r => searchable([name(r), r.title, r.message, previews[r.id]?.text,
     professional ? "" : r.professional.specialty].join(" ")).includes(search));
 
-  return <div className={styles.workspace} data-open={mobileOpen}>
+  if (professional) visible.sort((a, b) =>
+    Date.parse(previews[b.id]?.createdAt ?? b.createdAt) - Date.parse(previews[a.id]?.createdAt ?? a.createdAt));
+  return <div className={styles.workspace} data-professional={professional || undefined} data-open={mobileOpen}>
     <aside className={styles.inbox}>
-      <div className={styles.listTitle}><h2>Conversations</h2><span>{visible.length}</span></div>
+      <div className={styles.listTitle}>{professional ? <h1><MessageSquare size={19}/>Messagerie</h1> : <h2>Conversations</h2>}<span>{visible.length}</span></div>
       <label className={styles.search}><Search size={16}/>
         <input type="search" aria-label="Rechercher une conversation" placeholder="Rechercher…" value={query} onChange={e => setQuery(e.target.value)}/>
       </label>
@@ -175,13 +181,13 @@ export default function RealtimeChat({ requests, selected, professional = false,
           const last = previews[r.id];
           const unread = last && !last.readAt && last.senderId === (professional ? r.clientId : r.professionalId);
           const initial = r.kind !== "MESSAGE" && r.message;
-          const date = last?.createdAt || (initial ? r.createdAt : null);
-          return <button key={r.id} aria-current={r.id === activeId} onClick={() => { setActiveId(r.id); setMobileOpen(true); }}>
-            <Avatar thread={r} name={name(r)} professional={professional}/>
+          const date = last?.createdAt || (initial || professional ? r.createdAt : null);
+          return <button key={r.id} data-online={professional && connected && r.id === activeId ? online : undefined} aria-current={r.id === activeId} onClick={() => { setActiveId(r.id); setMobileOpen(true); }}>
+            <Avatar photo={photos?.[r.clientId]} thread={r} name={name(r)} professional={professional}/>
             <span className={styles.summary}>
               <strong>{name(r)}</strong>
               {date && <time dateTime={date} title={dateLabel(date)}>{tunisDay(date) === today ? tunisTime(date) : shortDay.format(new Date(date))}</time>}
-              <small>{last ? (last.senderId === actorId ? "Vous · " : "") + last.text : initial || (!professional && r.professional.specialty) || "Conversation privée"}</small>
+              <small>{last ? (last.senderId === (professional ? r.professionalId : actorId) ? "Vous · " : "") + last.text : initial || (!professional && r.professional.specialty) || "Conversation privée"}</small>
               {unread && <span className={styles.unread} role="img" aria-label="Message non lu"/>}
             </span>
           </button>;
@@ -191,13 +197,13 @@ export default function RealtimeChat({ requests, selected, professional = false,
     <section className={styles.main}>
       <header className={styles.head}>
         <button className={styles.back} onClick={() => setMobileOpen(false)} aria-label="Retour aux conversations"><ArrowLeft size={20}/></button>
-        {active && <Avatar thread={active} name={name(active)} professional={professional}/>}
+        {active && <Avatar photo={photos?.[active.clientId]} thread={active} name={name(active)} professional={professional}/>}
         <div><h2>{active ? name(active) : "Conversation"}</h2>
           <p><i data-online={connected && online}/>{connected ? online ? "En ligne" : "Hors ligne" : "Reconnexion en cours…"}</p>
         </div>
         {!professional && active && <Link href={`/dashboard/professionnels/${active.professionalId}`} aria-label="Voir le profil"><span>Voir le profil</span><ArrowUpRight size={17}/></Link>}
       </header>
-      <div className={styles.tools}>
+      <div className={styles.tools} key={professional ? activeId : undefined}>
         {!professional && active && <InterventionComposer key={activeId} professionalId={active.professionalId} conversationId={activeId} address={address} onCreated={() => void reload()}/>}
         <details className={styles.projects}>
           <summary><FileText size={15}/>Interventions et devis ({interventions.length})<ChevronDown size={14}/></summary>
@@ -205,7 +211,7 @@ export default function RealtimeChat({ requests, selected, professional = false,
             <p>{loading ? "Chargement…" : "Aucune intervention liée à cette conversation."}</p>}
         </details>
       </div>
-      <div ref={viewport} className={styles.messages} aria-live="polite" aria-busy={loading}>
+      <div key={professional ? "messages-" + activeId : undefined} ref={viewport} className={styles.messages} aria-live="polite" aria-busy={loading}>
         {active?.message && <div className={styles.context}><small>Demande initiale</small><p>{active.message}</p></div>}
         {loading && <div role="status" className={styles.notice}><LoaderCircle className="cx-spin" size={20}/>Chargement de la conversation…</div>}
         {!loading && !messages.length && !error && <div className={styles.notice}><MessageSquare size={26}/>
@@ -230,7 +236,7 @@ export default function RealtimeChat({ requests, selected, professional = false,
               </div>}
               {m.attachments.map(f => <a className={styles.attachment} key={f.id} href={`/api/client/fichiers/${f.id}`} target="_blank" rel="noreferrer">
                 {f.mime.startsWith("image/") ? <img src={`/api/client/fichiers/${f.id}`} alt={f.name} loading="lazy"/> : <Paperclip size={16}/>}
-                <span>{f.name}</span>
+                <span>{f.name}{professional && <small>{Math.ceil(f.size / 1024)} Ko <ArrowUpRight size={13}/></small>}</span>
               </a>)}
               <small className={styles.stamp}>
                 <time dateTime={m.createdAt} title={dateLabel(m.createdAt)}>{tunisTime(m.createdAt)}</time>
@@ -248,7 +254,7 @@ export default function RealtimeChat({ requests, selected, professional = false,
         <span>{file.name}<small>{(file.size / 1024 / 1024).toFixed(1)} Mo</small></span>
         <button type="button" aria-label="Retirer la photo" disabled={busy} onClick={() => setFile(null)}><X size={18}/></button>
       </div>}
-      <form className={styles.compose} onSubmit={(e) => { e.preventDefault(); if (text.trim() || file) void send(); }}><label className={styles.fileButton} title="Ajouter une photo"><Paperclip size={19}/><input type="file" aria-label="Ajouter une photo" accept="image/jpeg,image/png,image/webp" disabled={busy || !connected} onChange={(e) => { const chosen = e.target.files?.[0]; e.target.value = ""; if (!chosen) return; if (chosen.size > 8 * 1024 * 1024 || !["image/jpeg", "image/png", "image/webp"].includes(chosen.type)) { setError("Choisissez une photo JPEG, PNG ou WebP de 8 Mo maximum."); return; } setFile(chosen); setError(""); }}/></label>
+      <form aria-busy={professional ? busy : undefined} className={styles.compose} onSubmit={(e) => { e.preventDefault(); if (text.trim() || file) void send(); }}><label className={styles.fileButton} title="Ajouter une photo"><Paperclip size={19}/><input type="file" aria-label="Ajouter une photo" accept="image/jpeg,image/png,image/webp" disabled={busy || !connected} onChange={(e) => { const chosen = e.target.files?.[0]; e.target.value = ""; if (!chosen) return; if (chosen.size > 8 * 1024 * 1024 || !["image/jpeg", "image/png", "image/webp"].includes(chosen.type)) { setError("Choisissez une photo JPEG, PNG ou WebP de 8 Mo maximum."); return; } setFile(chosen); setError(""); }}/></label>
         {!professional && <button type="button" aria-label="Partager ma position exacte" title="Partager volontairement ma position" disabled={busy || !connected} onClick={() => { if (!navigator.geolocation) { setError("Géolocalisation indisponible."); return; } if (!window.confirm("Partager votre position GPS exacte avec ce professionnel ? La carte utilisera OpenStreetMap pour l’afficher.")) return; setBusy(true); navigator.geolocation.getCurrentPosition((position) => { setBusy(false); void send({ latitude: position.coords.latitude, longitude: position.coords.longitude }); }, () => { setBusy(false); setError("Position inaccessible. Vérifiez l’autorisation GPS du navigateur."); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }); }}><MapPin size={19}/></button>}
         <input aria-label="Votre message" placeholder="Écrivez votre message…" maxLength={3000} value={text} disabled={busy} onChange={(e) => { setText(e.target.value); if (activeId && connected && Date.now() - typingAt.current > 1000) { typingAt.current = Date.now(); void chatCommand("chat:typing", { requestId: activeId, typing: Boolean(e.target.value) }).catch(() => {}); } }}/><button className={styles.send} disabled={busy || !connected || (!text.trim() && !file)} type="submit" aria-label="Envoyer le message">{busy ? <LoaderCircle size={18} className="cx-spin"/> : <Send size={18}/>}</button></form>
     </section></div>;
