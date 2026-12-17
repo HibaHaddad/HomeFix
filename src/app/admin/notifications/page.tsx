@@ -56,7 +56,7 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
   const today = dayLabel.format(now);
   const yesterday = dayLabel.format(now.getTime() - 86400000);
 
-  return <div className="admin-notifications-page">
+  return <div className="admin-content admin-notifications-page">
     <section className={styles.center} aria-label="Notifications">
       <header className={styles.hero}>
         <div>
@@ -87,8 +87,8 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
             const title = href.startsWith("/admin/avis?") && legacyReviewReportTitle.test(notification.title)
               ? REVIEW_REPORT_NOTIFICATION_TITLE : notification.title;
             const { icon: Icon, label, tone } = category(href);
-            return <article key={notification.id} className={styles.row} data-unread={!notification.readAt}>
-              <span className={styles.icon + " an-icon " + tone}><Icon size={22} strokeWidth={1.6} aria-hidden="true"/></span>
+            return <article key={notification.id} className={styles.row + " an-row"} data-unread={!notification.readAt}>
+              <span className={styles.icon + " an-icon " + tone}><Icon size={20} strokeWidth={1.6} aria-hidden="true"/></span>
               <Link href={href}><strong>{label}</strong>{title}</Link>
               <div className={styles.meta}>
                 <time dateTime={notification.createdAt.toISOString()}>{timeLabel.format(notification.createdAt)}</time>
