@@ -1,9 +1,17 @@
-import "./requests.css";
+import RequestsFrame from "@/components/admin/RequestsFrame";
+import s from "@/components/admin/AdminUsersList.module.css";
+import r from "@/components/admin/AdminRequestList.module.css";
 
 export default function AdminRequestsLoading() {
-  return <div className="admin-content admin-requests-page" aria-busy="true" aria-live="polite">
-    <div className="admin-page-heading"><div><div className="admin-eyebrow"><span/>SUPERVISION DE LA PLATEFORME</div><h1>Chargement des demandes…</h1></div></div>
-    <div className="admin-request-stat-grid" aria-hidden="true">{Array.from({ length: 6 }, (_, index) => <div className="admin-request-skeleton" key={index}/>)}</div>
-    <div className="admin-card admin-request-skeleton admin-request-list-skeleton"/>
-  </div>;
+  return <RequestsFrame>
+    <div role="status" aria-busy="true">
+      <span className="sr-only">Chargement des demandes…</span>
+      <div className={`${s.metrics} ${r.stats}`} aria-hidden="true">
+        {Array.from({ length: 7 }, (_, index) => <div className={s.skeleton} key={index} />)}
+      </div>
+      <div className={s.panel} aria-hidden="true">
+        {Array.from({ length: 8 }, (_, index) => <div className={s.skeleton} key={index} />)}
+      </div>
+    </div>
+  </RequestsFrame>;
 }

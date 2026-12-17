@@ -43,6 +43,15 @@ export default function AdminAutoFiltersForm({ action, className, children }: { 
   }
 
   return <form ref={formRef} className={className} action={action} method="get" aria-busy={pending}
+    onReset={event => {
+      event.preventDefault();
+      cancelSearch();
+      for (const control of Array.from(event.currentTarget.elements)) {
+        if (control instanceof HTMLInputElement) control.value = "";
+        if (control instanceof HTMLSelectElement) control.selectedIndex = 0;
+      }
+      startTransition(() => router.replace(action, { scroll: false }));
+    }}
     onChange={event => {
       if (event.target instanceof HTMLSelectElement) applyFilters(event.currentTarget);
       else if (event.target instanceof HTMLInputElement && event.target.name === "q") {

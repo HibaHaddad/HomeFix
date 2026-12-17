@@ -4,7 +4,7 @@ import { prisma } from "@/app/lib/prisma";
 import { Prisma } from "@/generated/prisma/client";
 import { emitChatEvent } from "@/app/lib/chat-events";
 import { audit } from "./admin-audit";
-import { complaintStatuses, complaintDateRange, type AdminComplaintFilters } from "@/lib/admin-complaint-filters";
+import { complaintStatuses, complaintDateRange, resolvedFilter, type AdminComplaintFilters } from "@/lib/admin-complaint-filters";
 import { supportHref, reportCanReceiveInformation, reportHref, reportStatuses } from "@/lib/support-complaints";
 export { parseAdminComplaintFilters } from "@/lib/admin-complaint-filters";
 export type { AdminComplaintFilters } from "@/lib/admin-complaint-filters";
@@ -24,7 +24,8 @@ function complaintWhere(filters: AdminComplaintFilters, status: string): Prisma.
   return {
     reportReason: filters.view ? filters.reason && filters.reason !== "ALL" ? filters.reason : { not: null } : null,
     ...(filters.professional ? { professionalId: Number(filters.professional) } : {}),
-    ...(status !== "ALL" ? { status } : {}),
+    ...(!filters.view && status === resolvedFilter ? { status: { in: ["RESOLVED", "CLOSED"] } }
+      : status !== "ALL" ? { status } : {}),
     ...(filters.priority !== "ALL" ? { priority: filters.priority } : {}),
     ...(filters.role !== "ALL" ? { client: { role: filters.role } } : {}),
     ...(filters.from || filters.to ? { createdAt: complaintDateRange(filters) } : {}),
@@ -57,7 +58,8 @@ export async function getAdminComplaintList(filters: AdminComplaintFilters) {
   });
   const counts = Object.fromEntries(statusGroups.map(({ status, _count }) => [status, _count._all]));
   const statuses = filters.view ? Object.keys(reportStatuses) : [...new Set([...Object.keys(complaintStatuses), ...statusGroups.map(({ status }) => status)])];
-  const status = filters.status === "ALL" || statuses.includes(filters.status) ? filters.status : "ALL";
+  const status = filters.status === "ALL" || statuses.includes(filters.status) || (!filters.view && filters.status === resolvedFilter)
+    ? filters.status : "ALL";
   const effectiveFilters = { ...filters, status };
   const where = complaintWhere(effectiveFilters, status);
   const matching = await prisma.complaint.count({ where });
@@ -78,7 +80,8 @@ export async function getAdminComplaintList(filters: AdminComplaintFilters) {
       reportReason: true,
       reportedName: true,
       closedAt: true,
-      client: { select: { name: true, email: true, role: true } },
+      client: { select: { id: true, name: true, email: true, role: true, profilePhotoMime: true } },
+      professional: { select: { id: true, name: true, businessName: true, profilePhotoMime: true } },
       request: { select: { id: true, title: true } },
     },
   });
@@ -120,7 +123,7 @@ export async function getAdminComplaintDetail(id: number) {
       closedAt: true,
       professional: { select: { id: true, name: true, businessName: true, email: true, phone: true, specialty: true } },
       informationRequests: { orderBy: [{ createdAt: "asc" }, { id: "asc" }], select: { id: true, message: true, reply: true, createdAt: true, repliedAt: true } },
-      client: { select: { id: true, name: true, email: true, phone: true, role: true } },
+      client: { select: { id: true, name: true, email: true, phone: true, role: true, profilePhotoMime: true } },
       attachments: { select: { id: true, name: true, size: true, mime: true }, orderBy: { createdAt: "asc" } },
       request: { select: { id: true, title: true, category: true, status: true, createdAt: true, attachments: { where: { messageId: null }, select: { id: true, name: true, size: true, mime: true } } } },
     },

@@ -189,7 +189,8 @@ test("professional reports are private, de-duplicated and followed through decis
     const listing = await fetch(`${base}/admin/signalements?q=${encodeURIComponent(marker)}&reason=fraud&status=OPEN&professional=${professional.id}`, { headers: admin.headers });
     assert.equal(listing.status, 200);
     const listHtml = await listing.text();
-    assert.ok(listHtml.includes("<h1>Signalements</h1>"));
+    assert.ok(listHtml.includes("<h1>Centre de signalements</h1>"));
+    assert.ok(listHtml.includes("Examiner le dossier"));
     assert.ok(listHtml.includes(professional.name));
     assert.equal((listHtml.match(/class="cc-kpi /g) ?? []).length, 5);
     assert.ok(listHtml.includes(`href="/admin/signalements/${id}"`));

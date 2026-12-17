@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
 import { getAdminComplaintList, parseAdminComplaintFilters } from "@/app/lib/admin-complaints";
-import AdminComplaintList from "@/components/admin/AdminComplaintList";
+import ComplaintInbox from "@/components/admin/ComplaintInbox";
 import "./complaints.css";
+import "./support.css";
 
 export default async function AdminComplaintsPage({ searchParams }: PageProps<"/admin/reclamations">) {
   const params = await searchParams;
@@ -15,5 +16,5 @@ export default async function AdminComplaintsPage({ searchParams }: PageProps<"/
   }
   const filters = parseAdminComplaintFilters(params);
   const result = await getAdminComplaintList(filters);
-  return <AdminComplaintList result={result} />;
+  return <ComplaintInbox result={result} />;
 }

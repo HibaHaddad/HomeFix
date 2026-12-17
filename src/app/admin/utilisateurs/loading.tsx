@@ -1,5 +1,16 @@
-import "./users.css";
+import UsersFrame from "@/components/admin/UsersFrame";
+import s from "@/components/admin/AdminUsersList.module.css";
 
 export default function AdminUsersLoading() {
-  return <div className="admin-content admin-users-page" aria-busy="true" aria-live="polite"><div className="admin-page-heading"><div><div className="admin-eyebrow"><span/>GESTION DE LA PLATEFORME</div><h1>Chargement des utilisateurs…</h1></div></div><div className="admin-users-stats">{Array.from({ length: 4 }, (_, index) => <div className="admin-users-skeleton" key={index}/>)}</div><div className="admin-users-skeleton admin-users-table-skeleton"/></div>;
+  return <UsersFrame>
+    <div role="status" aria-busy="true">
+      <span className="sr-only">Chargement des utilisateurs…</span>
+      <div className={s.metrics} aria-hidden="true">
+        {Array.from({ length: 4 }, (_, index) => <div className={s.skeleton} key={index} />)}
+      </div>
+      <div className={s.panel} aria-hidden="true">
+        {Array.from({ length: 8 }, (_, index) => <div className={s.skeleton} key={index} />)}
+      </div>
+    </div>
+  </UsersFrame>;
 }

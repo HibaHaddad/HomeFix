@@ -4,28 +4,67 @@ import { adminPage } from "@/lib/admin-validation";
 import type { Prisma } from "@/generated/prisma/client";
 import { accountingTotals } from "./payment-accounting";
 import { paymentPeriod } from "@/lib/admin-payment-filters";
-import { COMMENT_REJECTED } from "./review-visibility";
+import { ANALYSIS_PENDING, COMMENT_REJECTED, HIGH_TOXICITY_REPORT_REASON, ML_REVIEW_SOURCE, PENDING_MODERATION } from "./review-visibility";
 export type OpsParams = Record<string, string | string[] | undefined>;
 export function opsFilters(params: OpsParams, allowed: string[] = []) {
   const one = (key: string) => { const v = params[key]; return Array.isArray(v) ? v[0] ?? "" : v ?? ""; };
   return { q: one("q").trim().slice(0, 100), status: allowed.includes(one("status")) ? one("status") : "ALL", page: adminPage(params.page) };
 }
-async function paging(total: number, requested: number) {
-  const page = Math.min(requested, Math.max(1, Math.ceil(total / 20)));
-  return { total, page, skip: (page - 1) * 20, take: 20 };
+async function paging(total: number, requested: number, take = 20) {
+  const page = Math.min(requested, Math.max(1, Math.ceil(total / take)));
+  return { total, page, skip: (page - 1) * take, take };
 }
-export const reviewStatuses = ["PUBLISHED", "HIDDEN", "REPORTED", "UNPUBLISHED"];
 const hiddenReviewStatuses = ["HIDDEN", COMMENT_REJECTED];
-export async function adminReviews(filters: ReturnType<typeof opsFilters>, reviewId?: number) {
+const reviewScopes: Record<string, Prisma.ProfessionalReviewWhereInput> = {
+  PUBLISHED: { published: true },
+  PENDING: { moderationStatus: { in: [ANALYSIS_PENDING, PENDING_MODERATION] } },
+  HIDDEN: { moderationStatus: { in: hiddenReviewStatuses } },
+  REPORTED: { reports: { some: { status: "OPEN" } } },
+  UNPUBLISHED: { published: false, moderationStatus: { notIn: hiddenReviewStatuses } },
+};
+export const reviewStatuses = Object.keys(reviewScopes);
+export function reviewFilters(params: OpsParams) {
+  const rating = typeof params.rating === "string" && /^(?:[1-5]|none)$/.test(params.rating) ? params.rating : "";
+  return { ...opsFilters(params, reviewStatuses), rating, oldest: params.sort === "oldest" };
+}
+
+export async function adminReviews(filters: ReturnType<typeof reviewFilters>, reviewId?: number) {
   const where: Prisma.ProfessionalReviewWhereInput = {
     id: reviewId,
-    ...(filters.status === "PUBLISHED" ? { published: true } : filters.status === "HIDDEN" ? { moderationStatus: { in: hiddenReviewStatuses } } : filters.status === "REPORTED" ? { reports: { some: { status: "OPEN" } } } : filters.status === "UNPUBLISHED" ? { published: false, moderationStatus: { notIn: hiddenReviewStatuses } } : {}),
-    ...(filters.q ? { OR: [{ comment: { contains: filters.q, mode: "insensitive" } }, { client: { name: { contains: filters.q, mode: "insensitive" } } }, { professional: { name: { contains: filters.q, mode: "insensitive" } } }] } : {}),
+    ...reviewScopes[filters.status],
+    ...(filters.rating ? { rating: filters.rating === "none" ? null : Number(filters.rating) } : {}),
+    ...(filters.q ? { OR: [
+      { comment: { contains: filters.q, mode: "insensitive" } },
+      { client: { name: { contains: filters.q, mode: "insensitive" } } },
+      { professional: { name: { contains: filters.q, mode: "insensitive" } } },
+      { professional: { businessName: { contains: filters.q, mode: "insensitive" } } },
+    ] } : {}),
   };
-  const [total, published, reported, hidden] = await Promise.all([prisma.professionalReview.count({ where }), prisma.professionalReview.count({ where: { published: true } }), prisma.reviewReport.count({ where: { status: "OPEN" } }), prisma.professionalReview.count({ where: { moderationStatus: { in: hiddenReviewStatuses } } })]);
-  const p = await paging(total, filters.page);
-  const rows = await prisma.professionalReview.findMany({ where, skip: p.skip, take: p.take, orderBy: [{ createdAt: "desc" }, { id: "desc" }], select: { id: true, rating: true, comment: true, published: true, moderationStatus: true, moderationReason: true, createdAt: true, requestId: true, client: { select: { id: true, name: true, profilePhotoMime: true } }, professional: { select: { id: true, name: true, businessName: true, profilePhotoMime: true } }, reports: { where: { status: "OPEN" }, take: 20, orderBy: { createdAt: "desc" }, select: { id: true, reason: true, source: true, createdAt: true } }, _count: { select: { reports: { where: { status: "OPEN" } } } } } });
-  return { ...p, rows, published, reported, hidden };
+  const count = (scope?: Prisma.ProfessionalReviewWhereInput) => prisma.professionalReview.count({ where: scope });
+  const [total, all, published, pending, reported, flagged, hidden] = await Promise.all([
+    count(where), count(), count(reviewScopes.PUBLISHED), count(reviewScopes.PENDING),
+    prisma.reviewReport.count({ where: { status: "OPEN" } }), count(reviewScopes.REPORTED), count(reviewScopes.HIDDEN),
+  ]);
+  const p = await paging(total, filters.page, 4);
+  const order = filters.oldest ? "asc" : "desc";
+  const rows = await prisma.professionalReview.findMany({
+    where, skip: p.skip, take: p.take, orderBy: [{ createdAt: order }, { id: order }],
+    select: {
+      id: true, rating: true, comment: true, published: true, moderationStatus: true, moderationReason: true,
+      createdAt: true, requestId: true, toxicityScore: true, toxicityLevel: true, toxicityModelVersion: true,
+      client: { select: { id: true, name: true, profilePhotoMime: true } },
+      professional: { select: { id: true, name: true, businessName: true, profilePhotoMime: true } },
+      reports: { where: { status: "OPEN" }, take: 20, orderBy: { createdAt: "desc" },
+        select: { id: true, reason: true, source: true, createdAt: true } },
+      _count: { select: { reports: { where: { status: "OPEN" } } } },
+    },
+  });
+  // Normalize historical wording before passing the reports to the client.
+  const legacy = "V4 · Forte suspicion. Commentaire en attente d’une décision humaine.";
+  for (const row of rows) for (const report of row.reports) {
+    if (report.source === ML_REVIEW_SOURCE && report.reason === legacy) report.reason = HIGH_TOXICITY_REPORT_REASON;
+  }
+  return { ...p, rows, published, pending, reported, flagged, hidden, all };
 }
 export async function adminConversations(filters: ReturnType<typeof opsFilters>) {
   const where: Prisma.ServiceRequestWhereInput = { conversationId: null, ...(filters.q ? { OR: [{ title: { contains: filters.q, mode: "insensitive" } }, { client: { name: { contains: filters.q, mode: "insensitive" } } }, { professional: { name: { contains: filters.q, mode: "insensitive" } } }, { professional: { businessName: { contains: filters.q, mode: "insensitive" } } }] } : {}), AND: [{ OR: [{ kind: "MESSAGE" }, { messages: { some: {} } }, { interventions: { some: { messages: { some: {} } } } }] }] };

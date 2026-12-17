@@ -5,7 +5,7 @@ import { LoaderCircle, X } from "lucide-react";
 import styles from "./AdminAction.module.css";
 
 export type AdminField = { name: string; label: string; type?: "text" | "textarea" | "number" | "select"; value?: string | number; min?: number; max?: number; options?: { value: string; label: string }[] };
-export default function AdminAction({ label, endpoint, fields = [], payload = {}, description = "Cette action sera enregistrée dans le journal d’audit.", method = "POST", danger = false }: { label: string; endpoint: string; fields?: AdminField[]; payload?: Record<string, string | number>; description?: string; method?: "POST" | "PATCH" | "PUT"; danger?: boolean }) {
+export default function AdminAction({ onSuccess, label, endpoint, fields = [], payload = {}, description = "Cette action sera enregistrée dans le journal d’audit.", method = "POST", danger = false }: { onSuccess?: () => void; label: string; endpoint: string; fields?: AdminField[]; payload?: Record<string, string | number>; description?: string; method?: "POST" | "PATCH" | "PUT"; danger?: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const router = useRouter();
@@ -23,7 +23,10 @@ export default function AdminAction({ label, endpoint, fields = [], payload = {}
       const response = await fetch(endpoint, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const result = await response.json().catch(() => null);
       if (!response.ok) throw new Error(result?.error || "Action impossible. Réessayez.");
-      dialog.current?.close(); setSuccess("Enregistré"); router.refresh();
+      dialog.current?.close();
+      if (onSuccess) { dialog.current?.querySelector("form")?.reset(); onSuccess(); }
+      else setSuccess("Enregistré");
+      router.refresh();
     } catch (e) { setError(e instanceof Error ? e.message : "Connexion impossible."); }
     finally { setBusy(false); }
   }

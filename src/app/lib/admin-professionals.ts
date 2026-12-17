@@ -17,7 +17,7 @@ export type AdminProfessionalFilters = {
   pageSize: number;
 };
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 8;
 const MAX_PAGE = 100_000;
 const statuses: ProfessionalStatusFilter[] = ["ALL", "PENDING_VERIFICATION", "APPROVED", "REJECTED"];
 const accountStates: ProfessionalAccountFilter[] = ["ALL", "ACTIVE", "SUSPENDED"];
@@ -107,7 +107,7 @@ export async function getAdminProfessionalList(filters: AdminProfessionalFilters
     skip: (page - 1) * PAGE_SIZE,
     take: PAGE_SIZE,
     select: {
-      id: true, name: true, email: true, businessName: true, specialty: true,
+      id: true, name: true, email: true, businessName: true, specialty: true, profilePhotoMime: true,
       serviceCity: true, createdAt: true, status: true, isSuspended: true,
     },
   });

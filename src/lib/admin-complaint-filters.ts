@@ -1,6 +1,30 @@
-import { reportReasons } from "./support-complaints";
+import { professionalTopics, reportReasons, supportTopics } from "./support-complaints";
+
+// Les anciens dossiers peuvent ne pas avoir l’en-tête ajouté par validateSupportComplaint.
+export function supportMessage(message: string) {
+  const header = /^(Demande d’aide|Réclamation) · ([^\r\n]+)\r?\n\r?\n/.exec(message);
+  if (!header || ![...Object.values(supportTopics), ...Object.values(professionalTopics)].includes(header[2])) {
+    return { body: message };
+  }
+  return { type: header[1], category: header[2], body: message.slice(header[0].length) };
+}
 
 export const complaintStatuses = { OPEN: "En attente", IN_PROGRESS: "En cours de traitement", RESOLVED: "Résolue", CLOSED: "Clôturée" };
+// Groupe de consultation uniquement. Les transitions utilisent toujours complaintStatuses.
+export const resolvedFilter = "RESOLVED_OR_CLOSED";
+
+export function complaintInboxHref(filters: AdminComplaintFilters, page = 1) {
+  const params = new URLSearchParams();
+  for (const key of ["q", "status", "priority", "role", "from", "to", "sort", "reason", "professional"] as const) {
+    if (!filters.view && (key === "reason" || key === "professional")) continue;
+    const value = filters[key];
+    if (!value || (key !== "q" && value === "ALL") || (key === "sort" && value === "newest")) continue;
+    params.set(key, value);
+  }
+  if (page > 1) params.set("page", String(page));
+  const path = filters.view ? "/admin/signalements" : "/admin/reclamations";
+  return params.size ? `${path}?${params}` : path;
+}
 export const complaintPriorities = { LOW: "Basse", NORMAL: "Normale", HIGH: "Haute", URGENT: "Urgente" };
 export const complaintRoles = { CLIENT: "Client", PROFESSIONAL: "Prestataire", ADMIN: "Administrateur" };
 export type AdminComplaintFilters = { q: string; status: string; priority: string; role: string; from: string; to: string; sort: "newest" | "oldest"; page: number; view?: "signalements"; reason?: string; professional?: string };

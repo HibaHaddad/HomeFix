@@ -1,38 +1,27 @@
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, BadgeCheck, Clock3, FileCheck2, Mail, MapPin, RotateCcw, Search, ShieldBan, UserRoundX, Users, Wrench } from "lucide-react";
-import type { AdminProfessionalFilters } from "@/app/lib/admin-professionals";
+import {
+  ArrowUpRight, BadgeCheck, BriefcaseBusiness, ChevronDown, CircleX, Clock3, FileCheck2,
+  Mail, MapPin, RotateCcw, Search, SearchX, ShieldBan, UsersRound, Wrench,
+} from "lucide-react";
+import type { AdminProfessionalFilters, getAdminProfessionalList } from "@/app/lib/admin-professionals";
 import AdminAutoFiltersForm from "./AdminAutoFiltersForm";
-import { AdminSection } from "./AdminWorkspace";
+import AdminReviewAvatar from "./AdminReviewAvatar";
+import DirectoryPagination from "./DirectoryPagination";
+import UsersFrame from "./UsersFrame";
+import s from "./AdminUsersList.module.css";
 
-export type ReviewRow = {
-  id: number;
-  name: string;
-  email: string;
-  businessName: string;
-  specialty: string;
-  serviceCity: string;
-  createdAt: string;
-  status: string;
-  isSuspended: boolean;
+type Result = Awaited<ReturnType<typeof getAdminProfessionalList>>;
+const dateFormat = new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeZone: "Africa/Tunis" });
+const timeFormat = new Intl.DateTimeFormat("fr-FR", {
+  hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Africa/Tunis",
+});
+const verification: Record<string, { label: string; icon: typeof Clock3 }> = {
+  PENDING_VERIFICATION: { label: "En attente", icon: Clock3 },
+  APPROVED: { label: "Approuvé", icon: BadgeCheck },
+  REJECTED: { label: "Refusé", icon: CircleX },
 };
 
-type Result = {
-  professionals: ReviewRow[];
-  specialties: string[];
-  counts: { total: number; pending: number; approved: number; rejected: number; suspended: number };
-  matching: number;
-  page: number;
-  pageSize: number;
-  pageCount: number;
-};
-
-const statusText: Record<string, string> = {
-  PENDING_VERIFICATION: "En attente",
-  APPROVED: "Approuvé",
-  REJECTED: "Refusé",
-};
-
-function pageHref(filters: AdminProfessionalFilters, page: number) {
+export function professionalPageHref(filters: AdminProfessionalFilters, page: number) {
   const params = new URLSearchParams();
   if (filters.q) params.set("q", filters.q);
   if (filters.specialty) params.set("specialty", filters.specialty);
@@ -43,34 +32,121 @@ function pageHref(filters: AdminProfessionalFilters, page: number) {
   return `/admin/professionnels?${params.toString()}`;
 }
 
-export default function ProfessionalReviewList({ filters, result }: { filters: AdminProfessionalFilters; result: Result }) {
-  const { professionals, specialties, counts, matching, page, pageCount } = result;
-  const filtered = Boolean(filters.q || filters.specialty || filters.status !== "ALL" || filters.account !== "ALL" || filters.sort !== "newest");
-  const stats = [
-    { label: "Tous les professionnels", value: counts.total, detail: "Ensemble des dossiers", icon: Users, tone: "green" },
-    { label: "En attente", value: counts.pending, detail: "Dossiers à examiner", icon: Clock3, tone: "peach" },
-    { label: "Approuvés actifs", value: counts.approved, detail: "Accès professionnel validé", icon: BadgeCheck, tone: "sage" },
-    { label: "Refusés", value: counts.rejected, detail: "Décision de refus enregistrée", icon: UserRoundX, tone: "rose" },
-    { label: "Suspendus", value: counts.suspended, detail: "Accès au compte suspendu", icon: ShieldBan, tone: "blue" },
-  ];
-  return <div className="admin-professionals-page pv-page"><AdminSection title="Validation des professionnels" description="Examinez les inscriptions, vérifiez les dossiers et suivez les décisions de validation.">
-    <section className="admin-kpi-grid pv-kpis" aria-label="Résumé des professionnels">{stats.map(({ label, value, detail, icon: Icon, tone }) => <article className="admin-kpi-card" key={label}><span className={`admin-kpi-icon tone-${tone}`}><Icon size={20} strokeWidth={1.8}/></span><span className="admin-kpi-label">{label}</span><strong className="admin-kpi-value">{new Intl.NumberFormat("fr-FR").format(value)}</strong><small className="admin-kpi-detail">{detail}</small></article>)}</section>
-    <section className="pv-list" aria-labelledby="pv-list-title"><header className="pv-list-heading"><span><FileCheck2 size={19}/></span><div><h2 id="pv-list-title">Dossiers des professionnels</h2><p>Consultez chaque dossier avant de prendre une décision.</p></div></header>
-      <AdminAutoFiltersForm className="pv-filters" action="/admin/professionnels">
-        <label className="pv-search"><span>Rechercher un professionnel</span><span><Search size={16} aria-hidden="true"/><input type="search" name="q" defaultValue={filters.q} maxLength={100} placeholder="Nom, e-mail ou spécialité…"/></span></label>
-        <label><span>Spécialité</span><select name="specialty" defaultValue={filters.specialty}><option value="">Toutes les spécialités</option>{specialties.map(specialty => <option value={specialty} key={specialty}>{specialty}</option>)}</select></label>
-        <label><span>Vérification</span><select name="status" defaultValue={filters.status}><option value="ALL">Tous les statuts</option><option value="PENDING_VERIFICATION">En attente</option><option value="APPROVED">Approuvés</option><option value="REJECTED">Refusés</option></select></label>
-        <label><span>Compte</span><select name="account" defaultValue={filters.account}><option value="ALL">Tous les comptes</option><option value="ACTIVE">Actifs</option><option value="SUSPENDED">Suspendus</option></select></label>
-        <label><span>Inscription</span><select name="sort" defaultValue={filters.sort}><option value="newest">Plus récents</option><option value="oldest">Plus anciens</option></select></label>
-        {filtered && <Link className="pv-reset" href="/admin/professionnels"><RotateCcw size={13}/>Réinitialiser</Link>}
-      </AdminAutoFiltersForm>
-      {!professionals.length ? <div className="pv-empty"><span><Users size={28} strokeWidth={1.5}/></span><h3>{filtered ? "Aucun dossier correspondant" : "Aucune inscription professionnelle"}</h3><p>{filtered ? "Modifiez votre recherche ou vos filtres pour retrouver les dossiers souhaités." : "Les nouveaux dossiers apparaîtront ici après leur inscription."}</p></div> : <div className="pv-table-wrap"><table className="pv-table"><thead><tr>{["Professionnel", "Spécialité", "Zone d’intervention", "Inscription", "Vérification", "Compte", "Actions"].map(heading => <th scope="col" key={heading}>{heading}</th>)}</tr></thead><tbody>{professionals.map(person => {
-        const date = new Date(person.createdAt);
-        const initials = (person.businessName || person.name).trim().split(/\s+/).slice(0,2).map(part => part[0]?.toUpperCase()).join("");
-        return <tr key={person.id}><td><div className="pv-person"><span className="pv-avatar" aria-hidden="true">{initials || "P"}</span><div><Link href={`/admin/professionnels/${person.id}`}><strong>{person.businessName || person.name}</strong></Link>{person.businessName && <small>{person.name}</small>}<span className="pv-email"><Mail size={11}/>{person.email}</span></div></div></td><td>{person.specialty ? <span className="pv-specialty"><Wrench size={11}/>{person.specialty}</span> : <span className="pv-missing">Non renseignée</span>}</td><td><span className="pv-location"><MapPin size={12}/>{person.serviceCity || "Non renseignée"}</span></td><td><time className="pv-date" dateTime={person.createdAt}>{date.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Tunis" })}<small>{date.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Tunis" })}</small></time></td><td><span className={`pv-status ${person.status.toLowerCase()}`}><i/>{statusText[person.status] || person.status}</span></td><td><span className={`pv-account ${person.isSuspended ? "suspended" : "active"}`}><i/>{person.isSuspended ? "Suspendu" : "Actif"}</span></td><td><Link className="pv-view" href={`/admin/professionnels/${person.id}`}>Voir le dossier<ArrowRight size={13}/></Link></td></tr>;
-      })}</tbody></table></div>}
-      {matching > 0 && <footer className="pv-pagination"><span>{(page - 1) * result.pageSize + 1}–{Math.min(page * result.pageSize, matching)} sur {matching}</span><div><Link aria-disabled={page <= 1} tabIndex={page <= 1 ? -1 : undefined} className={page <= 1 ? "is-disabled" : ""} href={pageHref(filters, Math.max(1,page - 1))}><ArrowLeft size={14}/>Précédent</Link><span>Page {page} / {pageCount}</span><Link aria-disabled={page >= pageCount} tabIndex={page >= pageCount ? -1 : undefined} className={page >= pageCount ? "is-disabled" : ""} href={pageHref(filters, Math.max(1,Math.min(pageCount,page + 1)))}>Suivant<ArrowRight size={14}/></Link></div></footer>}
-    </section>
-  </AdminSection></div>;
+function ProfessionalRow({ person }: { person: Result["professionals"][number] }) {
+  const name = person.businessName?.trim() || person.name;
+  const href = `/admin/professionnels/${person.id}`;
+  const decision = verification[person.status];
+  return <tr data-verification={person.status}>
+    <td>
+      <div className={s.identity}>
+        <AdminReviewAvatar className={`${s.avatar} pv-avatar`} userId={person.id} name={name} hasPhoto={Boolean(person.profilePhotoMime)} />
+        <div>
+          <Link href={href}><strong>{name}</strong></Link>
+          {name !== person.name && <small>{person.name}</small>}
+          <span className="pv-email"><Mail size={12} />{person.email}</span>
+        </div>
+      </div>
+    </td>
+    <td>{person.specialty ? <span className="pv-specialty"><Wrench size={13} />{person.specialty}</span> : "Non renseignée"}</td>
+    <td><span className="pv-location"><MapPin size={14} />{person.serviceCity || "Non renseignée"}</span></td>
+    <td>
+      <time dateTime={person.createdAt.toISOString()}>
+        <span className="sr-only">Inscription le </span>{dateFormat.format(person.createdAt)}
+        <small>{timeFormat.format(person.createdAt)}</small>
+      </time>
+    </td>
+    <td>
+      <span className="pv-decision">
+        <span className="sr-only">Vérification du dossier </span>
+        {decision && <decision.icon size={14} />}{decision?.label ?? person.status}
+      </span>
+    </td>
+    <td>
+      <span className={s.status} data-suspended={person.isSuspended}>
+        <span className="sr-only">Compte </span><i />{person.isSuspended ? "Suspendu" : "Actif"}
+      </span>
+    </td>
+    <td>
+      <Link href={href} className={s.action} aria-label={`Voir le dossier de ${name}`}>
+        Voir le dossier <ArrowUpRight size={15} />
+      </Link>
+    </td>
+  </tr>;
 }
 
+export default function ProfessionalReviewList({ filters, result }: { filters: AdminProfessionalFilters; result: Result }) {
+  const { professionals, specialties, counts, matching, page, pageCount, pageSize } = result;
+  const filtered = Boolean(filters.q || filters.specialty || filters.status !== "ALL" || filters.account !== "ALL" || filters.sort !== "newest");
+  const stats = [
+    { label: "Tous les professionnels", value: counts.total, icon: UsersRound },
+    { label: "En attente", value: counts.pending, icon: Clock3 },
+    { label: "Approuvés actifs", value: counts.approved, icon: BadgeCheck },
+    { label: "Refusés", value: counts.rejected, icon: CircleX },
+    { label: "Suspendus", value: counts.suspended, icon: ShieldBan },
+  ];
+
+  return <UsersFrame professionals>
+    <section className={`${s.metrics} pv-metrics`} aria-label="Résumé des professionnels">
+      {stats.map(({ label, value, icon: Icon }) => <div key={label}>
+        <i><Icon size={22} strokeWidth={1.7} /></i>
+        <span>{label}</span><strong>{value.toLocaleString("fr-FR")}</strong>
+      </div>)}
+    </section>
+
+    <section className={s.panel} aria-labelledby="pv-list-title">
+      <AdminAutoFiltersForm action="/admin/professionnels" className={`${s.filters} pv-filters`}>
+        <div className={`${s.heading} pv-heading`}>
+          <FileCheck2 size={22} />
+          <div>
+            <h2 id="pv-list-title">Dossiers des professionnels</h2>
+            <p>Consultez chaque dossier avant de prendre une décision.</p>
+          </div>
+          <span role="status">{matching.toLocaleString("fr-FR")} résultat{matching > 1 ? "s" : ""}</span>
+          {filtered && <button type="reset"><RotateCcw size={14} />Réinitialiser</button>}
+        </div>
+        <label className={s.search}>Recherche
+          <Search size={17} />
+          <input type="search" name="q" defaultValue={filters.q} maxLength={100} placeholder="Nom, e-mail ou spécialité" />
+        </label>
+        <label>Spécialité
+          <select name="specialty" defaultValue={filters.specialty}>
+            <option value="">Toutes les spécialités</option>
+            {filters.specialty && !specialties.includes(filters.specialty) && <option>{filters.specialty}</option>}
+            {specialties.map(value => <option value={value} key={value}>{value}</option>)}
+          </select><ChevronDown size={15} />
+        </label>
+        <label>Vérification
+          <select name="status" defaultValue={filters.status}>
+            <option value="ALL">Tous les statuts</option><option value="PENDING_VERIFICATION">En attente</option>
+            <option value="APPROVED">Approuvés</option><option value="REJECTED">Refusés</option>
+          </select><ChevronDown size={15} />
+        </label>
+        <label>Compte
+          <select name="account" defaultValue={filters.account}>
+            <option value="ALL">Tous les comptes</option><option value="ACTIVE">Actifs</option>
+            <option value="SUSPENDED">Suspendus</option>
+          </select><ChevronDown size={15} />
+        </label>
+        <label>Inscription
+          <select name="sort" defaultValue={filters.sort}>
+            <option value="newest">Plus récents</option><option value="oldest">Plus anciens</option>
+          </select><ChevronDown size={15} />
+        </label>
+      </AdminAutoFiltersForm>
+
+      {!professionals.length ? <div className={s.empty}>
+        {counts.total ? <SearchX size={32} /> : <BriefcaseBusiness size={32} />}
+        <h3>{counts.total ? "Aucun dossier correspondant" : "Aucune inscription professionnelle"}</h3>
+        <p>{counts.total ? "Modifiez la recherche ou réinitialisez les filtres." : "Les nouveaux dossiers apparaîtront ici après leur inscription."}</p>
+      </div> : <table className={`${s.table} pv-table`} aria-labelledby="pv-list-title">
+        <thead><tr>
+          {["Professionnel", "Spécialité", "Zone d’intervention", "Inscription", "Vérification", "Compte", "Actions"].map(title =>
+            <th scope="col" key={title}>{title}</th>)}
+        </tr></thead>
+        <tbody key={page}>{professionals.map(person => <ProfessionalRow key={person.id} person={person} />)}</tbody>
+      </table>}
+      <DirectoryPagination label="Pagination des professionnels" page={page} pageCount={pageCount}
+        pageSize={pageSize} matching={matching} href={target => professionalPageHref(filters, target)} />
+    </section>
+  </UsersFrame>;
+}

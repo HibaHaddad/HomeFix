@@ -17,7 +17,7 @@ export type AdminRequestFilters = {
   pageSize: number;
 };
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 8;
 const MAX_PAGE = 100_000;
 const statuses: RequestStatusFilter[] = ["ALL", "SENT", "QUOTED", "PRICE_ACCEPTED", "BOOKED", "EN_ROUTE", "IN_PROGRESS", "COMPLETED", "CANCELLED", "REJECTED", "CONVERSATION"];
 const types: RequestTypeFilter[] = ["ALL", "SERVICE", "MESSAGE"];
@@ -96,8 +96,8 @@ export async function getAdminRequestList(filters: AdminRequestFilters) {
     take: PAGE_SIZE,
     select: {
       id: true, title: true, kind: true, category: true, urgency: true, status: true, createdAt: true,
-      client: { select: { id: true, name: true, email: true } },
-      professional: { select: { id: true, name: true, businessName: true } },
+      client: { select: { id: true, name: true, email: true, profilePhotoMime: true } },
+      professional: { select: { id: true, name: true, businessName: true, profilePhotoMime: true } },
       booking: { select: { status: true, startsAt: true } },
     },
   });
