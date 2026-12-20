@@ -1,7 +1,15 @@
 import { quoteLabel } from "@/lib/intervention-rules";
 import { formatInterventionStatusMessage } from "@/lib/intervention-status-message";
 import Link from "next/link";
-import { ArrowLeft, CalendarClock, ClipboardList, MapPin, Package, Quote as QuoteIcon, UserRound } from "lucide-react";
+import {
+  ArrowLeft, BriefcaseBusiness, CalendarClock, CalendarDays, CheckCircle2, Clock3,
+  Gauge, History, Layers3, Mail, MapPin, MessageSquareText, Package, Phone,
+  ReceiptText, ShieldCheck, UserRound, Wrench, type LucideIcon,
+} from "lucide-react";
+import AdminReviewAvatar from "./AdminReviewAvatar";
+import directory from "./AdminUsersList.module.css";
+import list from "./AdminRequestList.module.css";
+import s from "./AdminRequestDetail.module.css";
 import type { getAdminRequestDetail } from "@/app/lib/admin-requests";
 
 type RequestDetail = NonNullable<Awaited<ReturnType<typeof getAdminRequestDetail>>>;
@@ -10,7 +18,7 @@ const statusLabels: Record<string, string> = {
   EN_ROUTE: "En route", IN_PROGRESS: "En cours", COMPLETED: "Terminée", CANCELLED: "Annulée",
   REJECTED: "Refusée", CONVERSATION: "Conversation libre", PROPOSED: "À confirmer",
   COUNTER_PROPOSED: "Contre-proposition", ACCEPTED: "Accepté", CONFIRMED: "Confirmé",
-  PENDING: "En attente", NEGOTIATING: "En négociation", SUPERSEDED: "Remplacé",
+  PAID: "Paiement confirmé", PENDING: "En attente", NEGOTIATING: "En négociation", SUPERSEDED: "Remplacé",
 };
 const urgencyLabels: Record<string, string> = { NORMAL: "Normale", SOON: "Sous 48 h", URGENT: "Urgente" };
 const dateFormat = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "Africa/Tunis" });
@@ -21,60 +29,160 @@ function label(value: string) {
   return statusLabels[value] ?? value.replaceAll("_", " ");
 }
 
-function Info({ title, value }: { title: string; value: string | number | null | undefined }) {
-  return <div className="admin-request-info"><dt>{title}</dt><dd>{value === null || value === undefined || value === "" ? "Non renseigné" : value}</dd></div>;
+const dayFormat = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", timeZone: "Africa/Tunis" });
+const monthFormat = new Intl.DateTimeFormat("fr-FR", { month: "short", timeZone: "Africa/Tunis" });
+const timeFormat = new Intl.DateTimeFormat("fr-FR", { timeStyle: "short", timeZone: "Africa/Tunis" });
+const amount = (millimes: number) => currencyFormat.format(millimes / 1000);
+
+function Heading({ icon: Icon, children }: { icon: LucideIcon; children: string }) {
+  return <h2 className={s.heading}><Icon size={19} aria-hidden/>{children}</h2>;
+}
+
+function Detail({ title, value, icon: Icon }: { title: string; value: string | null; icon?: LucideIcon }) {
+  return <div><dt>{Icon && <Icon size={15} aria-hidden/>}{title}</dt>
+    <dd>{value?.trim() ? value : <em>Non renseigné</em>}</dd>
+  </div>;
+}
+
+function Contact({ person }: { person: RequestDetail["client"] | RequestDetail["professional"] }) {
+  const pro = "businessName" in person;
+  const business = pro && person.businessName?.trim();
+  return <section className={`${s.card} ${s.contact}`} data-role={pro ? "PROFESSIONAL" : "CLIENT"}>
+    <div className={s.identity}>
+      <AdminReviewAvatar userId={person.id} name={person.name} hasPhoto={Boolean(person.profilePhotoMime)} className={directory.avatar}/>
+      <div><h2>{pro ? "Professionnel" : "Client"}</h2><strong>{business || person.name}</strong></div>
+    </div>
+    {business && business !== person.name && <p><UserRound size={15} aria-label="Contact"/>{person.name}</p>}
+    <p><Mail size={15} aria-label="E-mail"/>{person.email || <em>Non renseigné</em>}</p>
+    <p><Phone size={15} aria-label="Téléphone"/>{person.phone || <em>Non renseigné</em>}</p>
+  </section>;
+}
+
+function Reservation({ booking }: { booking: RequestDetail["booking"] }) {
+  return <section className={s.card}>
+    <Heading icon={CalendarClock}>Réservation</Heading>
+    {booking ? <>
+      <div className={s.slot}>
+        <div className={s.calendar} aria-hidden>
+          <b>{monthFormat.format(booking.startsAt)}</b>{dayFormat.format(booking.startsAt)}
+        </div>
+        <div>
+          <strong>{dateFormat.format(booking.startsAt)}</strong>
+          <p>{timeFormat.format(booking.startsAt)} – {dateFormat.format(booking.startsAt) === dateFormat.format(booking.endsAt)
+            ? timeFormat.format(booking.endsAt) : dateTimeFormat.format(booking.endsAt)}</p>
+        </div>
+      </div>
+      <div className={s.row}>
+        <span className={s.badge} data-status={booking.status}>
+          {booking.status === "ACCEPTED" ? "Créneau accepté" : booking.status === "CONFIRMED" ? "Confirmée" : label(booking.status)}
+        </span>
+        <small>Créneau retenu · {booking.holdsSlot ? "Oui" : "Non"}</small>
+      </div>
+      {booking.reason && <p className={s.note}><b>Motif</b> · {booking.reason}</p>}
+    </> : <p className={s.empty}>Aucune réservation associée.</p>}
+  </section>;
+}
+
+function Quotes({ quotes }: { quotes: RequestDetail["quotes"] }) {
+  return <section className={s.card}>
+    <div className={s.row}><Heading icon={ReceiptText}>Devis</Heading><b className={s.count}>{quotes.length}</b></div>
+    {!quotes.length && <p className={s.empty}>Aucun devis enregistré.</p>}
+    {quotes.map((quote) => <article key={quote.id} className={s.quote} data-status={quote.status}>
+      <div className={s.row}>
+        <h3>{amount(quote.amountMillimes)}</h3>
+        <span className={s.badge} data-status={quote.status}>{quote.status === "REJECTED" ? "Refusé" : label(quote.status)}</span>
+      </div>
+      <p>{quote.details || <em>Aucun détail renseigné</em>}</p>
+      {quote.counterAmountMillimes !== null && <div className={s.counter}>Contre-proposition <strong>{amount(quote.counterAmountMillimes)}</strong></div>}
+      <dl>
+        <Detail title="Création" value={dateTimeFormat.format(quote.createdAt)}/>
+        <Detail title="Valide jusqu’au" value={dateTimeFormat.format(quote.validUntil)}/>
+      </dl>
+    </article>)}
+  </section>;
+}
+
+const actors: Record<string, { name: string; icon: LucideIcon }> = {
+  CLIENT: { name: "Client", icon: UserRound },
+  PROFESSIONAL: { name: "Professionnel", icon: BriefcaseBusiness },
+  ADMIN: { name: "Administrateur", icon: ShieldCheck },
+};
+
+function Timeline({ events }: { events: RequestDetail["events"] }) {
+  return <section className={s.card}>
+    <Heading icon={History}>Historique de la demande</Heading>
+    {!events.length ? <p className={s.empty}>Aucun événement enregistré.</p> :
+      <ol className={s.timeline}>{[...events].reverse().map(event => {
+        const role = event.actor?.role;
+        const actor = role && actors[role];
+        const Icon = actor ? actor.icon : Clock3;
+        return <li key={event.id} data-role={role}>
+          <Icon aria-hidden/>
+          <div className={s.row}>
+            <strong>{label(event.status)}</strong>
+            <time dateTime={event.createdAt.toISOString()}>{dateTimeFormat.format(event.createdAt)}</time>
+          </div>
+          <p>{event.status === "PAID" ? "Paiement confirmé avec succès" : formatInterventionStatusMessage(event.description)}</p>
+          <small>{event.actor ? <><b>{actor ? actor.name : role}</b> {event.actor.name}</> : "Auteur indisponible"}</small>
+        </li>;
+      })}</ol>}
+  </section>;
 }
 
 export default function AdminRequestDetail({ request }: { request: RequestDetail }) {
-  const currentStatus = quoteLabel(request.status, request.quotes[0]) ?? label(request.status);
+  const { booking, equipment, quotes, status } = request;
+  const latest = quotes[0];
+  const currentStatus = quoteLabel(status, latest) ?? label(status);
   const isMessage = request.kind === "MESSAGE";
-  const kindLabel = isMessage ? "Message / conversation" : request.kind === "INTERVENTION" ? "Intervention" : request.kind;
-  const events = [...request.events].reverse();
+  const kind = isMessage ? "Message / conversation" : request.kind === "INTERVENTION" ? "Intervention" : request.kind;
+  const KindIcon = isMessage ? MessageSquareText : Wrench;
+  return <div className={`admin-content ${directory.directory} ${s.page}`}>
+    <Link href="/admin/demandes" className={s.back}><ArrowLeft size={16} aria-hidden/>Retour aux demandes</Link>
+    <header className={`${directory.hero} ${s.hero}`}>
+      <div className={s.row}>
+        <span>{kind} · {request.kind === "INTERVENTION" ? `INT-${request.id}` : `N° ${request.id}`}</span>
+        <div className={`${directory.status} ${list.state} ${s.current}`} data-status={status} data-quote={status === "QUOTED" ? latest?.status : undefined}>
+          <i/> {currentStatus}
+        </div>
+      </div>
+      <h1>{request.title}</h1>
+      <dl className={s.summary} data-urgency={request.urgency}>
+        <Detail icon={Layers3} title="Catégorie" value={request.category}/>
+        <Detail icon={Gauge} title="Urgence" value={urgencyLabels[request.urgency] ?? request.urgency}/>
+        <Detail icon={ReceiptText} title="Dernier devis" value={latest ? amount(latest.amountMillimes) : "Aucun devis"}/>
+        <Detail icon={CalendarDays} title="Rendez-vous" value={!booking ? "Aucun créneau" : booking.status === "CANCELLED" ? "Annulé" : booking.status === "REJECTED" ? "Refusé" : dateTimeFormat.format(booking.startsAt)}/>
+      </dl>
+    </header>
 
-  return <div className="admin-content admin-request-detail-page">
-    <Link href="/admin/demandes" className="admin-back-link"><ArrowLeft size={14}/>Retour aux demandes</Link>
-
-    <div className="admin-page-heading admin-request-detail-heading"><div><div className="admin-eyebrow"><span/>SUPERVISION</div><h1>{request.title}</h1><p>{request.category} · Créée le {dateFormat.format(request.createdAt)}</p></div><div className="admin-request-badges"><span className={`admin-request-kind ${isMessage ? "is-message" : "is-service"}`}>{kindLabel}</span><span className={`admin-status status-${request.status.toLowerCase()}`}><i/>{currentStatus}</span>{request.urgency === "URGENT" && <span className="admin-request-urgency urgency-urgent">Urgente</span>}</div></div>
-
-    <section className="admin-request-detail-grid">
-      <article className="admin-card admin-request-detail-card admin-request-overview">
-        <header className="admin-request-section-title"><span><ClipboardList size={17}/></span><div><h2>Informations de la demande</h2></div></header>
-        <dl className="admin-request-info-grid">
-          <Info title="Type" value={kindLabel}/><Info title="Catégorie" value={request.category}/>
-          <Info title="Urgence" value={urgencyLabels[request.urgency] ?? request.urgency}/><Info title="Statut actuel" value={currentStatus}/>
-          <Info title="Adresse d’intervention" value={request.address}/><Info title="Dates souhaitées" value={request.preferredDates}/>
-          <Info title="Création" value={dateTimeFormat.format(request.createdAt)}/><Info title="Dernière modification" value={dateTimeFormat.format(request.updatedAt)}/>
-          {request.clientConfirmedAt && <Info title="Fin confirmée par le client" value={dateTimeFormat.format(request.clientConfirmedAt)}/>}
-        </dl>
-        <div className="admin-request-description"><h3>{isMessage ? "Message initial" : "Description"}</h3><p>{request.message || "Aucun texte renseigné."}</p></div>
-      </article>
-
-      <article className="admin-card admin-request-detail-card">
-        <header className="admin-request-section-title"><span><UserRound size={17}/></span><div><h2>Personnes associées</h2></div></header>
-        <div className="admin-request-party"><strong>Client</strong><dl><Info title="Nom" value={request.client.name}/><Info title="E-mail" value={request.client.email}/><Info title="Téléphone" value={request.client.phone}/></dl></div>
-        <div className="admin-request-party"><strong>Professionnel</strong><dl><Info title="Nom" value={request.professional.businessName || request.professional.name}/><Info title="Contact" value={request.professional.name}/><Info title="E-mail" value={request.professional.email}/><Info title="Téléphone" value={request.professional.phone}/></dl></div>
-      </article>
-
-      {request.equipment && <article className="admin-card admin-request-detail-card">
-        <header className="admin-request-section-title"><span><Package size={17}/></span><div><h2>Équipement associé</h2><p>Équipement du client relié à la demande</p></div></header>
-        <dl className="admin-request-info-grid"><Info title="Nom" value={request.equipment.name}/><Info title="Catégorie" value={request.equipment.category}/><Info title="Marque" value={request.equipment.brand}/><Info title="Notes" value={request.equipment.notes}/></dl>
-      </article>}
-
-      {request.booking && <article className="admin-card admin-request-detail-card">
-        <header className="admin-request-section-title"><span><CalendarClock size={17}/></span><div><h2>Réservation associée</h2></div></header>
-        <dl className="admin-request-info-grid"><Info title="Statut" value={label(request.booking.status)}/><Info title="Début" value={dateTimeFormat.format(request.booking.startsAt)}/><Info title="Fin" value={dateTimeFormat.format(request.booking.endsAt)}/><Info title="Créneau retenu" value={request.booking.holdsSlot ? "Oui" : "Non"}/><Info title="Motif" value={request.booking.reason}/></dl>
-      </article>}
-
-      {request.quotes.length > 0 && <article className="admin-card admin-request-detail-card admin-request-quotes">
-        <header className="admin-request-section-title"><span><QuoteIcon size={17}/></span><div><h2>Devis associés</h2><p>{request.quotes.length} devis enregistré{request.quotes.length !== 1 ? "s" : ""}</p></div></header>
-        <div className="admin-request-quote-list">{request.quotes.map((quote) => <section className="admin-request-quote" key={quote.id}><div><strong>{currencyFormat.format(quote.amountMillimes / 1000)}</strong><span className={`admin-status status-${quote.status.toLowerCase()}`}><i/>{label(quote.status)}</span></div><p>{quote.details}</p>{quote.counterAmountMillimes !== null && <small>Contre-proposition : {currencyFormat.format(quote.counterAmountMillimes / 1000)}</small>}<small>Valide jusqu’au {dateTimeFormat.format(quote.validUntil)} · Créé le {dateTimeFormat.format(quote.createdAt)}</small></section>)}</div>
-      </article>}
-    </section>
-
-    <section className="admin-card admin-request-timeline-card">
-      <header className="admin-request-section-title"><span><MapPin size={17}/></span><div><h2>Historique enregistré</h2></div></header>
-      {events.length === 0 ? <p className="admin-request-no-events">Aucun événement historique n’est enregistré pour cette demande.</p> : <ol className="admin-request-timeline">{events.map((event) => <li key={event.id}><span className="admin-request-timeline-dot"/><article><div className="admin-request-event-head"><strong>{label(event.status)}</strong><time dateTime={event.createdAt.toISOString()}>{dateTimeFormat.format(event.createdAt)}</time></div><p>{event.status === "PAID" ? "Paiement confirmé avec succès" : formatInterventionStatusMessage(event.description)}</p><small>{event.actor ? `${event.actor.name} · ${event.actor.role}` : "Auteur indisponible"}</small></article></li>)}</ol>}
-    </section>
-
+    <div className={s.layout}>
+      <div className={s.main}>
+        <section className={s.card}>
+          <Heading icon={KindIcon}>{isMessage ? "Message initial" : "Détails de l’intervention"}</Heading>
+          <p className={s.description}>{request.message || <em>Aucun texte renseigné.</em>}</p>
+          <dl className={s.location}>
+            <Detail icon={MapPin} title="Adresse d’intervention" value={request.address}/>
+            <Detail icon={CalendarDays} title="Dates souhaitées" value={request.preferredDates}/>
+          </dl>
+          <div className={s.dates}>
+            <small>Créée le {dateTimeFormat.format(request.createdAt)}</small>
+            <small>Modifiée le {dateTimeFormat.format(request.updatedAt)}</small>
+          </div>
+          {request.clientConfirmedAt && <p className={s.confirmation}><CheckCircle2 size={16} aria-hidden/>Fin confirmée par le client le {dateTimeFormat.format(request.clientConfirmedAt)}</p>}
+        </section>
+        <div className={s.people}><Contact person={request.client}/><Contact person={request.professional}/></div>
+        {equipment && <section className={s.card}>
+          <Heading icon={Package}>Équipement du client</Heading>
+          <dl className={s.equipment}>
+            <Detail title="Nom" value={equipment.name}/><Detail title="Catégorie" value={equipment.category}/>
+            <Detail title="Marque" value={equipment.brand}/><Detail title="Notes" value={equipment.notes}/>
+          </dl>
+        </section>}
+        <Timeline events={request.events}/>
+      </div>
+      <aside className={s.side} aria-label="Réservation et devis">
+        <Reservation booking={booking}/>
+        <Quotes quotes={quotes}/>
+      </aside>
+    </div>
   </div>;
 }

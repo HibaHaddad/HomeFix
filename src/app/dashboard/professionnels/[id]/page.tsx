@@ -6,7 +6,11 @@ import { prisma } from "@/app/lib/prisma";
 import { visibleProfessional } from "@/app/lib/professional-directory";
 import { getClient } from "@/app/lib/client-access";
 import { ProfessionalAvatar } from "@/components/client/ProfessionalCard";
-import ProfessionalContact from "@/components/client/ProfessionalContact";
+import InterventionComposer from "@/components/client/InterventionComposer";
+import ContactButton from "@/components/client/ContactButton";
+import ProfileTabs from "@/components/client/ProfileTabs";
+import s from "@/components/client/ClientProProfile.module.css";
+import { ArrowLeft, Award, BadgeCheck, BriefcaseBusiness, CalendarClock, MapPin, MapPinned, ShieldCheck, Star, UserRound } from "lucide-react";
 import ProfessionalReportButton from "@/components/client/ProfessionalReportButton";
 import Icon from "@/components/professional/ProfessionalIcon";
 import { availabilityLabels } from "@/lib/directory-filters";
@@ -47,18 +51,54 @@ export default async function ProfessionalProfilePage({ params, searchParams }: 
     return `/dashboard/professionnels/${id}${query.size ? `?${query}` : ""}#avis`;
   }
   const price = p.priceMin !== null ? p.priceMax !== null && p.priceMax !== p.priceMin ? `${p.priceMin}–${p.priceMax} TND` : `Dès ${p.priceMin} TND` : p.priceRange || "Sur devis";
-  return <>
-    <Link className="client-back" href={back}><Icon name="chevron-left" size={17}/> Retour aux professionnels</Link>
-    <section className="client-profile-hero"><ProfessionalAvatar id={p.id} name={p.name} hasPhoto={!!p.profilePhotoMime}/><div><span className="eyebrow">{p.specialty || "SERVICES À DOMICILE"}</span><h1>{p.businessName || p.name}</h1><p>{p.businessName && `${p.name} · `}{p.serviceCity || "Zone non renseignée"}</p><div className="client-profile-badges">{p.verifiedAt && <span><Icon name="shield" size={15}/> Profil vérifié par HomeFix</span>}<span><Icon name="star" size={15}/>{publicRating !== null ? `${publicRating.toFixed(1)} / 5 · ${summary._count} avis` : summary._count ? `${summary._count} avis` : "Pas encore d’avis"}</span></div></div><ProfessionalReportButton professionalId={p.id} name={p.businessName || p.name}/></section>
-    <div className="client-profile-layout"><div className="client-profile-sections">
-      <section className="client-panel"><span className="eyebrow">FAISONS CONNAISSANCE</span><h2>À propos</h2><p className="client-pre-wrap">{p.description || "Ce professionnel n’a pas encore ajouté de présentation. Contactez-le pour discuter de votre projet."}</p></section>
-      <section className="client-panel"><h2>Services & savoir-faire</h2><span className="directory-specialty">{p.specialty || "Services non renseignés"}</span><dl className="client-profile-facts"><div><dt>Expérience</dt><dd>{p.experienceYears !== null ? `${p.experienceYears} ans` : p.experience || "Non renseignée"}</dd></div><div><dt>Zone principale</dt><dd>{p.serviceCity || "Non renseignée"}</dd></div><div><dt>Zones d’intervention</dt><dd>{p.coveredAreas || "À confirmer avec le professionnel"}</dd></div><div><dt>Disponibilité annoncée</dt><dd>{p.availability ? availabilityLabels[p.availability] : "À confirmer"}</dd></div></dl></section>
-      <section className="client-panel" id="avis">
+  const name = p.businessName || p.name;
+  const experience = p.experienceYears !== null ? `${p.experienceYears} ${p.experienceYears === 1 ? "an" : "ans"}` : p.experience || "Non renseignée";
+  const availability = availabilityLabels[p.availability || ""] ?? "À confirmer";
+  return <div className={s.profile}>
+    <Link className={s.back} href={back}><ArrowLeft size={16}/>Retour aux professionnels</Link>
+    <header className={s.hero}>
+      <ProfessionalAvatar id={p.id} name={p.name} hasPhoto={!!p.profilePhotoMime}/>
+      <div className={s.identity}>
+        <div className={s.specialty}><BriefcaseBusiness size={16}/>{p.specialty || "Services à domicile"}</div>
+        <h1>{name}</h1>
+        <div className={s.byline}>
+          {p.businessName && p.name !== p.businessName && <span><UserRound size={15}/>{p.name}</span>}
+          <span><MapPin size={15}/>{p.serviceCity || "Zone non renseignée"}</span>
+        </div>
+      </div>
+      <div className={s.badges}>
+        {p.verifiedAt && <span><BadgeCheck size={17}/>Profil vérifié par HomeFix</span>}
+        <a href="#avis"><Star size={17} fill="currentColor"/>
+          {publicRating !== null && <strong>{publicRating.toFixed(1)} / 5</strong>}
+          {summary._count ? `${summary._count} avis` : "Pas encore d’avis"}
+        </a>
+      </div>
+    </header>
+    <div className={s.layout}>
+      <ProfileTabs key={id} initialReviews={!!before}>
+        <section>
+          <h2>À propos</h2>
+          <p className={s.bio}>{p.description || "Ce professionnel n’a pas encore ajouté de présentation. Contactez-le pour discuter de votre projet."}</p>
+          <div className={s.facts}>
+            <div><Award/><span>Expérience</span><strong>{experience}</strong></div>
+            <div><MapPinned/><span>Zone principale</span><strong>{p.serviceCity || "Non renseignée"}</strong></div>
+          </div>
+        </section>
+        <section>
+          <h2>Services et expertise</h2>
+          <dl className={s.expertise}>
+            <div><dt><BriefcaseBusiness/>Spécialité</dt><dd>{p.specialty || "Services non renseignés"}</dd></div>
+            <div><dt><Award/>Expérience</dt><dd>{experience}</dd></div>
+            <div><dt><MapPinned/>Zones d’intervention</dt><dd>{p.coveredAreas || "À confirmer avec le professionnel"}</dd></div>
+            <div><dt><CalendarClock/>Disponibilité annoncée</dt><dd>{availability}</dd></div>
+          </dl>
+        </section>
+        <section className={s.reviews}>
         <h2>Avis clients</h2>
         {!before && <details className="cx-details"><summary>Laisser un avis</summary><ReviewEditor professionalId={p.id}/></details>}
-        {reviews.length ? reviews.map(r => <article className="client-review" key={r.id}>
+        {reviews.length ? reviews.map(r => <article className={s.review} key={r.id}>
           <div><strong>Client HomeFix</strong><time dateTime={r.createdAt.toISOString()}>{r.createdAt.toLocaleDateString("fr-TN", { timeZone: "Africa/Tunis" })}</time></div>
-          <span className="client-review-rating">{r.rating !== null ? `${"★".repeat(r.rating)}${"☆".repeat(5 - r.rating)} · ${r.rating}/5` : "Avis écrit"}</span>
+          <span className={s.stars}>{r.rating !== null ? `${"★".repeat(r.rating)}${"☆".repeat(5 - r.rating)} · ${r.rating}/5` : "Avis écrit"}</span>
           {r.comment && <p>{r.comment}</p>}
         </article>) : <div className="client-reviews-empty"><Icon name="star" size={25}/><p>{before ? "Aucun avis plus ancien." : "Aucun avis publié pour le moment."}</p></div>}
         {(before || reviewRows.length > pageSize) && <nav className="flow-request-pagination" aria-label="Pagination des avis">
@@ -66,7 +106,20 @@ export default async function ProfessionalProfilePage({ params, searchParams }: 
           {reviewRows.length > pageSize && <Link className="cx-btn secondary" href={reviewsLink(reviews.at(-1)?.id)}>Avis plus anciens</Link>}
         </nav>}
       </section>
-      <ProfessionalContact key={p.id} professionalId={p.id} address={profile?.address || ""}/>
-    </div><aside className="client-profile-aside"><section className="client-panel"><span className="eyebrow">VOTRE PROJET COMMENCE ICI</span><h2>{price}</h2><p>Tarif indicatif. Le montant final et la disponibilité sont à confirmer ensemble.</p><a className="button button-dark" href="#contact">Demander une intervention</a><a className="client-contact-link" href="#contact">Envoyer un message <Icon name="message" size={15}/></a></section><div className="directory-trust"><Icon name="shield" size={24}/><strong>Un accord clair, avant tout.</strong><p>Discutez des détails et du tarif avant de confirmer votre intervention.</p></div></aside></div>
-  </>;
+      </ProfileTabs>
+      <aside className={s.aside} aria-label="Contacter le professionnel">
+        <section className={s.booking}>
+          <span>Tarif indicatif</span>
+          <h2>{price}</h2>
+          <p className={s.availability}><CalendarClock size={18}/>{availability}</p>
+          <div className={s.actions}>
+            <InterventionComposer key={p.id} professionalId={p.id} address={profile?.address || ""} profileName={name}/>
+            <ContactButton professionalId={p.id} label="Envoyer un message"/>
+          </div>
+          <p className={s.trust}><ShieldCheck size={19}/>Le rendez-vous sera confirmé après accord sur le créneau et le devis.</p>
+        </section>
+        <ProfessionalReportButton professionalId={p.id} name={name}/>
+      </aside>
+    </div>
+  </div>;
 }

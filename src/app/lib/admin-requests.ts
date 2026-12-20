@@ -119,8 +119,8 @@ export async function getAdminRequestDetail(id: number) {
     select: {
       id: true, kind: true, conversationId: true, title: true, message: true, category: true, urgency: true,
       address: true, preferredDates: true, status: true, clientConfirmedAt: true, createdAt: true, updatedAt: true,
-      client: { select: { id: true, name: true, email: true, phone: true } },
-      professional: { select: { id: true, name: true, businessName: true, email: true, phone: true } },
+      client: { select: { id: true, name: true, email: true, phone: true, profilePhotoMime: true } },
+      professional: { select: { id: true, name: true, businessName: true, email: true, phone: true, profilePhotoMime: true } },
       equipment: { select: { id: true, name: true, category: true, brand: true, notes: true } },
       quotes: { orderBy: { createdAt: "desc" }, select: { id: true, amountMillimes: true, details: true, status: true, counterAmountMillimes: true, validUntil: true, createdAt: true } },
       booking: { select: { id: true, status: true, startsAt: true, endsAt: true, holdsSlot: true, reason: true } },
