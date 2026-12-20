@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { chatCommand, getChatSocket } from "@/lib/chat-socket";
+import { formatInterventionStatusMessage } from "@/lib/intervention-status-message";
+import { chatCommand, getChatSocket, retainChatSocket } from "@/lib/chat-socket";
 import type { ChatMessage } from "@/lib/chat-types";
 import type { WorkspaceNotification } from "@/lib/notification-types";
 import NotificationIcon from "@/components/notifications/NotificationIcon";
@@ -67,10 +68,10 @@ export default function ChatNotifications({ userId, professional = false }: { us
       if (!path.current.endsWith("/messagerie")) scheduleRefresh();
     };
     const connect = () => { void synchronize(); if (connectedBefore) scheduleRefresh(); connectedBefore = true; };
-    socket.on("connect", connect); socket.on("chat:message", receive); socket.on("notification:new", receiveNotification); socket.connect();
+    socket.on("connect", connect); socket.on("chat:message", receive); socket.on("notification:new", receiveNotification); const release = retainChatSocket(socket);
     if (socket.connected) connect();
-    return () => { disposed = true; clearTimeout(state.timer); state.dirty = false; state.flush = undefined; socket.off("connect", connect); socket.off("chat:message", receive); socket.off("notification:new", receiveNotification); socket.disconnect(); };
+    return () => { disposed = true; clearTimeout(state.timer); state.dirty = false; state.flush = undefined; socket.off("connect", connect); socket.off("chat:message", receive); socket.off("notification:new", receiveNotification); release(); };
   }, [userId, professional, router, startRefresh]);
   useEffect(() => { if (!notice) return; const timer = setTimeout(() => setNotice(null), 7000); return () => clearTimeout(timer); }, [notice]);
-  return notice ? <aside className="rt-notification" role="status"><NotificationIcon type={notice.type} className="nx-toast-icon"/><Link href={notice.href} onClick={() => { if (notice.kind === "intervention") void markRead(notice.id).catch(() => {}); setNotice(null); }}>{notice.kind === "message" && notice.count > 1 ? `${notice.count} nouveaux messages` : notice.title}<small>{notice.type === "REVIEW_RECEIVED" ? "Voir les avis clients →" : notice.type === "PAYMENT_RECEIVED" && !professional ? "Voir le reçu →" : notice.kind === "intervention" ? "Voir le suivi de l’intervention →" : "Ouvrir la conversation →"}</small></Link><button aria-label="Fermer la notification" onClick={() => setNotice(null)}>×</button></aside> : null;
+  return notice ? <aside className="rt-notification" role="status"><NotificationIcon type={notice.type} className="nx-toast-icon"/><Link href={notice.href} onClick={() => { if (notice.kind === "intervention") void markRead(notice.id).catch(() => {}); setNotice(null); }}>{notice.kind === "message" && notice.count > 1 ? `${notice.count} nouveaux messages` : formatInterventionStatusMessage(notice.title)}<small>{notice.type === "REVIEW_RECEIVED" ? "Voir les avis clients →" : notice.type === "PAYMENT_RECEIVED" && !professional ? "Voir le reçu →" : notice.kind === "intervention" ? "Voir le suivi de l’intervention →" : "Ouvrir la conversation →"}</small></Link><button aria-label="Fermer la notification" onClick={() => setNotice(null)}>×</button></aside> : null;
 }

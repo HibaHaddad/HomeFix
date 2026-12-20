@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import { clientOverview } from "@/app/lib/client-overview";
 import { tunisDay, tunisTime } from "@/lib/availability";
+import { quoteLabel } from "@/lib/intervention-rules";
 import { getInterventionProgress, interventionSteps } from "@/lib/intervention-progress";
 import { money, statusLabels } from "@/lib/client-domain";
 import WorkspaceForm from "./WorkspaceForm";
@@ -60,7 +61,7 @@ function Avatar({ id, name, photo, animate = false }: { id: number; name: string
 type OverviewData = Awaited<ReturnType<typeof clientOverview>>;
 
 function ActiveIntervention({ item }: { item: NonNullable<OverviewData["intervention"]> }) {
-  const progress = getInterventionProgress({ status: item.status, booking: item.booking, quotes: [], events: [] });
+  const progress = getInterventionProgress({ status: item.status, booking: item.booking, quotes: item.quotes, events: [] });
   const step = progress.index;
   const name = item.professional.businessName || item.professional.name;
   const booked = item.booking && !["CANCELLED", "REJECTED"].includes(item.booking.status) ? item.booking : null;
@@ -84,7 +85,7 @@ function ActiveIntervention({ item }: { item: NonNullable<OverviewData["interven
       {interventionSteps.map((label, index) => {
         const Icon = stepIcons[index];
         return <li key={label} data-state={index < step ? "done" : index === step ? "current" : undefined} aria-current={index === step ? "step" : undefined}>
-        <span>{index < step ? <Check size={16} aria-hidden="true"/> : <Icon size={16} aria-hidden="true"/>}</span>{label}
+        <span>{index < step ? <Check size={16} aria-hidden="true"/> : <Icon size={16} aria-hidden="true"/>}</span>{index === step ? quoteLabel(item.status, item.quotes[0]) ?? label : label}
         </li>;
       })}
     </ol>
@@ -146,7 +147,7 @@ export default async function ClientOverview({ clientId, name }: { clientId: num
     <div className={styles.grid}>
       <section className={`${styles.panel} ${styles.active}`} aria-labelledby="client-active-title">
         <div className={styles.panelHeading}><h2 id="client-active-title">Intervention en cours</h2>{intervention
-          ? <span className={styles.status}><i aria-hidden="true"/>{statusLabels[intervention.status]}</span>
+          ? <span className={styles.status}><i aria-hidden="true"/>{quoteLabel(intervention.status, intervention.quotes[0]) ?? statusLabels[intervention.status]}</span>
           : <Wrench size={19} aria-hidden="true"/>}</div>
         {intervention ? <ActiveIntervention item={intervention}/> : <div className={styles.activeEmpty}>
           <span className={styles.emptyIcon}><Wrench size={21} aria-hidden="true"/></span>

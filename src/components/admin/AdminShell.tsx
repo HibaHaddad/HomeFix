@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import HomeFixBrand from "@/components/HomeFixBrand";
 import LogoutButton from "@/components/LogoutButton";
-import { getChatSocket } from "@/lib/chat-socket";
+import { getChatSocket, retainChatSocket } from "@/lib/chat-socket";
 
 const navigation = [
   { label: "Vue générale", href: "/admin", icon: LayoutDashboard, available: true, group: "Pilotage" },
@@ -64,11 +64,11 @@ export default function AdminShell({ adminName, unreadCount, children }: { admin
     const refresh = () => router.refresh();
     socket.on("notification:new", refresh);
     socket.on("connect", refresh);
-    socket.connect();
+    const release = retainChatSocket(socket);
     return () => {
       socket.off("notification:new", refresh);
       socket.off("connect", refresh);
-      socket.disconnect();
+      release();
     };
   }, [router]);
 

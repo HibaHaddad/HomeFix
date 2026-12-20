@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, Check, CheckCheck, ChevronDown, FileText, LoaderCircle, Search, MapPin, Paperclip, Send, MessageSquare, X } from "lucide-react";
 import type { WorkspaceData } from "@/app/lib/client-workspace";
 import type { ChatMessage } from "@/lib/chat-types";
-import { chatCommand, getChatSocket, uploadChatAttachment } from "@/lib/chat-socket";
+import { chatCommand, getChatSocket, retainChatSocket, uploadChatAttachment } from "@/lib/chat-socket";
 import { dateLabel } from "@/lib/client-domain";
 import { formatBookingChatText } from "@/lib/booking-message";
 import { formatInterventionStatusMessage } from "@/lib/intervention-status-message";
@@ -112,8 +112,9 @@ export default function RealtimeChat({ requests, selected, professional = false,
     const workflowUpdated = () => { void reload(); };
     const disconnect = () => { setConnected(false); setOnline(false); setTyping(false); };
     socket.on("connect", open); socket.on("disconnect", disconnect); socket.on("chat:message", receive); socket.on("chat:message-updated", updated); socket.on("intervention:updated", workflowUpdated); socket.on("chat:receipts", receipts); socket.on("chat:presence", presence); socket.on("chat:typing", writing);
-    if (socket.connected) void open(); else { socket.connect(); void reload(); }
-    return () => { disposed = true; clearTimeout(typingTimer); socket.off("connect", open); socket.off("disconnect", disconnect); socket.off("chat:message", receive); socket.off("chat:message-updated", updated); socket.off("intervention:updated", workflowUpdated); socket.off("chat:receipts", receipts); socket.off("chat:presence", presence); socket.off("chat:typing", writing); if (socket.connected) { void chatCommand("chat:typing", { requestId: activeId, typing: false }).catch(() => {}); void chatCommand("chat:close", {}).catch(() => {}); } };
+    const release = retainChatSocket(socket);
+    if (socket.connected) void open(); else void reload();
+    return () => { release(); disposed = true; clearTimeout(typingTimer); socket.off("connect", open); socket.off("disconnect", disconnect); socket.off("chat:message", receive); socket.off("chat:message-updated", updated); socket.off("intervention:updated", workflowUpdated); socket.off("chat:receipts", receipts); socket.off("chat:presence", presence); socket.off("chat:typing", writing); if (socket.connected) { void chatCommand("chat:typing", { requestId: activeId, typing: false }).catch(() => {}); void chatCommand("chat:close", {}).catch(() => {}); } };
   }, [activeId, reload]);
   useEffect(() => {
     if (!activeId || !actorId || !connected) return;

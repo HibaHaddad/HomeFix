@@ -39,7 +39,7 @@ export async function submitComplaint(request: Request, professional: boolean) {
     if (professional && input.type === "report") throw new SupportComplaintError("Type de demande invalide.");
     const complaint = input.type === "report"
       ? await createProfessionalReport(client.id, input, files)
-      : await createClientComplaint(client.id, input, await supportFiles(files), professional);
+      : await createClientComplaint(client.id, input, await supportFiles(files), professional, request.headers.get("Idempotency-Key"));
     return Response.json({ ok: true, id: complaint.id }, { status: 201 });
   } catch (error) {
     if (error instanceof SupportComplaintError) return Response.json({ error: error.message }, { status: error.status });

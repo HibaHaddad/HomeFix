@@ -25,6 +25,11 @@ export function attachChatServer(http: HttpServer, options: ChatServerOptions) {
     },
   });
 
+  io.engine.on("connection_error", ({ code, req }) => {
+    // Never log request headers, the query string or session identifiers.
+    console.warn("[chat] Engine.IO connection_error", { code, method: req.method });
+  });
+
   async function dispatch(events: ChatEvent[]) {
     for (const item of events) {
       if (item.event === "disconnect") {

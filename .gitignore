@@ -56,3 +56,7 @@ next-env.d.ts
 /.migration-audit/migrate-production.sql
 /prisma/dev.db
 .neon
+
+
+# Rapports de recette et données sensibles
+/reports/

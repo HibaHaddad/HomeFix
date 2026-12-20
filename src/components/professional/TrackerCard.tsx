@@ -1,3 +1,4 @@
+import { formatInterventionStatusMessage } from "@/lib/intervention-status-message";
 import Link from "next/link";
 import { useState } from "react";
 import {
@@ -75,7 +76,7 @@ export default function TrackerCard({ request: r, selected }: { request: Profess
       <div>
         {r.events.length ? <ol className={tracker.history}>
           {r.events.map(event => <li key={event.id}><time dateTime={event.createdAt}>{dateLabel(event.createdAt)}</time>
-            {event.description}</li>)}
+            {formatInterventionStatusMessage(event.description)}</li>)}
         </ol> : <p className={tracker.booking}>Aucun événement enregistré.</p>}
       </div>
     </div>

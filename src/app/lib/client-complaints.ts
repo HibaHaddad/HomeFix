@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "./prisma";
 import { emitChatEvent } from "./chat-events";
@@ -22,7 +23,7 @@ export async function supportFiles(files: File[]): Promise<SupportFile[]> {
   }));
 }
 
-export async function storeClientComplaint(tx: Prisma.TransactionClient, clientId: number, value: unknown, files: SupportFile[] = [], report?: ReturnType<typeof validateProfessionalReport>, professional = false) {
+export async function storeClientComplaint(tx: Prisma.TransactionClient, clientId: number, value: unknown, files: SupportFile[] = [], report?: ReturnType<typeof validateProfessionalReport>, professional = false, submission?: { submissionId: string; submissionHash: string }) {
   // Complaint.clientId identifies the author. professionalId is reserved for the target of a report.
   const input = report ?? validateSupportComplaint(value, professional);
   const access = professional ? approvedProfessional : { role: "CLIENT", status: "ACTIVE", isSuspended: false };
@@ -47,7 +48,7 @@ export async function storeClientComplaint(tx: Prisma.TransactionClient, clientI
     if (duplicate) throw new SupportComplaintError("Vous avez déjà envoyé un signalement similaire pour ce professionnel. Consultez Mes signalements pour en suivre le traitement.", 409);
   }
   if (await tx.complaint.count({ where: { clientId, createdAt: { gte: new Date(Date.now() - 60000) } } }) >= 5) throw new SupportComplaintError("Veuillez patienter une minute avant d’envoyer une nouvelle demande.", 429);
-  const complaint = await tx.complaint.create({ data: { clientId, ...input, reportedName, attachments: { create: files.map(file => ({ name: file.name, mime: file.mime, size: file.data.byteLength, data: file.data })) } }, select: { id: true, requestId: true } });
+  const complaint = await tx.complaint.create({ data: { clientId, ...input, ...submission, reportedName, attachments: { create: files.map(file => ({ name: file.name, mime: file.mime, size: file.data.byteLength, data: file.data })) } }, select: { id: true, requestId: true } });
   const admins = await tx.user.findMany({ where: { role: "ADMIN", isSuspended: false, notificationEnabled: true }, select: { id: true } });
   const authorName = professional ? client.businessName || client.name : client.name;
   const event = report ? "Nouveau signalement"
@@ -62,8 +63,37 @@ export async function storeClientComplaint(tx: Prisma.TransactionClient, clientI
   return { complaint, notifications };
 }
 
-export async function createClientComplaint(clientId: number, input: unknown, files: SupportFile[], professional = false) {
-  const result = await prisma.$transaction(tx => storeClientComplaint(tx, clientId, input, files, undefined, professional), { isolationLevel: "Serializable" });
+export async function createClientComplaint(clientId: number, input: unknown, files: SupportFile[], professional = false, key: string | null = null) {
+  if (key !== null && !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(key)) {
+    throw new SupportComplaintError("Identifiant d’envoi invalide.");
+  }
+  const submission = key ? {
+    submissionId: key,
+    submissionHash: createHash("sha256").update(JSON.stringify([
+      validateSupportComplaint(input, professional),
+      files.map(f => [f.name, f.mime, createHash("sha256").update(f.data).digest("hex")]),
+    ])).digest("hex"),
+  } : undefined;
+  async function replay() {
+    if (!submission) return null;
+    const saved = await prisma.complaint.findUnique({
+      where: { clientId_submissionId: { clientId, submissionId: submission.submissionId } },
+      select: { id: true, submissionHash: true },
+    });
+    if (saved && saved.submissionHash !== submission.submissionHash) {
+      throw new SupportComplaintError("Cet envoi a déjà été enregistré. Consultez votre historique avant de créer une autre demande.", 409);
+    }
+    return saved && { id: saved.id };
+  }
+  const previous = await replay();
+  if (previous) return previous;
+  // A concurrent submit can commit after the read. Only the winner publishes events.
+  const result = await prisma.$transaction(tx => storeClientComplaint(tx, clientId, input, files, undefined, professional, submission), { isolationLevel: "Serializable" })
+    .catch(async error => {
+      const saved = await replay();
+      if (saved) return { complaint: { ...saved, requestId: null }, notifications: [] };
+      throw error;
+    });
   for (const notification of result.notifications) await emitChatEvent(notification.userId, "notification:new", { ...notification, createdAt: notification.createdAt.toISOString() });
   if (!professional && result.complaint.requestId) { try { await detectSanctions(result.complaint.requestId); } catch (error) { console.error("Sanction detection deferred", error instanceof Error ? error.name : "Unknown"); } }
   return { id: result.complaint.id };

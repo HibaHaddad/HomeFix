@@ -526,6 +526,9 @@ model ClientNotification {
 model Complaint {
   id Int @id @default(autoincrement())
   clientId Int
+  submissionId String? @db.Uuid
+  submissionHash String?
+  @@unique([clientId, submissionId])
   requestId Int?
   professionalId Int?
   reportReason String?

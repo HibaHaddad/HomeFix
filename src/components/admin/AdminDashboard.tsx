@@ -1,5 +1,6 @@
 "use client";
 
+import { quoteLabel } from "@/lib/intervention-rules";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import s from "./AdminDashboard.module.css";
@@ -174,7 +175,7 @@ function Operations({ data }: { data: DashboardData }) {
             <td><strong>{active < 2 && <i aria-hidden="true">{initials(row.name)}</i>}
               <span>{row.name}{"category" in row && <small>{row.category}</small>}</span></strong></td>
             <td>{row.detail}</td>
-            <td><span className={s.badge} data-status={row.status}>{labelStatus(row.status)}</span></td>
+            <td><span className={s.badge} data-status={row.status}>{("quotes" in row ? quoteLabel(row.status, row.quotes[0]) : null) ?? labelStatus(row.status)}</span></td>
             <td><time dateTime={row.createdAt.toISOString()}>{formatDate(row.createdAt)}</time></td>
             {active === 1 && <td><Link href={`/admin/professionnels/${row.id}`}>Dossier <ArrowRight size={14}/></Link></td>}
           </tr>)}</tbody>

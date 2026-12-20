@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import type { WorkspaceData } from "@/app/lib/client-workspace";
 import { tunisDay } from "@/lib/availability";
+import { quoteLabel } from "@/lib/intervention-rules";
 import { dateLabel, money, statusLabels } from "@/lib/client-domain";
 import { getInterventionProgress, interventionSteps } from "@/lib/intervention-progress";
 import { requestsForTracking } from "@/lib/request-list";
@@ -53,7 +54,7 @@ function RequestCard({ r, icon: Icon }: { r: RequestItem; icon: LucideIcon }) {
     <div className={styles.top}>
       <span className={styles.tile}><Icon size={21}/></span>
       <div className={styles.title}><small>{r.category}</small><h2>{r.title}</h2></div>
-      <span className={styles.badge} data-status={r.status}>{statusLabels[r.status] || r.status}</span>
+      <span className={styles.badge} data-status={r.status}>{quoteLabel(r.status, quote) ?? statusLabels[r.status] ?? r.status}</span>
     </div>
     <Progress request={r}/>
     <p className={styles.message}>{r.message}</p>

@@ -39,7 +39,7 @@ export async function clientWorkspace(clientId: number, before?: number, selecte
     prisma.user.findUniqueOrThrow({ where: { id: clientId }, select: { name: true, email: true, phone: true, address: true, city: true, notificationEnabled: true, profilePhotoMime: true } }),
     prisma.serviceRequest.count({ where: { clientId, kind: { not: "MESSAGE" }, status: { notIn: ["CANCELLED", "COMPLETED", "REJECTED"] } } }),
     prisma.serviceRequest.count({ where: { clientId, status: "COMPLETED" } }),
-    prisma.quote.count({ where: { request: { clientId }, status: "PENDING", validUntil: { gt: new Date() } } }),
+    prisma.quote.count({ where: { request: { clientId, status: "QUOTED" }, status: "PENDING", validUntil: { gt: new Date() } } }),
     prisma.booking.count({ where: { request: { clientId }, status: "CONFIRMED", startsAt: { gte: new Date() } } }),
   ]);
   const categories = await activeServiceCategories();

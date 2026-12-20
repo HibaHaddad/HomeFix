@@ -17,6 +17,7 @@ export default function HomeFixHelp({ name, email, professional = false, initial
   const [files, setFiles] = useState<File[]>([]);
   const [openedAs, setOpenedAs] = useState("complaint");
   const sending = useRef(false);
+  const submissionId = useRef<string | null>(null);
   const [type, setType] = useState("complaint");
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState(initialRequestId ? "intervention" : "");
@@ -53,7 +54,8 @@ export default function HomeFixHelp({ name, email, professional = false, initial
     for (const file of files) body.append("files", file);
     sending.current = true; setBusy(true);
     try {
-      const response = await fetch(endpoint, { method: "POST", body });
+      submissionId.current ??= crypto.randomUUID();
+      const response = await fetch(endpoint, { method: "POST", body, headers: { "Idempotency-Key": submissionId.current } });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "L’envoi a échoué. Réessayez.");
       form.reset();
@@ -65,6 +67,7 @@ export default function HomeFixHelp({ name, email, professional = false, initial
   }
 
   function resetForm() {
+    submissionId.current = null;
     setType(openedAs);
     setFiles([]);
     setFileError("");

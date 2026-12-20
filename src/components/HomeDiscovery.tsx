@@ -166,6 +166,7 @@ export function HomeDiscovery({ children }: { children: ReactNode }) {
   const [categories, setCategories] = useState<PublicServiceCategory[]>();
   const [unavailable, setUnavailable] = useState(false);
   const [search, setSearch] = useState<HomeSearch | null>(null);
+  const [resetVersion, setResetVersion] = useState(0);
   const root = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -269,10 +270,10 @@ export function HomeDiscovery({ children }: { children: ReactNode }) {
 
   return (
     <div ref={root}>
-      <HomeHero categories={categories} onSearch={searchProfessionals} />
+      <HomeHero key={resetVersion} categories={categories} onSearch={searchProfessionals} />
       <HomeServices categories={categories} unavailable={unavailable} />
       {children}
-      <HomeFeaturedProfessionals search={search} directoryHref={directoryUrl(search)} onReset={() => setSearch(null)} />
+      <HomeFeaturedProfessionals search={search} directoryHref={directoryUrl(search)} onReset={() => { setSearch(null); setResetVersion(version => version + 1); }} />
     </div>
   );
 }

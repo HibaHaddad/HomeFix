@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { InterventionCard, type Intervention } from "@/components/client/ConversationInterventions";
 import { tunisDay, tunisTime } from "@/lib/availability";
+import { quoteLabel } from "@/lib/intervention-rules";
 import { money, statusLabels } from "@/lib/client-domain";
 import { reservationStatus } from "@/lib/reservation-status";
 import { normalizeCategoryName } from "@/lib/service-categories";
@@ -58,7 +59,7 @@ function RequestCard({ row, selected }: { row: Row; selected: boolean }) {
         <div className={styles.client}>{r.client.name}<time dateTime={r.createdAt}>{dateLabel(r.createdAt)}</time></div>
         <h2>{r.title}</h2>
       </div>
-      <span className={styles.badge} data-status={status}>{labels[status] || status}</span>
+      <span className={styles.badge} data-status={status}>{quoteLabel(status, quote) ?? labels[status] ?? status}</span>
     </header>
     <p className={styles.address}><MapPin size={15}/>{r.address || "Adresse à préciser"}</p>
     <div className={styles.summary}>

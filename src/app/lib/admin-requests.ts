@@ -99,6 +99,7 @@ export async function getAdminRequestList(filters: AdminRequestFilters) {
       client: { select: { id: true, name: true, email: true, profilePhotoMime: true } },
       professional: { select: { id: true, name: true, businessName: true, profilePhotoMime: true } },
       booking: { select: { status: true, startsAt: true } },
+      quotes: { orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 1, select: { status: true } },
     },
   });
 

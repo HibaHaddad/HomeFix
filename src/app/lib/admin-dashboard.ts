@@ -158,7 +158,7 @@ export async function getAdminDashboardData(period: DashboardPeriod) {
     prisma.serviceRequest.groupBy({ by: ["status"], where: requestWhere, _count: { _all: true }, orderBy: { _count: { status: "desc" } } }),
     prisma.user.findMany({ orderBy: { createdAt: "desc" }, take: 6, select: { id: true, name: true, email: true, role: true, createdAt: true } }),
     prisma.user.findMany({ where: { role: "PROFESSIONAL" }, orderBy: { createdAt: "desc" }, take: 6, select: { id: true, name: true, specialty: true, status: true, createdAt: true } }),
-    prisma.serviceRequest.findMany({ where: { kind: { not: "MESSAGE" } }, orderBy: { createdAt: "desc" }, take: 6, select: { id: true, title: true, category: true, status: true, createdAt: true, client: { select: { name: true } } } }),
+    prisma.serviceRequest.findMany({ where: { kind: { not: "MESSAGE" } }, orderBy: { createdAt: "desc" }, take: 6, select: { id: true, title: true, category: true, status: true, quotes: { orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 1, select: { status: true } }, createdAt: true, client: { select: { name: true } } } }),
     prisma.complaint.findMany({ where: { reportReason: null }, orderBy: { createdAt: "desc" }, take: 6, select: { id: true, subject: true, status: true, createdAt: true, client: { select: { name: true } } } }),
   ]);
 

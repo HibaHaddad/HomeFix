@@ -1,3 +1,4 @@
+import { quoteLabel } from "@/lib/intervention-rules";
 import Link from "next/link";
 import {
   ArrowUpRight, Ban, CalendarClock, ChevronDown, CircleCheck, CircleX, ClipboardList,
@@ -64,7 +65,7 @@ function RequestRow({ request }: { request: Result["requests"][number] }) {
         {message ? "Message" : kind === "INTERVENTION" ? "Intervention" : kind}
       </span>
     </td>
-    <td><span className={`${s.status} ${r.state}`} data-status={status}><i />{statusLabels[status] ?? status}</span></td>
+    <td><span className={`${s.status} ${r.state}`} data-status={status}><i />{quoteLabel(status, request.quotes[0]) ?? statusLabels[status] ?? status}</span></td>
     <td><span className={r.priority} data-urgency={urgency}>
       {urgent && <Siren size={14} />}{urgencyLabels[urgency] ?? urgency}
     </span></td>

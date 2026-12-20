@@ -1,4 +1,5 @@
 "use client";
+import { formatInterventionStatusMessage } from "@/lib/intervention-status-message";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Bell, Check, CheckCheck, ShieldAlert, ChevronLeft, ChevronRight, LoaderCircle } from "lucide-react";
@@ -19,7 +20,7 @@ const hourFormat = new Intl.DateTimeFormat("fr-TN", { timeStyle: "short", timeZo
 const professionalHour = new Intl.DateTimeFormat("fr-FR", { timeStyle: "short", hourCycle: "h23", timeZone });
 
 function paymentTitle(item: NotificationsPageData["notifications"][number]) {
-  if (item.type !== "PAYMENT_RECEIVED" && item.href?.split("?")[0] !== "/professionnel/revenus") return item.title;
+  if (item.type !== "PAYMENT_RECEIVED" && item.href?.split("?")[0] !== "/professionnel/revenus") return formatInterventionStatusMessage(item.title);
   return item.title.replace(/\b(?:en mode )?Stripe Test\b/gi, "en mode test").replace(/\bStripe\s*/gi, "").trim();
 }
 

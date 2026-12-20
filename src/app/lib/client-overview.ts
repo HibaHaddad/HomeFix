@@ -5,10 +5,11 @@ import { prisma } from "./prisma";
 import { favoriteProfessionals } from "./professional-directory";
 
 const interventionSelect = {
+  quotes: { orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 1, select: { status: true } },
   id: true, title: true, status: true, createdAt: true, conversationId: true,
   professional: { select: { id: true, name: true, businessName: true, profilePhotoMime: true } },
   booking: { select: { status: true, startsAt: true, endsAt: true } },
-} as const;
+} satisfies Prisma.ServiceRequestSelect;
 
 export async function clientOverview(clientId: number, now: Date) {
   const [year, month] = tunisDay(now).split("-").map(Number);
@@ -30,7 +31,7 @@ export async function clientOverview(clientId: number, now: Date) {
     request: { ...owned, status: { in: ["BOOKED", "EN_ROUTE", "IN_PROGRESS"] } },
     status: "CONFIRMED", startsAt: { gte: now },
   };
-  const pendingQuote = { request: { ...owned, status: "QUOTED" }, status: "PENDING", validUntil: { gt: now } };
+  const pendingQuote = { request: { ...active, status: "QUOTED" }, status: "PENDING", validUntil: { gt: now } };
   const toConfirm = { ...owned, status: "COMPLETED", clientConfirmedAt: null };
   // Match the checkout preconditions that can be checked from PostgreSQL.
   // Amounts in both comparisons are from the same row, rather than a client estimate.

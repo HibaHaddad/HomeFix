@@ -12,6 +12,7 @@ import { availabilityHours, HOUR_MS, splitHours } from "@/lib/availability";
 import { bookingRangeLabel } from "@/lib/booking-message";
 import { publishChatEvents } from "./chat-events";
 import { interventionStatusMessages } from "@/lib/intervention-status-message";
+import { progressBlock, quoteDecision } from "@/lib/intervention-rules";
 import { storeClientComplaint } from "./client-complaints";
 import { SupportComplaintError } from "@/lib/support-complaints";
 import { detectSanctions } from "./sanctions";
@@ -215,11 +216,12 @@ async function mutateOnce(actor: Actor, body: Record<string, unknown>) {
     } else if (["quote.accept", "quote.reject", "quote.counter"].includes(action)) {
       clientOnly(); const r = await ownedRequest();
       const q = r.quotes.find((quote) => quote.id === id(body.quoteId));
-      if (!q || q.status !== "PENDING" || +q.validUntil <= Date.now() || r.status !== "QUOTED") throw new WorkflowError("Ce devis n’est plus disponible.", 409);
+      const decision = q && quoteDecision(r.status, r.booking, q, Date.now());
+      if (!q || !decision) throw new WorkflowError("Ce devis n’est plus disponible.", 409);
       const status = action === "quote.accept" ? "ACCEPTED" : action === "quote.reject" ? "REJECTED" : "NEGOTIATING";
       await tx.quote.update({ where: { id: q.id }, data: { status, ...(action === "quote.counter" ? { counterAmountMillimes: amount(body.amount) } : {}) } });
       if (status === "ACCEPTED") {
-        const bookingAccepted = r.booking?.status === "ACCEPTED";
+        const bookingAccepted = decision === "price-and-slot";
         if (bookingAccepted) {
           await freeSlot(r.professionalId, r.booking!.slotId, r.id);
           await tx.booking.update({ where: { requestId: r.id }, data: { status: "CONFIRMED" } });
@@ -227,7 +229,12 @@ async function mutateOnce(actor: Actor, body: Record<string, unknown>) {
         await tx.serviceRequest.update({ where: { id: r.id }, data: { status: bookingAccepted ? "BOOKED" : "PRICE_ACCEPTED" } });
         await tx.clientInvoice.create({ data: { quoteId: q.id, totalMillimes: q.amountMillimes, depositMillimes: deposit(q.amountMillimes) } });
       }
-      await event(r.id, status === "ACCEPTED" ? r.booking?.status === "ACCEPTED" ? "BOOKED" : "PRICE_ACCEPTED" : r.status, status === "ACCEPTED" ? `Prix confirmé par le client : ${money(q.amountMillimes)}.${r.booking?.status === "ACCEPTED" ? " L’intervention est confirmée." : ""}` : status === "REJECTED" ? "Prix refusé par le client" : "Contre-proposition envoyée par le client", r.professionalId ?? undefined);
+      const confirmed = decision === "price-and-slot";
+      const next = status === "ACCEPTED" ? confirmed ? "BOOKED" : "PRICE_ACCEPTED" : r.status;
+      const description = status === "ACCEPTED"
+        ? `Prix confirmé par le client : ${money(q.amountMillimes)}. ${confirmed ? "L’intervention est confirmée." : "Le créneau reste à confirmer."}`
+        : status === "REJECTED" ? "Prix refusé par le client" : "Contre-proposition envoyée par le client";
+      await event(r.id, next, description, r.professionalId ?? undefined);
     } else if (["booking.propose", "booking.cancel", "booking.confirm", "booking.counter", "booking.accept", "booking.reject"].includes(action)) {
       const r = await ownedRequest();
       if (r.kind === "MESSAGE" || ["CANCELLED", "REJECTED", "COMPLETED", "EN_ROUTE", "IN_PROGRESS"].includes(r.status)) throw new WorkflowError("Cette demande ne peut plus être modifiée.", 409);
@@ -240,7 +247,7 @@ async function mutateOnce(actor: Actor, body: Record<string, unknown>) {
         if (r.booking) await tx.booking.update({ where: { requestId: r.id }, data: { status: "REJECTED", reason } });
         await tx.quote.updateMany({ where: { requestId: r.id, status: { in: ["PENDING", "NEGOTIATING"] } }, data: { status: "SUPERSEDED" } });
         await tx.serviceRequest.update({ where: { id: r.id }, data: { status: "REJECTED" } });
-        await event(r.id, "REJECTED", `Demande refus?e : ${reason}`, r.clientId);
+        await event(r.id, "REJECTED", `Demande refusée : ${reason}`, r.clientId);
       } else if (action === "booking.cancel") {
         clientOnly();
         if (!r.booking || ["CANCELLED", "REJECTED"].includes(r.booking.status)) throw new WorkflowError("Aucun rendez-vous à annuler.", 409);
@@ -265,6 +272,8 @@ async function mutateOnce(actor: Actor, body: Record<string, unknown>) {
     } else if (action === "intervention.status") {
       professionalOnly(); const r = await ownedRequest();
       const status = nextProfessionalStatus(r.status, text(body.status, "Statut", 1, 30));
+      const blocked = progressBlock(r.booking, Date.now());
+      if (blocked) throw new WorkflowError(blocked, 409);
       await tx.serviceRequest.update({ where: { id: r.id }, data: { status } });
       const description = interventionStatusMessages[status] || "Votre intervention a été mise à jour";
       await event(r.id, status, description, r.clientId, undefined, "both");
