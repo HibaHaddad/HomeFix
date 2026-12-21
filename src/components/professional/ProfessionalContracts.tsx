@@ -211,9 +211,12 @@ export default async function ProfessionalContracts(props: ContractView) {
                 <div><dt>Signature</dt><dd><DashboardTime date={signature.signedAt}/></dd></div>
                 <div><dt>Date d’effet</dt><dd><DashboardTime date={signature.version.effectiveAt}/></dd></div>
               </dl>
-              <a className={`${styles.secondary} ${styles.documentDownload}`} href={`/api/professionnel/contrats/${signature.id}/pdf`} aria-label={`Télécharger le PDF de la version ${signature.versionId}`}>
-                <Download size={16} aria-hidden="true"/>Télécharger le PDF
-              </a>
+              <div className={styles.downloads}>
+                <a className={`${styles.secondary} ${styles.documentDownload}`} href={`/api/professionnel/contrats/${signature.id}/pdf`} aria-label={`Télécharger le PDF de la version ${signature.versionId}`}>
+                  <Download size={16} aria-hidden="true"/>Télécharger le PDF
+                </a>
+                <a href={`/api/professionnel/contrats/${signature.id}/pdf?original=1`}>Original signé</a>
+              </div>
             </li>;
           })}</ContractHistory> : <div className={styles.documentEmpty}>
             <span className={styles.dashboardIcon}><FolderOpen size={20} aria-hidden="true"/></span>
@@ -278,6 +281,7 @@ export default async function ProfessionalContracts(props: ContractView) {
             </div>
           </div>
           <a href={`/api/professionnel/contrats/${signature.id}/pdf`} className={styles.secondary}><Download size={16} aria-hidden="true"/>Télécharger le PDF</a>
+          <a href={`/api/professionnel/contrats/${signature.id}/pdf?original=1`} className={styles.secondary}>Original signé</a>
         </li>)}</ul> : <p className={styles.emptyHistory}>Aucun contrat signé pour le moment.</p>}
       </section>
     </section>

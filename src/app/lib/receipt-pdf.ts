@@ -1,10 +1,6 @@
 import "server-only";
-import { readFile } from "node:fs/promises";
-import path from "node:path";
-import fontkit from "@pdf-lib/fontkit";
-import { PDFDocument, rgb, type PDFFont } from "pdf-lib";
-import { dateLabel, money } from "@/lib/client-domain";
 import { commissionLabel } from "@/lib/payment-allocation";
+import { bottom, copper, cream, left, navy, peach, pdfDate, pdfLayout, pdfMoney, right, slate, span, white } from "./pdf-layout";
 
 type Receipt = {
   id: number;
@@ -19,87 +15,85 @@ type Receipt = {
   totalMillimes: number;
   paidMillimes: number;
   testPaid: boolean;
+  paymentReference?: string | null;
+  paymentStatus?: string;
   allocation?: { grossMillimes: number; commissionBps: number; commissionMillimes: number; professionalMillimes: number; refundedMillimes: number; refundedCommissionMillimes: number; refundedProfessionalMillimes: number };
 };
 
-let fonts: Promise<Buffer[]> | undefined;
-export function loadPdfFonts() {
-  return fonts ??= Promise.all(["DejaVuSans.ttf", "DejaVuSans-Bold.ttf"].map(name => readFile(path.join(process.cwd(), "assets", "fonts", name))));
-}
-
 export async function createReceiptPdf(receipt: Receipt) {
-  const doc = await PDFDocument.create();
-  doc.registerFontkit(fontkit);
-  doc.setTitle(`Reçu de paiement HomeFix TN · ${receipt.id}`);
-  doc.setAuthor("HomeFix TN");
-  doc.setLanguage("fr-TN");
-  const bytes = await loadPdfFonts();
-  const regular = await doc.embedFont(bytes[0], { subset: true });
-  const bold = await doc.embedFont(bytes[1], { subset: true });
-  const green = rgb(.09, .30, .24), muted = rgb(.42, .48, .44), line = rgb(.86, .90, .85);
-  let page = doc.addPage([595.28, 841.89]);
-  let y = 790;
-  const left = 48, width = 499;
-  const clean = (value: string) => value.normalize("NFC").replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "");
-  function nextPage() { page = doc.addPage([595.28, 841.89]); y = 790; }
-  function room(height: number) { if (y - height < 70) nextPage(); }
-  function text(value: string, size = 11, font: PDFFont = regular, color = green) {
-    // Wrap on words and split long tokens: user-entered content must never
-    // overlap totals or run outside the printable page.
-    for (const paragraph of clean(value).split(/\r?\n/)) {
-      let current = "";
-      for (const word of paragraph.split(/\s+/).filter(Boolean)) {
-        const candidate = current ? `${current} ${word}` : word;
-        if (font.widthOfTextAtSize(candidate, size) <= width) { current = candidate; continue; }
-        if (current) { room(size * 1.6); page.drawText(current, { x: left, y, size, font, color }); y -= size * 1.6; current = ""; }
-        for (const char of word) {
-          if (font.widthOfTextAtSize(current + char, size) > width) { room(size * 1.6); page.drawText(current, { x: left, y, size, font, color }); y -= size * 1.6; current = ""; }
-          current += char;
-        }
-      }
-      room(size * 1.6);
-      if (current) page.drawText(current, { x: left, y, size, font, color });
-      y -= size * 1.6;
-    }
-  }
-  text("homefix", 28, bold);
-  text("TN  ·  Votre maison, simplement.", 9, regular, muted);
-  y -= 25;
-  text("REÇU DE PAIEMENT", 19, bold);
-  text(`Émis le ${dateLabel(receipt.createdAt)}`, 10, regular, muted);
-  y -= 20;
-  text(receipt.title, 16, bold);
-  y -= 15;
-  text(`Client : ${receipt.client}`);
-  if (receipt.address) text(`Adresse : ${receipt.address}`);
-  text(`Professionnel : ${receipt.professional}`);
-  y -= 20;
-  if (receipt.details) { text(receipt.details, 11, regular, muted); y -= 20; }
   const allocation = receipt.allocation;
-  const amounts: [string, number, boolean][] = allocation ? [
-    ["Montant initial", allocation.grossMillimes, false],
-    [`Commission HomeFix TN (${commissionLabel(allocation.commissionBps)})`, allocation.commissionMillimes, false],
-    ...(allocation.refundedMillimes ? [["Remboursements client", allocation.refundedMillimes, false], ["Commission annulée", allocation.refundedCommissionMillimes, false]] as [string, number, boolean][] : []),
-    ["Revenu net reçu", allocation.professionalMillimes - allocation.refundedProfessionalMillimes, true],
-  ] : [["Montant total payé", receipt.paidMillimes, true]];
-  room(amounts.length * 39 + 48);
-  page.drawRectangle({ x: left, y: y - amounts.length * 39 - 14, width, height: amounts.length * 39 + 29, color: rgb(.95, .97, .93) });
-  y -= 12;
-  for (const [label, amount, emphasis] of amounts) {
-    const font = emphasis ? bold : regular, size = emphasis ? 13 : 11;
-    const amountText = money(amount);
-    page.drawText(label, { x: left + 18, y, size, font, color: green });
-    page.drawText(amountText, { x: left + width - 18 - font.widthOfTextAtSize(amountText, size), y, size, font, color: green });
-    y -= 39;
+  const status = receipt.paymentStatus === "REFUNDED" ? "Remboursé"
+    : receipt.paymentStatus === "PARTIALLY_REFUNDED" ? "Partiellement remboursé" : "Payé";
+  // Some historical receipts used the payment intent as their receipt number.
+  const number = receipt.receiptNumber?.trim();
+  const receiptNumber = number && number !== receipt.paymentReference && !/^pi_/i.test(number) ? number : null;
+  const reference = receiptNumber && /^[A-Za-z0-9_-]{1,28}$/.test(receiptNumber)
+    ? receiptNumber : `Facture n° ${receipt.id}`;
+  const pdf = await pdfLayout({
+    title: "Reçu de paiement", reference, badge: status,
+    subtitle: `Émis le ${pdfDate(receipt.createdAt)} (Tunis)`,
+    simulated: receipt.testPaid,
+    date: receipt.createdAt, metadata: `Reçu de paiement HomeFix TN · ${receipt.id}`,
+  });
+  const { cursor, box, text, regular, bold, reserve, paragraph } = pdf;
+  pdf.pair(["CLIENT", receipt.client], ["PROFESSIONNEL", receipt.professional]);
+  pdf.section("Intervention", "01");
+  paragraph(receipt.title, navy, 12, bold);
+  if (receipt.address) {
+    cursor.y += 6;
+    paragraph(receipt.address, slate);
   }
-  y -= 30;
-  if (receipt.paidAt) text(`Réglé le ${dateLabel(receipt.paidAt)}`, 10, regular, muted);
-  if (receipt.receiptNumber) text(`Référence du reçu : ${receipt.receiptNumber}`, 10, regular, muted);
-  const pages = doc.getPages();
-  for (const [index, p] of pages.entries()) {
-    p.drawLine({ start: { x: left, y: 48 }, end: { x: left + width, y: 48 }, thickness: .7, color: line });
-    p.drawText("HomeFix TN", { x: left, y: 30, font: regular, size: 9, color: muted });
-    p.drawText(`${index + 1} / ${pages.length}`, { x: 515, y: 30, font: regular, size: 9, color: muted });
+  cursor.y += 20;
+
+  function tableHeader() {
+    box(left, cursor.y, span, 28, navy, 5);
+    text("PRESTATION", left + 14, cursor.y + 18, 8.5, bold, white);
+    text("MONTANT", right - 14, cursor.y + 18, 8.5, bold, white, true);
+    cursor.y += 28;
   }
-  return doc.save();
+  const details = pdf.lines(receipt.details || receipt.title, span - 166);
+  reserve(28 + 22 + Math.min(3, details.length) * 15);
+  tableHeader();
+  for (let start = 0; start < details.length;) {
+    const count = Math.min(details.length - start, Math.floor((bottom - cursor.y - 22) / 15));
+    if (count < 1) { pdf.addPage(); tableHeader(); continue; }
+    box(left, cursor.y, span, 22 + count * 15, cream);
+    details.slice(start, start + count).forEach((row, i) =>
+      text(row, left + 14, cursor.y + 21 + i * 15));
+    if (!start) text(pdfMoney(receipt.totalMillimes), right - 14, cursor.y + 21, 10, bold, navy, true);
+    cursor.y += 22 + count * 15;
+    start += count;
+  }
+  cursor.y += 20;
+
+  const amounts: [string, number][] = [];
+  if (allocation) {
+    amounts.push(["Montant initial", allocation.grossMillimes],
+      [`Commission HomeFix TN (${commissionLabel(allocation.commissionBps)})`, allocation.commissionMillimes]);
+    if (allocation.refundedMillimes) {
+      amounts.push(["Remboursements client", allocation.refundedMillimes],
+        ["Commission annulée", allocation.refundedCommissionMillimes]);
+    }
+    amounts.push(["Revenu net reçu", allocation.professionalMillimes - allocation.refundedProfessionalMillimes]);
+  }
+  const metadata = [
+    receipt.paidAt && `Réglé le ${pdfDate(receipt.paidAt)} (Tunis)`,
+    receiptNumber && receiptNumber !== reference && `Référence du reçu : ${receiptNumber}`,
+  ].filter((row): row is string => Boolean(row));
+  pdf.section("Paiement", "02", 80 + amounts.length * 24 + metadata.reduce((h, row) => h + pdf.lines(row, span, 9).length * 13.5, 0));
+  box(left, cursor.y, span, 60, navy, 9);
+  box(left + 15, cursor.y + 18, 3, 24, peach);
+  text("Montant total payé", left + 30, cursor.y + 34, 12, bold, white);
+  text(pdfMoney(receipt.paidMillimes), right - 17, cursor.y + 38, 21, bold, peach, true);
+  cursor.y += 69;
+  amounts.forEach(([name, amount], i) => {
+    const net = i === amounts.length - 1;
+    if (net) box(left, cursor.y, span, 24, cream, 4);
+    text(name, left + 14, cursor.y + 16, 10, net ? bold : regular, net ? copper : slate);
+    text(pdfMoney(amount), right - 14, cursor.y + 16, 10, bold, net ? copper : navy, true);
+    cursor.y += 24;
+  });
+  cursor.y += 11;
+  metadata.forEach(row => paragraph(row, slate, 9));
+  return pdf.save();
 }

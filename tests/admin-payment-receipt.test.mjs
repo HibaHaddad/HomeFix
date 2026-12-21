@@ -69,7 +69,7 @@ test("admin receipt renders the shared HomeFix PDF with the selected transaction
   const pdf = await PDFDocument.load(bytes);
   assert.equal(pdf.getAuthor(), "HomeFix TN");
   assert.equal(pdf.getPageCount(), 1);
-  assert.equal(state.payload.receiptNumber, "pi_current");
+  assert.equal(state.payload.receiptNumber, null);
   assert.equal(state.payload.paidMillimes, 60000);
   assert.equal(state.payload.allocation.commissionMillimes, 6000);
   assert.equal(state.payload.professional, "Climatisation Sherif");

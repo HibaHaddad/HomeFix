@@ -5,8 +5,8 @@ import { prisma } from "./prisma";
 import { approvedProfessional, requiredContract } from "./contract-access";
 import { audit } from "./admin-audit";
 import { publishChatEvents, type ChatEvent } from "./chat-events";
-import { createContractPdf } from "./contract-pdf";
-import { contractChangeNotice, contractConsent, contractGatePath, validateContractDrawing } from "@/lib/professional-contracts";
+import { contractTermsHash, createContractPdf } from "./contract-pdf";
+import { contractConsent, contractGatePath, validateContractDrawing } from "@/lib/professional-contracts";
 import { AdminActionError, adminObject, adminText } from "@/lib/admin-validation";
 import { validateCommissionBps } from "@/lib/payment-allocation";
 import { validateSanctionRules, type SanctionRuleInput } from "@/lib/sanctions";
@@ -103,9 +103,9 @@ export async function signContract(professionalId: number, input: unknown) {
     if (!allowed) throw new AdminActionError("Ouvrez la version actuellement proposée à la signature.", 409);
     const version = latest?.id === versionId ? latest : await tx.contractVersion.findUniqueOrThrow({ where: { id: versionId } });
     const rules = sortedRules(validateSanctionRules(version.penaltyRules));
-    const termsHash = digest(JSON.stringify([version.id, version.effectiveAt.toISOString(), version.commissionBps, rules, version.clauses, contractChangeNotice, contractConsent]));
+    const termsHash = contractTermsHash(version.id, version.effectiveAt, version.commissionBps, rules, version.clauses, contractConsent);
     const pdf = await createContractPdf({
-      version: version.id, ...professional, signedAt: now, effectiveAt: version.effectiveAt,
+      version: version.id, professionalId, ...professional, signedAt: now, effectiveAt: version.effectiveAt,
       commissionBps: version.commissionBps, rules, clauses: version.clauses, consent: contractConsent, drawing,
     });
     return tx.contractSignature.create({ data: {

@@ -525,6 +525,8 @@
 .documentDates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; margin: 0; }
 .documentDates dt { color: var(--muted); font-size: 11px; }
 .documentDates dd { margin: 2px 0 0; font-size: 12px; font-weight: 570; line-height: 1.4; }
+.downloads { display: grid; justify-items: center; gap: 5px; }
+.downloads > a:last-child { font-size: 12px; color: var(--hf-brand-accent); text-decoration: underline; }
 .documentDownload { min-height: 39px; justify-self: end; background: white; }
 .documentEmpty {
   display: flex;

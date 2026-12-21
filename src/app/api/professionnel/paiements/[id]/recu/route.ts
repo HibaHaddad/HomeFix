@@ -14,6 +14,15 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const payment = await prisma.checkoutPayment.findFirst({ where: { id, livemode: false, allocation: { professionalId: pro.id }, invoice: { quote: { request: { professionalId: pro.id } } } }, include: { allocation: true, invoice: { include: { quote: { include: { request: { select: { title: true, address: true, client: { select: { name: true } } } } } } } } } });
   if (!payment?.allocation) return Response.json({ error: "Reçu introuvable." }, { status: 404, headers });
   const invoice = payment.invoice, request = invoice.quote.request;
-  const pdf = await createReceiptPdf({ ...invoice, createdAt: payment.allocation.createdAt, client: request.client.name, title: request.title, address: request.address, professional: pro.businessName || pro.name, details: invoice.quote.details, allocation: payment.allocation });
+  const samePayment = invoice.paymentReference === payment.paymentIntentId;
+  const pdf = await createReceiptPdf({
+    ...invoice, createdAt: payment.allocation.createdAt,
+    paidAt: samePayment ? invoice.paidAt : null,
+    receiptNumber: samePayment ? invoice.receiptNumber : null,
+    paymentReference: payment.paymentIntentId, paymentStatus: payment.status, testPaid: !payment.livemode,
+    totalMillimes: payment.amountMillimes, paidMillimes: payment.amountMillimes,
+    client: request.client.name, title: request.title, address: request.address,
+    professional: pro.businessName || pro.name, details: invoice.quote.details, allocation: payment.allocation,
+  });
   return new Response(new Uint8Array(pdf), { headers: { ...headers, "Content-Type": "application/pdf", "Content-Disposition": "inline; filename=homefix-recu-professionnel.pdf" } });
 }

@@ -85,7 +85,10 @@ test("approval, signature, effective dates and immutable intervention conditions
     assert.equal((await request(adminPdfPath, client)).status, 403);
     assert.equal((await request(adminPdfPath, pro)).status, 403);
     assert.equal((await request("/api/admin/contrats/invalid/pdf", admin)).status, 404);
-    const adminPdf = await request(adminPdfPath, admin);
+    const originalPath = adminPdfPath + "?original=1";
+    assert.equal((await request(originalPath, client)).status, 403);
+    assert.equal((await request(pdfPath + "?original=1", client)).status, 404);
+    const adminPdf = await request(originalPath, admin);
     assert.equal(adminPdf.status, 200);
     assert.equal(adminPdf.headers.get("content-type"), "application/pdf");
     assert.match(adminPdf.headers.get("content-disposition"), /^inline;/);
@@ -97,6 +100,8 @@ test("approval, signature, effective dates and immutable intervention conditions
     const original = Buffer.from(await pdf.arrayBuffer());
     assert.notDeepEqual(original, Buffer.from(archivedPdf));
     assert.equal(pdf.headers.get("etag"), `"${createHash("sha256").update(original).digest("hex")}"`);
+    assert.deepEqual(Buffer.from(await (await request(adminPdfPath, admin)).arrayBuffer()), original);
+    assert.deepEqual(Buffer.from(await (await request(pdfPath + "?original=1", pro)).arrayBuffer()), Buffer.from(archivedPdf));
     const archive = await prisma.contractSignature.findUniqueOrThrow({
       where: { id: signature.id }, select: { pdf: true, pdfHash: true },
     });
@@ -185,7 +190,7 @@ test("approval, signature, effective dates and immutable intervention conditions
     assert.match(adminHtml, /Signé/);
     assert.ok(adminHtml.includes(`/api/admin/contrats/${currentSignature.id}/pdf`));
     assert.doesNotMatch(adminHtml, /name="percent"|Retard supérieur à \(minutes\)/);
-    assert.deepEqual(Buffer.from(await (await request(adminPdfPath, admin)).arrayBuffer()), Buffer.from(archivedPdf));
+    assert.deepEqual(Buffer.from(await (await request(originalPath, admin)).arrayBuffer()), Buffer.from(archivedPdf));
     const history = await request("/professionnel/contrats", pro);
     assert.match(await history.text(), new RegExp(`/api/professionnel/contrats/${signature.id}/pdf`));
   } finally {

@@ -140,8 +140,10 @@ function Registry({ data }: { data: ContractInventory }) {
           </div></td>
           <td><span className={s.status} data-pending={!signature}><i />{signature ? "Signé" : "En attente"}</span></td>
           <td>{signature ? <time dateTime={signature.signedAt.toISOString()}>{contractDate(signature.signedAt)}</time> : "—"}</td>
-          <td>{signature ? <a className={s.action} href={`/api/admin/contrats/${signature.id}/pdf`} target="_blank" rel="noopener"
-            aria-label={`Consulter le contrat signé de ${name} (PDF, nouvel onglet)`}><FileText size={15} />Consulter le PDF</a> : "—"}</td>
+          <td>{signature ? <><a className={s.action} href={`/api/admin/contrats/${signature.id}/pdf`} target="_blank" rel="noopener"
+            aria-label={`Consulter le contrat signé de ${name} (PDF, nouvel onglet)`}><FileText size={15} />Consulter le PDF</a>{" "}
+            <a className={s.action} href={`/api/admin/contrats/${signature.id}/pdf?original=1`} target="_blank" rel="noopener"
+              aria-label={`Consulter l’original signé de ${name}`}>Original signé</a></> : "—"}</td>
         </tr>;
       })}</tbody>
     </table> : <div className={s.empty}>

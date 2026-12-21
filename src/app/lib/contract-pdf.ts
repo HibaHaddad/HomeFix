@@ -1,202 +1,93 @@
 import "server-only";
-import fontkit from "@pdf-lib/fontkit";
-import { PDFDocument, rgb } from "pdf-lib";
-import { loadPdfFonts } from "./receipt-pdf";
+import { createHash } from "node:crypto";
 import { commissionLabel } from "@/lib/payment-allocation";
-import { contractChangeNotice, contractDate, contractTerms, type ContractDrawing } from "@/lib/professional-contracts";
+import { contractChangeNotice, contractTerms, type ContractDrawing } from "@/lib/professional-contracts";
 import { sanctionLabels, sanctionPenalty, type SanctionRuleInput } from "@/lib/sanctions";
+import { bottom, copper, cream, left, line, navy, peach, pdfDate, pdfLayout, right, slate, span, white } from "./pdf-layout";
 
-const pageSize: [number, number] = [595.28, 841.89];
-const margin = 40;
-const contentWidth = pageSize[0] - 2 * margin;
-const bottom = 53;
-const ink = rgb(.09, .19, .15);
-const muted = rgb(.28, .37, .32);
-const forest = rgb(.06, .27, .21);
-const emerald = rgb(.09, .40, .31);
-const mint = rgb(.92, .96, .93);
-const ivory = rgb(.99, .98, .96);
-const peach = rgb(.99, .87, .79);
-const line = rgb(.85, .90, .86);
-const white = rgb(1, 1, 1);
+// Keep the archived terms fingerprint independent of the PDF layout.
+export function contractTermsHash(version: number, effectiveAt: Date, commissionBps: number, rules: SanctionRuleInput[], clauses: string, consent: string) {
+  return createHash("sha256").update(JSON.stringify([version, effectiveAt.toISOString(), commissionBps, rules, clauses, contractChangeNotice, consent])).digest("hex");
+}
 
 export async function createContractPdf(data: {
-  version: number; name: string; email: string; signedAt: Date; effectiveAt: Date;
+  version: number; professionalId: number; name: string; email: string; signedAt: Date; effectiveAt: Date;
   commissionBps: number; rules: SanctionRuleInput[]; clauses: string; consent: string; drawing: ContractDrawing;
+  copy?: boolean;
 }) {
-  const doc = await PDFDocument.create();
-  doc.registerFontkit(fontkit);
-  doc.setTitle(`Contrat HomeFix TN · Version ${data.version}`);
-  doc.setAuthor("HomeFix TN");
-  doc.setLanguage("fr-TN");
-  doc.setCreationDate(data.signedAt);
-  doc.setModificationDate(data.signedAt);
-  const [regular, bold] = await Promise.all((await loadPdfFonts()).map(buffer => doc.embedFont(buffer, { subset: true })));
-  const version = `Version ${data.version}`;
-  let page = doc.addPage(pageSize);
-  let top = pageSize[1] - margin;
-
-  function label(value: string, x: number, baseline: number, size: number, font = regular, color = ink) {
-    page.drawText(value, { x, y: baseline, size, font, color });
-  }
-
-  function rule(baseline: number) {
-    page.drawLine({ start: { x: margin, y: baseline }, end: { x: margin + contentWidth, y: baseline }, color: line, thickness: .7 });
-  }
-
-  function reserve(height: number) {
-    if (top - height >= bottom) return;
-    page = doc.addPage(pageSize);
-    top = pageSize[1] - margin;
-    label("HomeFix TN", margin, top - 10, 10, bold, forest);
-    label(version, margin + contentWidth - bold.widthOfTextAtSize(version, 9), top - 10, 9, bold, forest);
-    rule(top - 20);
-    top -= 34;
-  }
-
-  function wrap(value: string, width: number, size: number, font = regular) {
-    const lines: string[] = [];
-    const paragraphs = value.normalize("NFC").replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "").split("\n");
-    for (const paragraph of paragraphs) {
-      let current = "";
-      for (const word of paragraph.split(/\s+/).filter(Boolean)) {
-        const next = current ? `${current} ${word}` : word;
-        if (font.widthOfTextAtSize(next, size) <= width) {
-          current = next;
-          continue;
-        }
-        if (current) lines.push(current);
-        current = "";
-        if (font.widthOfTextAtSize(word, size) <= width) {
-          current = word;
-          continue;
-        }
-        for (const char of word) {
-          if (font.widthOfTextAtSize(current + char, size) > width) {
-            lines.push(current);
-            current = "";
-          }
-          current += char;
-        }
-      }
-      lines.push(current);
-    }
-    return lines;
-  }
-
-  function paragraph(value: string, color = ink) {
-    for (const row of wrap(value, contentWidth, 10)) {
-      const height = row ? 14 : 7;
-      reserve(height);
-      if (row) label(row, margin, top - 10, 10, regular, color);
-      top -= height;
-    }
-  }
-
-  function heading(title: string, followingHeight = 28) {
-    reserve(21 + followingHeight);
-    label(title, margin, top - 13, 13, bold, forest);
-    top -= 21;
-  }
-
-  page.drawRectangle({ x: margin, y: top - 86, width: contentWidth, height: 86, color: forest });
-  page.drawRectangle({ x: margin, y: top - 86, width: 4, height: 86, color: emerald });
-  page.drawRectangle({ x: margin + 20, y: top - 33, width: 22, height: 22, color: emerald });
-  page.drawSvgPath("M14.7 6.3a5 5 0 0 0-6.4 6.4L3 18l3 3 5.3-5.3a5 5 0 0 0 6.4-6.4L14 13l-3-3 3.7-3.7Z", {
-    x: margin + 23, y: top - 13, scale: .74, borderColor: peach, borderWidth: 1.7,
+  // The professional/version pair is unique and already known before archiving.
+  const reference = `HF-C${data.version}-P${data.professionalId}`;
+  const pdf = await pdfLayout({
+    title: "Contrat de collaboration", reference, badge: `Version ${data.version}`, copy: data.copy,
+    subtitle: data.copy ? "Copie remise en forme · Original signé conservé par HomeFix TN" : "Document signé · HomeFix TN",
+    date: data.signedAt, metadata: `Contrat HomeFix TN · Version ${data.version}${data.copy ? " · Copie" : ""}`,
   });
-  label("HomeFix TN", margin + 50, top - 27, 12, bold, peach);
-  label("Contrat de collaboration", margin + 20, top - 63, 25, bold, white);
-  const badgeWidth = bold.widthOfTextAtSize(version, 9) + 22;
-  const badgeX = margin + contentWidth - badgeWidth - 18;
-  page.drawRectangle({ x: badgeX, y: top - 34, width: badgeWidth, height: 20, color: peach });
-  label(version, badgeX + 11, top - 27, 9, bold, forest);
-  top -= 100;
-
-  paragraph(`Professionnel : ${data.name} · ${data.email}`);
-  paragraph(`Entrée en vigueur : ${contractDate(data.effectiveAt)} (Tunis)`, muted);
-  top -= 11;
+  const { cursor, box, text, stroke, section, regular, bold, paragraph } = pdf;
+  pdf.pair(["PROFESSIONNEL", data.name], ["ADRESSE E-MAIL", data.email]);
+  paragraph(`Entrée en vigueur le ${pdfDate(data.effectiveAt)} (Tunis)`, slate);
+  cursor.y += 22;
 
   const terms = contractTerms(data.commissionBps, data.rules);
-  heading("Commission HomeFix TN", 62);
-  page.drawRectangle({ x: margin, y: top - 62, width: contentWidth, height: 62, color: mint });
-  const inset = 12;
-  const trackWidth = contentWidth - 2 * inset;
-  const professionalBps = 10000 - data.commissionBps;
-  const professionalWidth = trackWidth * professionalBps / 10000;
-  label(terms.commission, margin + inset, top - 17, 10, regular, forest);
-  page.drawRectangle({ x: margin + inset, y: top - 34, width: trackWidth, height: 6, color: peach });
-  if (professionalWidth > 0) {
-    page.drawRectangle({ x: margin + inset, y: top - 34, width: professionalWidth, height: 6, color: emerald });
-  }
-  label(`Professionnel · ${commissionLabel(professionalBps)}`, margin + inset, top - 49, 9, bold, forest);
-  const homeFixShare = `HomeFix · ${commissionLabel(data.commissionBps)}`;
-  label(homeFixShare, margin + contentWidth - inset - bold.widthOfTextAtSize(homeFixShare, 9), top - 49, 9, bold, forest);
-  top -= 74;
+  section("Commission HomeFix TN", "01", 86);
+  const share = 10000 - data.commissionBps;
+  const y = cursor.y;
+  box(left, y, span, 83, cream, 9);
+  text(terms.commission, left + 16, y + 21, 10);
+  box(left + 16, y + 35, span - 32, 8, peach);
+  if (share > 0) box(left + 16, y + 35, (span - 32) * share / 10000, 8, navy);
+  text(`Professionnel   ${commissionLabel(share)}`, left + 16, y + 65, 10, bold);
+  text(`HomeFix   ${commissionLabel(data.commissionBps)}`, right - 16, y + 65, 10, bold, copper, true);
+  cursor.y += 106;
 
-  const penaltyRowHeight = 20;
-  heading("Pénalités", 18 + penaltyRowHeight * data.rules.length + 21);
-  const thresholdX = margin + 270;
-  const impactX = margin + 359;
-  page.drawRectangle({ x: margin, y: top - 18, width: contentWidth, height: 18, color: peach });
-  label("Règle", margin + inset, top - 12, 9, bold, forest);
-  label("Seuil", thresholdX, top - 12, 9, bold, forest);
-  label("Pénalité", impactX, top - 12, 9, bold, forest);
-  top -= 18;
-  for (const penalty of data.rules) {
-    page.drawRectangle({ x: margin, y: top - penaltyRowHeight, width: contentWidth, height: penaltyRowHeight, color: ivory });
-    label(sanctionLabels[penalty.id], margin + inset, top - 14, 9.5);
-    if (penalty.enabled) {
-      label(`${penalty.thresholdMinutes} min`, thresholdX, top - 14, 9.5, regular, muted);
-      label(sanctionPenalty(penalty), impactX, top - 14, 9.5, bold);
-    } else {
-      label("Règle inactive", thresholdX, top - 14, 9.5, regular, muted);
-    }
-    top -= penaltyRowHeight;
-    rule(top);
-  }
-  top -= 7;
-  paragraph(terms.review, muted);
-  top -= 10;
+  section("Pénalités", "02", 30 + 34 * data.rules.length);
+  box(left, cursor.y, span, 28, navy, 5);
+  text("RÈGLE", left + 14, cursor.y + 18, 8.5, bold, white);
+  text("SEUIL", left + 260, cursor.y + 18, 8.5, bold, white);
+  text("PÉNALITÉ", right - 14, cursor.y + 18, 8.5, bold, white, true);
+  cursor.y += 28;
+  data.rules.forEach((rule, i) => {
+    if (i % 2 === 0) box(left, cursor.y, span, 34, cream);
+    text(sanctionLabels[rule.id], left + 14, cursor.y + 21);
+    text(rule.enabled ? `${rule.thresholdMinutes} min` : "Règle inactive", left + 260, cursor.y + 21, 10, regular, slate);
+    text(rule.enabled ? sanctionPenalty(rule) : "—", right - 14, cursor.y + 21, 10, bold, copper, true);
+    cursor.y += 34;
+  });
+  cursor.y += 14;
+  paragraph(terms.review, slate);
+  cursor.y += 22;
 
-  heading("Obligations professionnelles");
+  const names = pdf.lines(data.name, span - 211, 11, bold);
+  const blockHeight = Math.max(86, 63 + names.length * 15);
+  const noticeHeight = pdf.lines(contractChangeNotice).length * 15;
+  const acceptanceHeight = pdf.lines(data.consent).length * 15 + 12 + blockHeight;
+  // Keep short clauses, notice and signature together instead of isolating the signature.
+  const remaining = 3 * 34 + 18 + 21 + pdf.lines(data.clauses).length * 15 + noticeHeight + acceptanceHeight;
+  if (remaining <= bottom - 78) pdf.reserve(remaining);
+  section("Obligations professionnelles", "03");
   paragraph(data.clauses);
-  top -= 10;
-  heading("Évolution des conditions");
+  cursor.y += 18;
+  section("Évolution des conditions", "04", noticeHeight);
   paragraph(contractChangeNotice);
-  top -= 11;
+  cursor.y += 21;
 
-  const signatureWidth = 147;
-  const signatureHeight = 66;
-  const signedOn = `Signé le ${contractDate(data.signedAt)} (Tunis)`;
-  const signatureTextHeight = (wrap(data.consent, contentWidth, 10).length + wrap(signedOn, contentWidth, 10).length) * 14;
-  heading("Acceptation et signature", signatureTextHeight + signatureHeight + 5);
+  section("Acceptation et signature", "05", acceptanceHeight);
   paragraph(data.consent);
-  paragraph(signedOn, muted);
-  top -= 5;
-  page.drawRectangle({
-    x: margin, y: top - signatureHeight, width: signatureWidth + 2 * inset, height: signatureHeight,
-    color: ivory, borderColor: line, borderWidth: .7,
-  });
-  for (const stroke of data.drawing) {
-    for (let i = 1; i < stroke.length; i++) {
-      const [x1, y1] = stroke[i - 1], [x2, y2] = stroke[i];
-      if (x1 === x2 && y1 === y2) continue;
-      page.drawLine({
-        start: { x: margin + inset + x1 * signatureWidth, y: top - 6 - y1 * 54 },
-        end: { x: margin + inset + x2 * signatureWidth, y: top - 6 - y2 * 54 },
-        thickness: 1.4, color: forest,
-      });
+  cursor.y += 12;
+  pdf.reserve(blockHeight);
+  box(left, cursor.y, span, blockHeight, cream, 9);
+  text("SIGNATAIRE", left + 16, cursor.y + 20, 8, bold, copper);
+  names.forEach((name, i) => text(name, left + 16, cursor.y + 40 + i * 15, 11, bold));
+  text(`Signé le ${pdfDate(data.signedAt)} (Tunis)`, left + 16, cursor.y + blockHeight - 16, 9, regular, slate);
+  const top = cursor.y + blockHeight / 2 - 27;
+  box(right - 177, top - 6, 165, 66, white, 6);
+  stroke(right - 168, top + 55, right - 21, top + 55, line);
+  for (const path of data.drawing) {
+    for (let i = 1; i < path.length; i++) {
+      const [x1, y1] = path[i - 1], [x2, y2] = path[i];
+      if (x1 !== x2 || y1 !== y2) {
+        stroke(right - 168 + x1 * 147, top + y1 * 54, right - 168 + x2 * 147, top + y2 * 54, navy, 1.4);
+      }
     }
   }
-  const pages = doc.getPages();
-  pages.forEach((documentPage, index) => {
-    page = documentPage;
-    rule(42);
-    label(`HomeFix TN · ${version}`, margin, 27, 8, regular, muted);
-    const pagination = `${index + 1} / ${pages.length}`;
-    label(pagination, margin + contentWidth - regular.widthOfTextAtSize(pagination, 8), 27, 8, regular, muted);
-  });
-
-  return doc.save();
+  return pdf.save();
 }
