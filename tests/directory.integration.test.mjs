@@ -9,11 +9,22 @@ import { SignJWT } from "jose";
 
 after(() => prisma.$disconnect());
 const filters = (query = "") => parseDirectoryFilters(new URLSearchParams(query));
+async function directoryCount() {
+  const active = await prisma.serviceCategory.findMany({ where: { isActive: true }, select: { aliases: true } });
+  return prisma.user.count({ where: {
+    ...visibleProfessional,
+    OR: [
+      { serviceCategory: { isActive: true } },
+      { categoryId: null, specialty: { in: active.flatMap(category => category.aliases) } },
+    ],
+  } });
+}
 
 test("PostgreSQL returns only approved, public, consented professionals and safe fields", async () => {
   const result = await searchProfessionals(filters());
-  assert.equal(result.total, await prisma.user.count({ where: visibleProfessional }));
-  assert.ok(result.professionals.length <= 9);
+  assert.equal(result.total, await directoryCount());
+  assert.equal(result.pageSize, 6);
+  assert.equal(result.professionals.length, Math.min(6, result.total));
   for (const professional of result.professionals) {
     assert.equal("password" in professional, false);
     assert.equal("email" in professional, false);
@@ -27,6 +38,15 @@ test("PostgreSQL returns only approved, public, consented professionals and safe
     assert.equal(professional.rating, reviews._avg.rating);
     assert.equal(professional.reviewCount, reviews._count);
   }
+});
+test("directory page two starts after the first six professionals", async () => {
+  const first = await searchProfessionals(filters());
+  const second = await searchProfessionals(filters("page=2"));
+  assert.equal(second.page, first.total > 6 ? 2 : 1);
+  if (first.total <= 6) return;
+  assert.equal(second.professionals.length, Math.min(6, first.total - 6));
+  const ids = new Set(first.professionals.map(p => p.id));
+  assert.ok(second.professionals.every(p => !ids.has(p.id)));
 });
 test("all sort orders, combined filters, empty results and out-of-range pagination execute in PostgreSQL", async () => {
   for (const sort of ["recent", "rating", "experience", "price_asc", "price_desc"]) {
@@ -63,7 +83,7 @@ test("HTTP endpoints enforce authentication and validate client requests", async
       assert.equal("serviceLongitude" in professional, false);
       assert.equal("serviceRadiusKm" in professional, false);
     }
-  assert.equal(body.total, await prisma.user.count({ where: visibleProfessional }));
+  assert.equal(body.total, await directoryCount());
   assert.equal((await fetch(`${base}/api/client/professionnels?minPrice=-1`, { headers })).status, 400);
   assert.equal((await fetch(`${base}/api/client/professionnels/0/photo`, { headers })).status, 404);
   assert.equal((await fetch(`${base}/api/client/demandes`, { method: "POST", headers: { ...headers, Origin: "https://foreign.example", "Content-Type": "application/json" }, body: "{}" })).status, 403);

@@ -69,7 +69,7 @@ export async function searchProfessionals(filters: DirectoryFilters): Promise<Di
     price_asc: Prisma.sql`"priceMin" ASC NULLS LAST`, price_desc: Prisma.sql`"priceMin" DESC NULLS LAST`,
   }[filters.sort] ?? Prisma.sql`"createdAt" DESC`;
   const where = Prisma.join(conditions, " AND ");
-  const pageSize = 9;
+  const pageSize = 6;
   return prisma.$transaction(async (tx) => {
     const counts = await tx.$queryRaw<{ total: number }[]>(Prisma.sql`${base} SELECT COUNT(*)::int AS total FROM directory WHERE ${where}`);
     const total = counts[0].total;
